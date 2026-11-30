@@ -13,9 +13,11 @@ import {
   ClipboardCheck,
   Tags,
   Upload,
+  CalendarDays,
 } from "lucide-react";
 import type { NavItem } from "@/components/AppShell";
 import type { Role } from "@/generated/prisma/enums";
+import { modulAcikMi, type ModulKodu } from "@/lib/modul";
 
 /** Menü grubu: masaüstü kenar menüde başlıklı bölüm (Ü-42 M6). */
 export type MenuGrubu = { baslik: string; ogeler: readonly NavItem[] };
@@ -30,6 +32,7 @@ export const MENU_GRUPLARI: readonly MenuGrubu[] = [
       { href: "/shipping", label: "Kargo", icon: Truck },
       { href: "/approvals", label: "Onay Bekleyenler", icon: ClipboardCheck },
       { href: "/collections", label: "Tahsilatlar", icon: CreditCard },
+      { href: "/congress", label: "Bilimsel Toplantılar", icon: CalendarDays },
     ],
   },
   {
@@ -68,17 +71,28 @@ export const YALNIZ_YONETICI: ReadonlySet<string> = new Set([
   "/imports",
 ]);
 
-/** Rolün göreceği gruplar: `YALNIZ_YONETICI` grup içinde uygulanır, boşalan grup çizilmez. */
+/**
+ * Opsiyonel modülün sayfaları (K-9, §1.3): modül kapalıyken menüde yoktur (açık/kapalı yalnız `modulAcikMi`'den).
+ * Dashboard özetine girmezler — kongre ilk sürümde dashboard'da yoktur (KARARLAR §5.24 (n)).
+ */
+export const MODUL_SAYFALARI: Readonly<Record<string, ModulKodu>> = { "/congress": "congress" };
+
+const modulAcik = (href: string) => !(href in MODUL_SAYFALARI) || modulAcikMi(MODUL_SAYFALARI[href]);
+
+/** Rolün göreceği gruplar: `YALNIZ_YONETICI` ve kapalı modül grup içinde uygulanır, boşalan grup çizilmez. */
 export function gorunurGruplar(rol: Role, sayilar: Readonly<Record<string, number>> = {}): MenuGrubu[] {
   return MENU_GRUPLARI.map((g) => ({
     baslik: g.baslik,
     ogeler: g.ogeler
-      .filter((n) => rol === "YONETICI" || !YALNIZ_YONETICI.has(n.href))
+      .filter((n) => (rol === "YONETICI" || !YALNIZ_YONETICI.has(n.href)) && modulAcik(n.href))
       .map((n) => (n.href in sayilar ? { ...n, sayi: sayilar[n.href] } : n)),
   })).filter((g) => g.ogeler.length > 0);
 }
 
-/** Dashboard'daki sayfa özetlerinin sırası: önce iş akışı, sonra tanımlar ve yönetim. Menüdeki her sayfa (dashboard hariç) bir kez. */
+/**
+ * Dashboard'daki sayfa özetlerinin sırası: önce iş akışı, sonra tanımlar ve yönetim. Menüdeki her sayfa (dashboard ve
+ * modül sayfaları hariç) bir kez.
+ */
 export const OZET_SIRASI = [
   "/orders",
   "/shipping",

@@ -11,7 +11,8 @@ import { ROLE_HOME } from "@/lib/roles";
 
 const APP = join(__dirname, "..", "app");
 
-const ACTION_YETKISI: Record<string, "requireAdmin" | "requireStaff" | "requireSeller"> = {
+// `kongreOturumu`: modül açık + YONETICI/OPERASYON, aksi bulunamadı (KARARLAR §5.24 (m), `lib/kongre/erisim.ts`).
+const ACTION_YETKISI: Record<string, "requireAdmin" | "requireStaff" | "requireSeller" | "kongreOturumu"> = {
   // OPERASYON: sipariş, sevkiyat, tahsilat, stok hareketi (D-2 §(1)).
   "(admin)/orders/actions.ts#prepareOrder": "requireStaff",
   "(admin)/orders/actions.ts#markDelivered": "requireStaff",
@@ -57,6 +58,10 @@ const ACTION_YETKISI: Record<string, "requireAdmin" | "requireStaff" | "requireS
   "(seller)/my-orders/actions.ts#cariRiskiOnizle": "requireSeller", // A-12-8: kapsamlı cari için limit/vade bilgisi
   "(seller)/my-doctors/actions.ts#createDoctor": "requireSeller",
   "(seller)/my-doctors/actions.ts#updateDoctor": "requireSeller",
+  "(admin)/congress/actions.ts#etkinlikAcAction": "kongreOturumu",
+  "(admin)/congress/actions.ts#etkinlikGuncelleAction": "kongreOturumu",
+  "(admin)/congress/actions.ts#katilimEkleAction": "kongreOturumu",
+  "(admin)/congress/actions.ts#katilimIptalAction": "kongreOturumu",
 };
 
 // Yönetim rota grubunun layout'u YONETICI + OPERASYON'u alır; yalnız YONETICI'nin
@@ -94,7 +99,7 @@ function actionGuardlari(): Record<string, string | null> {
     const parcalar = kaynak.split(/^export async function /m).slice(1);
     for (const p of parcalar) {
       const ad = p.match(/^(\w+)/)![1];
-      sonuc[`${dosya}#${ad}`] = p.match(/await (require\w+)\(/)?.[1] ?? null;
+      sonuc[`${dosya}#${ad}`] = p.match(/await (require\w+|kongreOturumu)\(/)?.[1] ?? null;
     }
   }
   return sonuc;

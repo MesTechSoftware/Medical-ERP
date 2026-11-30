@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { ANA_MENU, OZET_SIRASI, YALNIZ_YONETICI, gorunurOzetler } from "@/components/menu";
+import { ANA_MENU, MODUL_SAYFALARI, OZET_SIRASI, YALNIZ_YONETICI, gorunurOzetler } from "@/components/menu";
 
 // Dashboard'un sayfa şeridi: menüdeki her sayfa için bir kutu, rolün gördüğü kadar.
 
 describe("gorunurOzetler — bütün sayfaların özeti, rolün gördüğü kadar", () => {
-  it("menüdeki her sayfanın (dashboard hariç) tam bir özeti var; tekrar yok", () => {
-    const menu = ANA_MENU.map((m) => m.href).filter((h) => h !== "/dashboard");
+  it("menüdeki her sayfanın (dashboard ve modül sayfaları hariç) tam bir özeti var; tekrar yok", () => {
+    // Modül sayfası (kongre) dashboard'a girmez — KARARLAR §5.24 (n).
+    const menu = ANA_MENU.map((m) => m.href).filter((h) => h !== "/dashboard" && !(h in MODUL_SAYFALARI));
     expect([...OZET_SIRASI].sort()).toEqual([...menu].sort());
     expect(new Set(OZET_SIRASI).size).toBe(OZET_SIRASI.length);
   });
