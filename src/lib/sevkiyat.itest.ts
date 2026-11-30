@@ -145,7 +145,7 @@ describe("sevkiyat — borç, prim, stok sevkiyatta doğar (A-3-1)", () => {
     expect(await prisma.ledgerEntry.count()).toBe(0);
   });
 
-  it("64 karakterden uzun takip no SERT; sevkiyat ve numara yazılmaz (D-3-3)", async () => {
+  it("64 karakterden uzun takip no SERT; sevkiyat ve numara yazılmaz (D-3-1)", async () => {
     const o = await siparis();
     const yaz = (takip: string) =>
       prisma.$transaction((tx) =>
