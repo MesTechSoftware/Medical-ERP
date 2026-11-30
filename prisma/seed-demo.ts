@@ -423,6 +423,33 @@ async function main() {
     });
   });
 
+  // Bayi tahsilatı (X-8 §(4): bayi tahsilatı da genel THS belgesidir) — Tahsilatlar'ın Bayiler süzgeci boş kalmasın
+  // (KARARLAR §5.24 (a)).
+  await prisma.$transaction(async (tx) => {
+    const documentNo = await uretBelgeNo("THS", tx);
+    const odeme = await tx.doctorPayment.create({
+      data: {
+        documentNo,
+        doctorId: byDoctor("Anadolu Medikal Dağıtım Ltd. Şti.").id,
+        amount: "3000.00",
+        paymentMethodId: havale.id,
+        commissionRate: havale.commissionRate,
+        commissionAmount: "0.00",
+        referenceNo: "SEED-002",
+        note: "Bayi tahsilatı (seed)",
+        recordedBy: operasyon.id,
+      },
+    });
+    await tahsilatHareketiYaz(tx, {
+      doctorId: odeme.doctorId,
+      tutar: odeme.amount,
+      yon: odeme.direction,
+      documentNo,
+      paymentId: odeme.id,
+      yapanId: operasyon.id,
+    });
+  });
+
   console.log("Demo seed tamamlandı.");
   console.log(`  Yönetici: ${admin.email} / ${adminParola.ortamdan ? "(DEMO_ADMIN_PAROLA)" : adminParola.parola}`);
   console.log(`  Satıcı:   ${sellers.map((s) => s.email).join(", ")} / ${saticiParola.ortamdan ? "(DEMO_SATICI_PAROLA)" : saticiParola.parola}`);

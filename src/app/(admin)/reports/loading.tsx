@@ -8,8 +8,8 @@ import { MATRAH, TABAN_ETIKETI } from "@/lib/taban";
  * Raporlar iskeleti: başlık, dönem seçici, KPI satırı ve iki tablo. Varsayılan dönem (içinde
  * bulunulan ay) içindir; "tüm zamanlar"da gerçek kartlarda karşılaştırma notu yoktur.
  */
-// Ciro kırılım satırının yer tutucusu (gerçek satır: "Doktor ₺… KDV hariç · Bayi ₺… KDV hariç (%…)").
-const KIRILIM = `Doktor ₺0,00 ${TABAN_ETIKETI[MATRAH]} · Bayi ₺0,00 ${TABAN_ETIKETI[MATRAH]} (%0,0)`;
+// Ciro kırılımının yer tutucusu — kartta da iki satırdır: "Doktor ₺… KDV hariç" / "Bayi ₺… KDV hariç · %…".
+const KIRILIM = [`Doktor ₺0,00 ${TABAN_ETIKETI[MATRAH]}`, `Bayi ₺0,00 ${TABAN_ETIKETI[MATRAH]} · %0,0`];
 
 export default function Loading() {
   const altNot = kpiAltNotu(undefined, karsilastirmaNotu(true));

@@ -115,8 +115,11 @@ export type KpiIskeletYapisi = {
   /** Değişim satırı ("▲ %12,4") ya da anlık not (karttaki metin). */
   degisim: boolean | { anlik: string };
   trend: boolean;
-  /** İkincil metrik satırı: karttakiyle aynı uzunlukta temsilî metin ("…: 0,0 gün"). */
-  ikincilMetrik?: string;
+  /**
+   * İkincil metrik satırı: karttakiyle aynı uzunlukta temsilî metin ("…: 0,0 gün"); dizi verilirse her öğe kendi
+   * satırıdır (kartta da satır satır yazılan metrik — Raporlar ciro kırılımı).
+   */
+  ikincilMetrik?: string | readonly string[];
   /** Alt satır: `kpiAltNotu()` ile kurulur, karttaki metnin aynısıdır. */
   altNot?: string;
 };
@@ -172,7 +175,15 @@ export function KpiSatiriIskeleti({ kartlar }: { kartlar: readonly KpiIskeletYap
               )}
               {k.ikincilMetrik && (
                 <p className="mt-1 text-xs">
-                  <MetinCubugu>{k.ikincilMetrik}</MetinCubugu>
+                  {typeof k.ikincilMetrik === "string" ? (
+                    <MetinCubugu>{k.ikincilMetrik}</MetinCubugu>
+                  ) : (
+                    k.ikincilMetrik.map((m) => (
+                      <span key={m} className="block">
+                        <MetinCubugu>{m}</MetinCubugu>
+                      </span>
+                    ))
+                  )}
                 </p>
               )}
               {k.trend && (

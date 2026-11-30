@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { SEED_SELLER_NAME } from "../helpers";
+import { SEED_SELLER_NAME, sorgu } from "../helpers";
 
 /** Ü-27 — Raporlar: doktor ciro sıralaması (X-1-2) — satıcıdan süzgeç, dönem değişince süzgeç korunur, sütun seçici. */
 
@@ -59,4 +59,29 @@ test.describe("sütun seçici", () => {
     await page.getByRole("form", { name: "Görünür sütunlar" }).getByRole("button", { name: "Varsayılana dön" }).click();
     await expect(baslik()).toBeVisible();
   });
+});
+
+test("Bayiler süzgeci sıralamada yalnız bayileri, Sahipsiz yalnız doktorları listeler; ciro kırılımı görünür (X-8-5, X-8-8, X-8-9)", async ({ page }) => {
+  const bayiler = (await sorgu<{ fullName: string }>(`SELECT "fullName" FROM "Doctor" WHERE "accountClass" = 'BAYI'`)).map((b) => b.fullName);
+  const adlar = async () => {
+    await expect(satirlar(page).first()).toBeVisible();
+    return satirlar(page).locator("td:nth-child(2)").allInnerTexts();
+  };
+
+  await page.goto("/reports?donem=tum&sinif=BAYI");
+  await expect(page.getByRole("list", { name: "Etkin süzgeçler" }).getByText("Sınıf: Bayi")).toBeVisible();
+  const bayiSatirlari = await adlar();
+  for (const ad of bayiSatirlari) expect(bayiler, ad).toContain(ad.trim());
+  // Sınıf içi sıra 1'den başlar.
+  expect(parseInt(await satirlar(page).first().locator("td").first().innerText(), 10)).toBe(1);
+
+  // Sahipsiz: demo'da sahipsiz doktor olmayabilir — liste boş da olabilir, ama hiçbir bayi listelenmez.
+  await page.goto("/reports?donem=tum&satici=sahipsiz");
+  await expect(page.getByRole("list", { name: "Etkin süzgeçler" }).getByText("Sahipsiz")).toBeVisible();
+  await expect(siralama(page).locator("tbody tr").first()).toBeVisible();
+  const tablo = await siralama(page).innerText();
+  for (const b of bayiler) expect(tablo, b).not.toContain(b);
+
+  await page.goto("/reports?donem=tum");
+  await expect(page.getByRole("group", { name: "Dönem Cirosu" }).locator("[data-kirilim]")).toContainText(/Doktor ₺[\d.]+,\d{2}.*Bayi ₺[\d.]+,\d{2}/);
 });

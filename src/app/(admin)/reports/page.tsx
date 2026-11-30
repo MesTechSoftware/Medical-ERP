@@ -41,13 +41,19 @@ import { formatla, type ParaDegeri } from "@/lib/money";
  */
 export const metadata: Metadata = { title: "Raporlar" };
 
-/** Dönem cirosunun hesap sınıfı kırılımı (KARARLAR §5.24 (e)): "Doktor ₺… · Bayi ₺… (%…)"; parçalar ciroyla aynı okumadan. */
+/** Dönem cirosunun hesap sınıfı kırılımı (KARARLAR §5.24 (e)): "Doktor ₺…" / "Bayi ₺… · %…"; parçalar ciroyla aynı okumadan. */
 function CiroKirilimi({ k, ciro }: { k: Record<"DOKTOR" | "BAYI", ParaDegeri>; ciro: ParaDegeri }) {
   const pay = payYuzdesi(k.BAYI, ciro);
   return (
+    // İki satır: dar kartta (dört kart yan yana) tek satıra sığmaz; satır sayısı veriye bağlı olmasın (iskelet).
     <span data-kirilim>
-      Doktor <Tutar deger={k.DOKTOR} taban={MATRAH} /> · Bayi <Tutar deger={k.BAYI} taban={MATRAH} />
-      {pay !== null && ` (${formatla(pay, "oran")})`}
+      <span className="block">
+        Doktor <Tutar deger={k.DOKTOR} taban={MATRAH} />
+      </span>
+      <span className="block">
+        Bayi <Tutar deger={k.BAYI} taban={MATRAH} />
+        {pay !== null && ` · ${formatla(pay, "oran")}`}
+      </span>
     </span>
   );
 }

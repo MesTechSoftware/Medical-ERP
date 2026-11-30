@@ -189,3 +189,29 @@ test.describe("390 px telefon", () => {
     await sekmeSeridiKayar(page, "/orders");
   });
 });
+
+test("Bayiler süzgeci yalnız bayi siparişlerini listeler; eski satici=yok adresi Bayiler'le açılır (X-8-5, X-8-6)", async ({ page }) => {
+  const bayiler = (await sorgu<{ fullName: string }>(`SELECT "fullName" FROM "Doctor" WHERE "accountClass" = 'BAYI'`)).map((b) => b.fullName);
+  expect(bayiler.length).toBeGreaterThan(0);
+  const yalnizBayi = async () => {
+    await expect(satirlar(page).first()).toBeVisible();
+    for (const metin of await satirlar(page).allInnerTexts()) expect(bayiler.some((b) => metin.includes(b)), metin).toBe(true);
+  };
+
+  await page.goto("/orders");
+  await page.locator("summary", { hasText: "Filtrele" }).click();
+  await page.locator("#suzgec-sinif").selectOption("BAYI");
+  await page.getByRole("button", { name: "Uygula" }).click();
+  await expect(page).toHaveURL(/sinif=BAYI/);
+  await expect(etkinler(page).getByText("Sınıf: Bayi")).toBeVisible();
+  await yalnizBayi();
+  // "Satıcısız (bayi)" seçeneği yok; Bayiler'de satıcı alanı pasif.
+  await page.locator("summary", { hasText: "Filtrele" }).click();
+  await expect(page.locator("#suzgec-satici")).toBeDisabled();
+  await expect(page.locator("#suzgec-satici option", { hasText: "Satıcısız" })).toHaveCount(0);
+
+  await page.goto("/orders?satici=yok");
+  await expect(page).toHaveURL(/\/orders\?sinif=BAYI$/);
+  await expect(etkinler(page).getByText("Sınıf: Bayi")).toBeVisible();
+  await yalnizBayi();
+});

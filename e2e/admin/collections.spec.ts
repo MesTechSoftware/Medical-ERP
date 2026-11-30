@@ -100,3 +100,12 @@ test("geçersiz tutar sunucuda reddedilir", async ({ page }) => {
   await expect(page.getByText("Geçerli bir tutar giriniz.")).toBeVisible();
   expect(await paymentCount(doctor.id)).toBe(before); // hiçbir şey yazılmadı
 });
+
+test("Bayiler süzgeci yalnız bayi tahsilatlarını listeler (X-8-5)", async ({ page }) => {
+  const bayiler = (await query<{ fullName: string }>(`SELECT "fullName" FROM "Doctor" WHERE "accountClass" = 'BAYI'`)).map((b) => b.fullName);
+  await page.goto("/collections?sinif=BAYI&baslangic=2020-01-01");
+  await expect(page.getByRole("list", { name: "Etkin süzgeçler" }).getByText("Sınıf: Bayi")).toBeVisible();
+  const satirlar = page.getByRole("table", { name: "Tahsilatlar" }).locator("tbody tr:has(a[data-kayit])");
+  await expect(satirlar.first()).toBeVisible();
+  for (const metin of await satirlar.allInnerTexts()) expect(bayiler.some((b) => metin.includes(b)), metin).toBe(true);
+});
