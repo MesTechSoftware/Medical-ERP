@@ -19,7 +19,7 @@ const YOL = "/my-orders";
 /**
  * Siparişlerim (spec Ü-31): yönetici Siparişler ekranının (Ü-23) satıcı kapsamlı hâli — durum sekmeleri ve sayıları,
  * Filtrele (tarih, metin), sütun seçici, sayfalı liste, yan panel. Kapsam sorgudadır (`kapsam`, X-13):
- * liste, kartlar ve panel yalnız bu satıcının siparişlerini okur; adresteki `satici` adresten düşer.
+ * liste, kartlar ve panel yalnız bu satıcının siparişlerini okur; adresteki `satici` ve `sinif` adresten düşer (X-8-6).
  */
 export const metadata: Metadata = { title: "Siparişlerim" };
 
@@ -34,8 +34,8 @@ export default async function MyOrdersPage({ searchParams }: { searchParams: Pro
   const detay = cozulen.detay;
   // Satıcı süzgeci bu ekranda yoktur; adreste kalmışsa (yönetici bağlantısı, elle) sorgulardan önce adresten düşer.
   // Kapsam zaten sorgudadır — bu yalnız adres çubuğunun uygulanan süzgeci göstermesi içindir.
-  const suzgec = { ...cozulen.suzgec, satici: null };
-  if (ilk(params, "satici") !== null) redirect(siparisAdresi(suzgec, { ...yer, ...(detay ? { detay } : {}) }, YOL));
+  const suzgec = { ...cozulen.suzgec, sinif: null, satici: null };
+  if (ilk(params, "satici") !== null || ilk(params, "sinif") !== null) redirect(siparisAdresi(suzgec, { ...yer, ...(detay ? { detay } : {}) }, YOL));
   const gizli = await gizliSutunlar("/my-orders");
   const adres = siparisAdresi(suzgec, yer, YOL);
 

@@ -5,14 +5,15 @@ import { HizliSekmeler } from "@/components/liste/HizliSekmeler";
 import { AcilirPanel } from "@/components/liste/AcilirPanel";
 import { SuzgecFormu } from "@/components/liste/SuzgecFormu";
 import { KONTROL_TEK_SATIR, buton } from "@/components/stil";
-import { donemEtiketi, etkinSuzgecler, hizliSekmeler, SATICISIZ, siparisAdresi, type SekmeSayilari, type SiparisSuzgeci, type SiparisYolu } from "@/lib/siparis-listesi/suzgec";
+import { donemEtiketi, etkinSuzgecler, hizliSekmeler, siparisAdresi, type SekmeSayilari, type SiparisSuzgeci, type SiparisYolu } from "@/lib/siparis-listesi/suzgec";
 import { SuzgecAlani } from "@/components/liste/SuzgecAlani";
+import { SinifSecici } from "@/components/liste/SinifSecici";
 
 /**
  * Sipariş listesinin süzgeç çubuğu (spec Ü-23 §3.3): durum sekmeleri, Filtrele paneli (GET formu; tarih,
- * satıcı, metin — durum ve sayfa boyu gizli alanla korunur), etkin süzgeç etiketleri, sütun menüsü yuvası.
- * Satıcı alanı yalnız yönetici ekranında (`/orders`) çizilir; Siparişlerim (Ü-31) liste zaten kendi
- * siparişleridir.
+ * hesap sınıfı, satıcı, metin — durum ve sayfa boyu gizli alanla korunur), etkin süzgeç etiketleri, sütun menüsü
+ * yuvası. Sınıf ve satıcı alanı yalnız yönetici ekranında (`/orders`) çizilir; Siparişlerim (Ü-31) liste zaten kendi
+ * siparişleridir. Bayiler seçiliyken satıcı alanı pasiftir: bayi siparişi satıcısızdır (KARARLAR §5.24 (b)).
  */
 export function SuzgecCubugu({
   suzgec,
@@ -64,16 +65,23 @@ export function SuzgecCubugu({
               <SuzgecAlani id="suzgec-bitis" etiket="Bitiş">
                 <input type="date" id="suzgec-bitis" name="bitis" defaultValue={suzgec.bitis ?? ""} className={KONTROL_TEK_SATIR} />
               </SuzgecAlani>
+              {yol === "/orders" && <SinifSecici id="suzgec-sinif" deger={suzgec.sinif} />}
               {yol === "/orders" && saticilar && (
                 <SuzgecAlani id="suzgec-satici" etiket="Satıcı">
-                  <select id="suzgec-satici" name="satici" defaultValue={suzgec.satici ?? ""} className={KONTROL_TEK_SATIR}>
+                  <select
+                    id="suzgec-satici"
+                    name="satici"
+                    defaultValue={suzgec.satici ?? ""}
+                    disabled={suzgec.sinif === "BAYI"}
+                    title={suzgec.sinif === "BAYI" ? "Bayi siparişinin satıcısı olmaz" : undefined}
+                    className={KONTROL_TEK_SATIR}
+                  >
                     <option value="">Tümü</option>
                     {saticilar.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.isActive ? s.name : `${s.name} · pasif`}
                       </option>
                     ))}
-                    <option value={SATICISIZ}>Satıcısız (bayi)</option>
                   </select>
                 </SuzgecAlani>
               )}

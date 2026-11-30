@@ -6,7 +6,7 @@ import { prisma } from "@/lib/db";
 import { siparisToplami } from "@/lib/siparis";
 import { gunleriAraliga } from "@/lib/liste/parametreler";
 import { siparisKpileri, siparisListesi, siparisPaneli, siparisSekmeSayilari } from "@/lib/siparis-listesi/sorgu";
-import { BOS_SUZGEC, TUM_SIPARISLER, type SiparisKapsami, type SiparisSuzgeci } from "@/lib/siparis-listesi/suzgec";
+import { BOS_SUZGEC, suzgecCoz, TUM_SIPARISLER, type SiparisKapsami, type SiparisSuzgeci } from "@/lib/siparis-listesi/suzgec";
 import { referansVeri, yeniDoktorVerisi } from "../../../test/integration/referans";
 
 // Siparişler ekranı sorguları — KABUL_KRITERLERI A-5-8, A-3-2 (spec Ü-23 §4); Siparişlerim kapsamı X-13-3 (Ü-31).
@@ -33,12 +33,16 @@ async function siparis(o: {
   status?: OrderStatus;
   stage?: "TEKLIF" | "ONAYLI";
   sellerId?: string | null;
-  cari?: { fullName?: string; clinic?: string };
+  cari?: { fullName?: string; clinic?: string; sinif?: "DOKTOR" | "BAYI" };
   documentNo?: string;
 }) {
   no += 1;
   const d = await prisma.doctor.create({
-    data: { ...yeniDoktorVerisi(o.cari?.fullName ?? `Dr. ${no}`), ...(o.cari?.clinic ? { clinic: o.cari.clinic } : {}) },
+    data: {
+      ...yeniDoktorVerisi(o.cari?.fullName ?? `Dr. ${no}`),
+      ...(o.cari?.clinic ? { clinic: o.cari.clinic } : {}),
+      ...(o.cari?.sinif ? { accountClass: o.cari.sinif } : {}),
+    },
   });
   return prisma.order.create({
     data: {
@@ -127,18 +131,35 @@ describe("durum kartları (A-5-8)", () => {
 });
 
 describe("liste süzgeçleri", () => {
-  it("satıcı ve satıcısız (bayi) süzgeci; metin belge no, cari adı ve klinikte arar (harf duyarsız)", async () => {
+  it("satıcı ve hesap sınıfı süzgeci; metin belge no, cari adı ve klinikte arar (harf duyarsız)", async () => {
     const ayse = await satici("Ayşe");
     await siparis({ orderDate: kasim(3), sellerId: ayse.id, documentNo: "SIP-AYSE", cari: { fullName: "Dr. Kemal Ak" } });
-    await siparis({ orderDate: kasim(3), documentNo: "SIP-BAYI", cari: { clinic: "Merkez Hastanesi" } });
+    await siparis({ orderDate: kasim(3), documentNo: "SIP-BAYI", cari: { clinic: "Merkez Hastanesi", sinif: "BAYI" } });
     const belgeler = async (s: SiparisSuzgeci) => (await siparisListesi(s, SAYFA, TUM_SIPARISLER)).satirlar.map((r) => r.documentNo).sort();
     expect(await belgeler(S({ satici: ayse.id }))).toEqual(["SIP-AYSE"]);
-    expect(await belgeler(S({ satici: "yok" }))).toEqual(["SIP-BAYI"]);
+    expect(await belgeler(S({ sinif: "BAYI" }))).toEqual(["SIP-BAYI"]);
+    expect(await belgeler(S({ sinif: "DOKTOR" }))).toEqual(["SIP-AYSE"]);
     expect(await belgeler(S({ q: "sip-ayse" }))).toEqual(["SIP-AYSE"]);
     expect(await belgeler(S({ q: "kemal" }))).toEqual(["SIP-AYSE"]);
     expect(await belgeler(S({ q: "merkez" }))).toEqual(["SIP-BAYI"]);
     const satir = (await siparisListesi(S({ satici: ayse.id }), SAYFA, TUM_SIPARISLER)).satirlar[0];
     expect(satir.satici).toBe("Ayşe");
+  });
+
+  it("sekme sayıları ve liste sınıf süzgecini izler; eski satici=yok adresi aynı satırları verir (X-8-5, X-8-6)", async () => {
+    const ayse = await satici("Ayşe");
+    await siparis({ orderDate: kasim(3), sellerId: ayse.id, status: "BEKLIYOR" });
+    await siparis({ orderDate: kasim(3), sellerId: ayse.id, status: "KARGOLANDI" });
+    await siparis({ orderDate: kasim(4), status: "BEKLIYOR", cari: { sinif: "BAYI" } });
+    const bayi = await siparisSekmeSayilari(S({ sinif: "BAYI" }), TUM_SIPARISLER);
+    expect([bayi.tumu, bayi.BEKLIYOR, bayi.KARGOLANDI]).toEqual([1, 1, 0]);
+    const doktor = await siparisSekmeSayilari(S({ sinif: "DOKTOR" }), TUM_SIPARISLER);
+    expect([doktor.tumu, doktor.BEKLIYOR, doktor.KARGOLANDI]).toEqual([2, 1, 1]);
+    // Sekme sayısı = süzülmüş listenin satır sayısı.
+    expect((await siparisListesi(S({ sinif: "BAYI" }), SAYFA, TUM_SIPARISLER)).toplam).toBe(bayi.tumu);
+    const eski = suzgecCoz({ satici: "yok" }).suzgec;
+    expect((await siparisListesi(eski, SAYFA, TUM_SIPARISLER)).satirlar.every((r) => r.satici === null)).toBe(true);
+    expect((await siparisListesi(eski, SAYFA, TUM_SIPARISLER)).toplam).toBe(1);
   });
 
   it("metin araması Türkçe I/ı/İ'yi bulur: büyük harfli klinik, baş harfi I olan ad", async () => {

@@ -7,7 +7,8 @@ import { SutunSecici } from "@/components/liste/SutunSecici";
 import { gizliSutunlar } from "@/lib/liste/sutun-tercihi";
 import { sayfaCoz, sayfaDisi } from "@/lib/liste/sayfa";
 import { saticiSecenekleri, siparisListesi, siparisPaneli, siparisSekmeSayilari } from "@/lib/siparis-listesi/sorgu";
-import { SATICISIZ, siparisAdresi, suzgecCoz, TUM_SIPARISLER, type Parametreler } from "@/lib/siparis-listesi/suzgec";
+import { siparisAdresi, suzgecCoz, TUM_SIPARISLER, type Parametreler } from "@/lib/siparis-listesi/suzgec";
+import { ilk } from "@/lib/liste/parametreler";
 import { SiparisPaneli } from "@/components/siparis/SiparisPaneli";
 import { SiparisTablosu } from "@/components/siparis/SiparisTablosu";
 import { TopluHazirlaFormu } from "@/components/siparis/TopluHazirlaFormu";
@@ -26,8 +27,11 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
 
   // Seçeneklerde olmayan satıcı süzgeci (eski yer imi, elle yazılmış kimlik) liste sorgularından önce adresten
   // düşer: formda "Tümü" görünürken uygulanırsa bir sonraki Uygula onu sessizce kaldırırdı (B-4-12 deseni).
+  // Eski `?satici=yok` ve Bayiler'le birlikte gelen satıcı da aynı yoldan düşer: adres uygulanan süzgeci gösterir
+  // (`sinif=BAYI`, KARARLAR §5.24 (b)).
   const saticilarP = saticiSecenekleri();
-  if (suzgec.satici && suzgec.satici !== SATICISIZ && !(await saticilarP).some((s) => s.id === suzgec.satici)) {
+  const gecersiz = suzgec.satici !== null && !(await saticilarP).some((s) => s.id === suzgec.satici);
+  if (gecersiz || (suzgec.satici === null && ilk(params, "satici") !== null)) {
     redirect(siparisAdresi({ ...suzgec, satici: null }, { ...yer, ...(detay ? { detay } : {}) }));
   }
 
