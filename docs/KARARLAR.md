@@ -5251,6 +5251,11 @@ değişmez; ekler tarihlidir. Kabul kriterleri `KABUL_KRITERLERI.md`'dedir.*
 > · Denetim kaydı işlemin **kendi transaction'ında**, alan bazlı fark (before/after/changes) ile yazılır (X-18,
 >   ADR-012); değişiklik yoksa kayıt yazılmaz.
 > · Önceden alınmış dışa aktarım dosyası **güncellenmez**; iz denetim kaydındadır.
+> · *→ 30.11.2026 eki (#112 code-review):* **takip no ≤ 64 karakter** — sevkiyat yazılırken (kısmi ve toplu kargo)
+>   ve düzeltmede sunucuda denetlenir (`TAKIP_NO_UZUN`); toplu kargoda uzun değer kesilmez, o satırın hatası olur.
+>   Gerekçe: yapıştırılan uzun metin tabloyu ve takip bağlantısını bozuyordu; kargo takip numaraları 10–20
+>   karakterdir, 64 bol bir üst sınırdır. Düzeltmede yalnız **değişen** takip no denetlenir — sınırdan önce yazılmış
+>   uzun değer öbür alanların düzeltilmesini engellemez. *Değer ürün sahibinin onayına açıktır.*
 
 > **✅ Ek (27.11.2026 · ürün sahibi kararı) — D-2 satıcının dönem tahsilatları.**
 > · `SATICI` Raporum'da seçili dönemin tahsilat satırlarını **salt okur** görür: Tarih, Doktor, Ödeme yöntemi, Referans

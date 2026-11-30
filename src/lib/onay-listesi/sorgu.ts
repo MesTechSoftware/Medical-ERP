@@ -43,10 +43,20 @@ export function onayKosulu(
   return { AND: ve };
 }
 
-/** İptal edilmiş ya da kalanı kapatılmış siparişlerin kimlikleri (A-8-13). */
+/**
+ * Bekleyen SIP bloğu olan siparişlerden iptal edilmiş ya da kalanı kapatılmış olanların kimlikleri (A-8-13).
+ * `onayKosulu` listeyi yalnız bekleyen SIP bloklarına uygular; okuma da onlarla sınırlıdır — liste bütün
+ * kapalı siparişlerle değil, bekleyen blok sayısıyla büyür (her yönetici sayfasındaki menü rozeti bunu okur).
+ */
 export async function kapaliSiparisler(): Promise<string[]> {
+  const bekleyen = await prisma.approvalBlock.findMany({
+    where: { decision: null, documentType: "SIP" },
+    select: { documentId: true },
+    distinct: ["documentId"],
+  });
+  if (bekleyen.length === 0) return [];
   const siparisler = await prisma.order.findMany({
-    where: { OR: [{ status: "IPTAL" }, { closedAt: { not: null } }] },
+    where: { id: { in: bekleyen.map((b) => b.documentId) }, OR: [{ status: "IPTAL" }, { closedAt: { not: null } }] },
     select: { id: true },
   });
   return siparisler.map((o) => o.id);

@@ -8,6 +8,7 @@ import { formatDate, formatDateTime } from "@/lib/format";
 import type { BekleyenSatir } from "@/lib/kargo-listesi/sorgu";
 import { onayBaglantisi } from "@/lib/kargo-listesi/onay-baglantisi";
 import { SATIR_TABANI, tabanli } from "@/lib/taban";
+import { TAKIP_SINIRI } from "@/lib/sevkiyat-duzelt";
 import { TopluKargoFormu } from "./TopluKargoFormu";
 
 /** Kalan sütunu: "N kalem · M adet"; kısmi sevk yapılmışsa "M / toplam adet" eklenir. */
@@ -96,6 +97,7 @@ export function BekleyenTablosu({
                     name={`takip_${r.id}`}
                     aria-label={`${r.documentNo} takip no`}
                     placeholder="Takip no"
+                    maxLength={TAKIP_SINIRI}
                     className={`w-36 ${KONTROL_TEK_SATIR}`}
                   />
                 </td>

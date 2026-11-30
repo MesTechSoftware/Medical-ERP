@@ -1,4 +1,5 @@
 import { Panel } from "@/components/panel/Panel";
+import { TAKIP_SINIRI } from "@/lib/sevkiyat-duzelt";
 import { Ikon } from "@/components/Ikon";
 import { IslemFormu } from "@/components/Sonuc";
 import { OnayEtiketi } from "@/components/OnayEtiketi";
@@ -82,7 +83,7 @@ export function KismiPanel({
             <label htmlFor="kismi-takip" className="mb-1 block text-xs text-slate-500">
               Takip Numarası
             </label>
-            <input id="kismi-takip" name="trackingNumber" placeholder="Takip no" className={`w-full ${KONTROL_TEK_SATIR}`} />
+            <input id="kismi-takip" name="trackingNumber" maxLength={TAKIP_SINIRI} placeholder="Takip no" className={`w-full ${KONTROL_TEK_SATIR}`} />
           </div>
           <div className="min-w-[160px] flex-1">
             <label htmlFor="kismi-irsaliye" className="mb-1 block text-xs text-slate-500">

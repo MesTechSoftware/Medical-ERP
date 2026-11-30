@@ -10,7 +10,7 @@ import { bilgiyleAdres } from "@/lib/bilgi-seridi";
 import { basarili, engel, onayaGonderildi, type IslemSonucu } from "@/lib/sonuc";
 import { prisma } from "@/lib/db";
 import { donusAdresi } from "@/lib/donus-adresi";
-import { IRSALIYE_SINIRI, sevkiyatTakipDuzelt } from "@/lib/sevkiyat-duzelt";
+import { IRSALIYE_SINIRI, TAKIP_SINIRI, sevkiyatTakipDuzelt } from "@/lib/sevkiyat-duzelt";
 
 const KALEM = "miktar_";
 
@@ -115,7 +115,10 @@ export async function updateShipmentTracking(sevkiyatId: string, donus: string |
       yapanId: session.user.id,
     })
   );
-  if (sonuc.durum === "HATA") return engel(sonuc.kod, sonuc.kod === "IRSALIYE_NO_UZUN" ? { sinir: IRSALIYE_SINIRI } : {});
+  if (sonuc.durum === "HATA") {
+    const sinir = sonuc.kod === "IRSALIYE_NO_UZUN" ? IRSALIYE_SINIRI : sonuc.kod === "TAKIP_NO_UZUN" ? TAKIP_SINIRI : null;
+    return engel(sonuc.kod, sinir ? { sinir } : {});
+  }
   if (sonuc.durum === "DEGISIKLIK_YOK") return engel("SEVKIYAT_DEGISIKLIK_YOK");
   yenile();
   revalidatePath(`/orders/${sonuc.siparisId}`);

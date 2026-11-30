@@ -76,6 +76,22 @@ describe("sevkiyatTakipDuzelt (D-3-3)", () => {
     expect([v.carrierId, v.trackingNumber]).toEqual([null, null]);
   });
 
+  it("takip no 64 karakteri aşamaz, kayıt değişmez; 64 geçer", async () => {
+    const k = await kurulum();
+    const once = (await prisma.shipment.findUniqueOrThrow({ where: { id: k.v.id } })).trackingNumber;
+    expect(await duzelt(k, { trackingNumber: "x".repeat(65) })).toEqual({ durum: "HATA", kod: "TAKIP_NO_UZUN" });
+    expect((await prisma.shipment.findUniqueOrThrow({ where: { id: k.v.id } })).trackingNumber).toBe(once);
+    expect(await duzelt(k, { trackingNumber: "x".repeat(64) })).toMatchObject({ durum: "DEGISTI" });
+  });
+
+  it("sınırdan önce yazılmış uzun takip no öbür alanların düzeltilmesini engellemez", async () => {
+    const k = await kurulum();
+    const uzun = "x".repeat(70);
+    await prisma.shipment.update({ where: { id: k.v.id }, data: { trackingNumber: uzun } });
+    expect(await duzelt(k, { trackingNumber: uzun, externalDispatchNo: "IRS-2" })).toMatchObject({ durum: "DEGISTI" });
+    expect((await prisma.shipment.findUniqueOrThrow({ where: { id: k.v.id } })).externalDispatchNo).toBe("IRS-2");
+  });
+
   it("olmayan sevkiyat SEVKIYAT_BULUNAMADI döner", async () => {
     const k = await kurulum();
     const r = await prisma.$transaction((tx) => sevkiyatTakipDuzelt(tx, { sevkiyatId: "yok", carrierId: null, trackingNumber: null, externalDispatchNo: null, yapanId: k.y.id }));
