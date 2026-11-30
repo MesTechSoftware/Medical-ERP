@@ -489,6 +489,27 @@ describe("D-3-1 — kargo bilgisi sevkiyatta", () => {
       bugun().toISOString().slice(0, 10),
     ]);
   });
+
+  it("pasif ya da bilinmeyen kargo firması KARGO_FIRMASI_GECERSIZ; sevkiyat ve numara yazılmaz", async () => {
+    const o = await siparis();
+    const pasif = await prisma.carrier.create({ data: { name: "Pasif Kargo", isActive: false } });
+    const yaz = (carrierId: string) =>
+      prisma.$transaction((tx) =>
+        sevkiyatYaz(tx, {
+          siparisId: o.id,
+          kalemler: [{ siparisKalemiId: o.items[0].id, miktar: 1 }],
+          carrierId,
+          trackingNumber: null,
+          externalDispatchNo: null,
+          yapan: yonetici(),
+          gerekce: null,
+        })
+      );
+    expect(await kodlar(yaz(pasif.id))).toEqual(["KARGO_FIRMASI_GECERSIZ"]);
+    expect(await kodlar(yaz("olmayan-firma"))).toEqual(["KARGO_FIRMASI_GECERSIZ"]);
+    expect(await prisma.shipment.count()).toBe(0);
+    expect(await prisma.documentCounter.count()).toBe(0);
+  });
 });
 
 describe("A-3-4/5/6 — kalanı kapat", () => {
