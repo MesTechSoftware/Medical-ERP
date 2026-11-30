@@ -6,7 +6,8 @@
 export function donusAdresi(ham: string | null | undefined, id: string): string {
   const varsayilan = `/orders/${id}`;
   if (typeof ham !== "string" || ham.length === 0 || ham.length > 500) return varsayilan;
-  if (!/^\/[A-Za-z0-9\-_/?=&%.,:+#]*$/.test(ham)) return varsayilan;
+  // `*`: URLSearchParams onu kodlamaz (ör. q=A*B).
+  if (!/^\/[A-Za-z0-9\-_/?=&%.,:+#*]*$/.test(ham)) return varsayilan;
   const yol = ham.split(/[?#]/)[0];
   if (yol === "/orders" || yol === "/shipping" || yol === `/orders/${id}`) return ham;
   return varsayilan;

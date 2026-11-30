@@ -21,6 +21,7 @@ type OrderWithRelations = {
     clinic: string | null;
     region: string | null;
   };
+  stage: string;
   status: string;
   orderDate: Date;
   seller?: { name: string } | null;
@@ -101,6 +102,7 @@ export default function OrderDetail({
             value={
               <>
                 <DurumCizelgesi
+                  stage={order.stage}
                   status={order.status}
                   sevkVar={order.shipments.length > 0}
                   kalanKapatildi={!!order.closeReason}
