@@ -3,10 +3,9 @@
 import { startTransition, useActionState } from "react";
 import { SonucGosterimi, type SonucDurumu } from "@/components/Sonuc";
 import { TextArea } from "@/components/form";
-import type { IslemSonucu } from "@/lib/sonuc";
+import { GEREKCE_AZAMI, type IslemSonucu } from "@/lib/sonuc";
 import { KONTROL_TEK_SATIR, buton } from "@/components/stil";
 import { Ikon } from "@/components/Ikon";
-import { GEREKCE_AZAMI } from "@/lib/sonuc";
 
 /**
  * İade formu (A-1): kalem başına iade miktarı (varsayılan 0) ve zorunlu sebep. Hata sonrası

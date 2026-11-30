@@ -1,11 +1,10 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
-import type { IslemSonucu, Parametreler } from "@/lib/sonuc";
+import { GEREKCE_AZAMI, type IslemSonucu, type Parametreler } from "@/lib/sonuc";
 import { bildirimMetni } from "@/lib/sozluk";
 import { KONTROL_COK_SATIR, buton } from "@/components/stil";
 import { Ikon } from "@/components/Ikon";
-import { GEREKCE_AZAMI } from "@/lib/sonuc";
 
 /**
  * İş sonucunun TEK gösterimi — X-4 §(4) kapalı liste, kademe başına bir desen:
