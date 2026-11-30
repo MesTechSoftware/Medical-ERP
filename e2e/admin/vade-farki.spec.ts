@@ -28,3 +28,19 @@ test("yönetici vade farkı ekler, hareketlerde görünür; ters kayıtla çevri
     { type: "TERS_KAYIT", direction: "ALACAK" },
   ]);
 });
+
+test("500 karakteri aşan gerekçe sunucuda reddedilir; vade farkı yazılmaz (A-7-2, X-18)", async ({ page }) => {
+  const s = await stoksuzSiparis();
+  await page.goto(`/doctors/${s.doktorId}`);
+  await page.getByText("Vade farkı ekle").click();
+  await page.getByLabel(/Tutar/).fill("150");
+  await page.getByLabel("Vade", { exact: true }).fill("2026-12-31");
+  const gerekce = page.getByLabel("Gerekçe", { exact: true });
+  // Tarayıcı sınırı (maxLength) atlatılır: denetlenen sunucudur.
+  await gerekce.evaluate((e) => e.removeAttribute("maxlength"));
+  await gerekce.fill("x".repeat(501));
+  await page.getByRole("button", { name: "Kaydet" }).last().click();
+  await expect(page.getByText(/Gerekçe en çok 500 karakter/)).toBeVisible();
+  const hareketler = await sorgu<{ type: string }>(`SELECT type::text FROM "LedgerEntry" WHERE "doctorId" = $1 AND type = 'VADE_FARKI'`, [s.doktorId]);
+  expect(hareketler).toEqual([]);
+});

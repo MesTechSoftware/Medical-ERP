@@ -2,7 +2,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { uretBelgeNo } from "@/lib/belge-no";
 import { IsHatasi } from "@/lib/hata";
 import { blokKontrolleriniCalistir, type BlokIhlali } from "@/lib/onay-blogu";
-import { sert, yumusak, type Bildirim } from "@/lib/sonuc";
+import { gerekceHatasi, sert, yumusak, type Bildirim } from "@/lib/sonuc";
 import { negatifStokOnizle, stokHareketiYaz, type StokHareketi } from "@/lib/stok";
 
 /**
@@ -36,7 +36,8 @@ export async function stokDuzeltmeYaz(
   if (g.kalemler.length === 0 || g.kalemler.some((k) => !k.urunId || !k.konumId || !Number.isInteger(k.fark) || k.fark === 0)) {
     hatalar.push(sert("DUZELTME_KALEMI_GECERSIZ"));
   }
-  if (g.kalemler.some((k) => k.aciklama.trim() === "")) hatalar.push(sert("GEREKCE_ZORUNLU"));
+  const aciklamaHatasi = g.kalemler.map((k) => gerekceHatasi(k.aciklama.trim())).find((h) => h !== null);
+  if (aciklamaHatasi) hatalar.push(aciklamaHatasi);
   if (hatalar.length > 0) throw new IsHatasi(hatalar);
 
   const [urunler, konumlar, sebepler] = await Promise.all([

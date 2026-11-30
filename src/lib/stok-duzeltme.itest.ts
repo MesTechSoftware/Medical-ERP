@@ -83,6 +83,7 @@ describe("stok düzeltme (B-7-1)", () => {
     expect(await bildirimler(duzelt([satir({ fark: 0 })]))).toEqual([["SERT", "DUZELTME_KALEMI_GECERSIZ"]]);
     expect(await bildirimler(duzelt([satir({ fark: 1.5 })]))).toEqual([["SERT", "DUZELTME_KALEMI_GECERSIZ"]]);
     expect(await bildirimler(duzelt([satir({ aciklama: "  " })]))).toEqual([["SERT", "GEREKCE_ZORUNLU"]]);
+    expect(await bildirimler(duzelt([satir({ aciklama: "x".repeat(501) })]))).toEqual([["SERT", "GEREKCE_UZUN"]]);
     await prisma.stockAdjustmentReason.update({ where: { id: s.hasar.id }, data: { isActive: false } });
     expect(await bildirimler(duzelt([satir()]))).toEqual([["SERT", "DUZELTME_SEBEBI_GECERSIZ"]]);
     expect([await prisma.stockAdjustment.count(), await prisma.documentCounter.count()]).toEqual([0, 0]);

@@ -131,7 +131,8 @@ export async function addVadeFarki(doctorId: string, _prev: unknown, formData: F
     ...(vade ? [] : [sert("GECERSIZ_TARIH", {}, "dueDate")]),
     ...[gerekceHatasi(gerekce, "reason")].filter((h) => h !== null),
   ];
-  if (!tutar.success || !vade || !gerekce) return sonucOlustur(hatalar);
+  // Tip daraltması için `tutar`/`vade` ayrıca; uzun gerekçe de `hatalar`'dadır ve işlemi durdurur.
+  if (hatalar.length > 0 || !tutar.success || !vade) return sonucOlustur(hatalar);
   const doktor = await prisma.doctor.findUnique({ where: { id: doctorId }, select: { id: true } });
   if (!doktor) return engel("DOKTOR_KAPSAM_DISI");
 

@@ -112,7 +112,8 @@ export async function updateUser(
     const parolaHata = parolaHatasi(password, "password");
     if (parolaHata) return { ...sonucOlustur([parolaHata]), degerler };
   }
-  const gerekceSonucu = pasiflestiriliyor || password ? gerekceEngeli(gerekce, "gerekce") : null;
+  // Zorunlu değilse de verilmiş gerekçe sınırı aşamaz (X-18).
+  const gerekceSonucu = pasiflestiriliyor || password || gerekce ? gerekceEngeli(gerekce, "gerekce") : null;
   if (gerekceSonucu) return { ...gerekceSonucu, degerler };
 
   const data: {

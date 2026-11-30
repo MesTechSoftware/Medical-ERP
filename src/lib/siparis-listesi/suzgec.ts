@@ -117,10 +117,6 @@ export function donemEtiketi(s: SiparisSuzgeci): string {
   return s.baslangic || s.bitis ? aralikEtiketi(s.baslangic, s.bitis) : "Tüm zamanlar";
 }
 
-/**
- * KPI kartlarının aralığı (spec §3.2): tarih süzgeci varsa o, yoksa bu ay (ayın 1'i – `bugun`).
- * Metin, satıcı ve durum süzgeci aralığı değiştirmez.
- */
 /** Durum kartının adresi: kartın saydığı aralığı yazar, satır sayısı kartla aynı olur (A-5-8). */
 export function kartAdresi(durum: OrderStatus, a: { baslangic: string | null; bitis: string | null }, yol: SiparisYolu = "/orders"): string {
   return siparisAdresi({ ...BOS_SUZGEC, durum, baslangic: a.baslangic, bitis: a.bitis }, {}, yol);

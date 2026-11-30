@@ -3,7 +3,8 @@ import type { FreeReason } from "@/generated/prisma/enums";
 import { AUDIT_ACTIONS, createAuditLog } from "@/lib/audit";
 import type { BelgeOneki } from "@/lib/belge-no";
 import { prisma } from "@/lib/db";
-import type { KuralKodu } from "@/lib/sonuc";
+import { gerekceHatasi, type KuralKodu } from "@/lib/sonuc";
+import { IsHatasi } from "@/lib/hata";
 import { onBlokAcildi, onBlokKararaBaglandi } from "@/lib/olaylar";
 import { simdi } from "@/lib/zaman";
 
@@ -148,6 +149,7 @@ export async function belgeOnayDurumlari(
  * - İhlal yok → `BASARILI`.
  * - Gerekçe yok → `ONAY_GEREKLI`; hiçbir şey yazılmaz, çağıran işlemi geri alır ve
  *   gerekçe diyaloğunu gösterir. Bütün ihlaller döner (X-4 §(7)).
+ * - Gerekçe `GEREKCE_AZAMI`'dan uzun → `IsHatasi` (`GEREKCE_UZUN`); hiçbir şey yazılmaz.
  * - Gerekçe var → kural kodu başına bir blok (aynı belge ve kural için açık blok varsa
  *   yenisi açılmaz). `YONETICI` yeni bloğu aynı işlemde `ONAY` ile kapatır; diğer roller
  *   için blok açık kalır ve belge onaya gönderilir. Önceden açık kalmış bloğa karar
@@ -169,6 +171,9 @@ export async function blokKontrolleriniCalistir(
 
   const gerekce = girdi.gerekce?.trim() ?? "";
   if (gerekce === "") return { durum: "ONAY_GEREKLI", kademe: "YUMUSAK", ihlaller };
+  // Onay gerekçesinin tek yazma noktası: sınır bütün akışlarda burada (sipariş, sevkiyat, stok; X-18).
+  const uzun = gerekceHatasi(gerekce, "gerekce");
+  if (uzun) throw new IsHatasi([uzun]);
 
   const yetkili = girdi.yapan.rol === "YONETICI";
   let acikKaldi = false;
