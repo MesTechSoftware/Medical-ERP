@@ -1,4 +1,4 @@
-import { type Parametreler, aralikEtiketi, gun, ilk, kimlik, secenek } from "@/lib/liste/parametreler";
+import { aralikEtiketi, gun, ilk, kimlik, secenek, type Parametreler } from "@/lib/liste/parametreler";
 
 /**
  * Tahsilat ekranının süzgeci (spec Ü-26 §3.3); adres çubuğunda durur, geçersiz değer yok sayılır. Varsayılan

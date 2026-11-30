@@ -174,4 +174,10 @@ describe("gerekceHatasi — bütün gerekçe akışlarının ortak denetimi (Ü-
     expect(gerekceHatasi("x".repeat(GEREKCE_AZAMI))).toBeNull();
     expect(gerekceHatasi("x".repeat(GEREKCE_AZAMI + 1), "not")).toMatchObject({ kural_kodu: "GEREKCE_UZUN", parametreler: { azami: GEREKCE_AZAMI }, alan: "not" });
   });
+  it("satır sonu tarayıcı gibi tek karakter sayılır: gönderimde CRLF olan çok satırlı metin sınırda geçer", () => {
+    const satir = "x".repeat(99);
+    const tarayicida = Array(5).fill(satir).join("\n"); // 5×99 + 4 = 499 karakter (maxLength sayımı)
+    expect(gerekceHatasi(tarayicida.replace(/\n/g, "\r\n"))).toBeNull();
+    expect(gerekceHatasi(`${tarayicida}xx`.replace(/\n/g, "\r\n"))).toMatchObject({ kural_kodu: "GEREKCE_UZUN" });
+  });
 });

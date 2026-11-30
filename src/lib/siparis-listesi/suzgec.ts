@@ -1,5 +1,5 @@
 import type { OrderStatus } from "@/generated/prisma/enums";
-import { type Parametreler, aralikEtiketi, gun, ilk, kimlik, secenek } from "@/lib/liste/parametreler";
+import { aralikEtiketi, gun, ilk, kimlik, secenek, type Parametreler } from "@/lib/liste/parametreler";
 import { yerelGunMetni } from "@/lib/zaman";
 
 /**

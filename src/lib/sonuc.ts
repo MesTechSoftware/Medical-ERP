@@ -198,10 +198,13 @@ export function topluUstSonuc(yazildi: readonly boolean[]): IslemSonucu {
 /** Gerekçe metninin azami uzunluğu — bütün gerekçe isteyen akışlarda aynı (X-18). */
 export const GEREKCE_AZAMI = 500;
 
-/** Gerekçe denetimi (metin kırpılmış verilir): boşsa `GEREKCE_ZORUNLU`, uzunsa `GEREKCE_UZUN`; geçerliyse `null`. */
+/**
+ * Gerekçe denetimi (metin kırpılmış verilir): boşsa `GEREKCE_ZORUNLU`, uzunsa `GEREKCE_UZUN`; geçerliyse `null`.
+ * Uzunluk tarayıcının `maxLength` sayımıyla aynıdır: form gönderiminde satır sonu CRLF olur, tek karakter sayılır.
+ */
 export function gerekceHatasi(metin: string, alan?: string): Bildirim | null {
   if (metin === "") return sert("GEREKCE_ZORUNLU", {}, alan);
-  if (metin.length > GEREKCE_AZAMI) return sert("GEREKCE_UZUN", { azami: GEREKCE_AZAMI }, alan);
+  if (metin.replace(/\r\n/g, "\n").length > GEREKCE_AZAMI) return sert("GEREKCE_UZUN", { azami: GEREKCE_AZAMI }, alan);
   return null;
 }
 

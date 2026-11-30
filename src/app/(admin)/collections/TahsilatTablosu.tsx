@@ -78,7 +78,7 @@ export function TahsilatTablosu({
                 temizleAdresi={tur === "suzgecli" ? "/collections" : undefined}
                 eylem={
                   tur === "hic-kayit" && yalnizIptal ? (
-                    <Link href={tahsilatAdresi({ ...suzgec, durum: "IPTAL" })} className={BAGLANTI}>
+                    <Link href={tahsilatAdresi({ ...suzgec, durum: "IPTAL" }, { per: yer.per })} className={BAGLANTI}>
                       İptal edilenleri göster
                     </Link>
                   ) : undefined

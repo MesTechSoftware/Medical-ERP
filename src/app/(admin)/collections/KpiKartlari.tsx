@@ -8,9 +8,6 @@ import type { TahsilatKpileri } from "@/lib/tahsilat-listesi/sorgu";
 import { TIP_ADI, kartAdresi, type TahsilatTipi } from "@/lib/tahsilat-listesi/suzgec";
 import { KPI_BAGLANTISI } from "@/components/stil";
 
-type Aralik = KpiAraligi;
-
-
 export const adetMetni = (adet: number) => `${adet} tahsilat`;
 
 /** Kart sırası ve etiketleri (iskelet de okur). */
@@ -33,7 +30,7 @@ function Kart({
   tip: TahsilatTipi | null;
   etiket: string;
   k: TahsilatKpileri | null;
-  aralik: Aralik;
+  aralik: KpiAraligi;
   donemNotu: string;
   hataReferansi: string | undefined;
   birincil?: boolean;
@@ -61,7 +58,7 @@ function Kart({
  * başına (tutar tabanı `BRUT`). Durum, tip ve metin süzgecinden bağımsızdır. Kart saydığı aralığı adrese yazar;
  * açtığı listenin toplam satırı kartın tutarına eşittir (A-11-2).
  */
-export function KpiKartlari({ sonuc, aralik }: { sonuc: KpiSonucu<TahsilatKpileri>; aralik: Aralik }) {
+export function KpiKartlari({ sonuc, aralik }: { sonuc: KpiSonucu<TahsilatKpileri>; aralik: KpiAraligi }) {
   const k = sonuc.tamam ? sonuc.deger : null;
   const hataReferansi = sonuc.tamam ? undefined : sonuc.referans;
   const donemNotu = kpiDonemNotu(aralik);
