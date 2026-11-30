@@ -8,7 +8,7 @@ describe("rapor süzgeci (spec Ü-27 §3.3)", () => {
     expect(suzgecCoz({})).toEqual(BOS_SUZGEC);
     expect(raporAdresi(BOS_SUZGEC, { page: 1 })).toBe("/reports");
     const s = suzgecCoz({ donem: "2026-10", satici: "u-1", q: "ışık" });
-    expect(s).toEqual({ donem: "2026-10", satici: "u-1", q: "ışık" });
+    expect(s).toEqual({ donem: "2026-10", sinif: null, satici: "u-1", q: "ışık" });
     expect(raporAdresi(s, { page: 2, per: 50 })).toBe("/reports?donem=2026-10&satici=u-1&q=%C4%B1%C5%9F%C4%B1k&page=2&per=50");
   });
 
@@ -18,6 +18,20 @@ describe("rapor süzgeci (spec Ü-27 §3.3)", () => {
     expect(suzgecCoz({ donem: "tum" }).donem).toBe("tum");
     expect(suzgecCoz({ satici: SAHIPSIZ }).satici).toBe(SAHIPSIZ);
     expect(suzgecCoz({ q: "x".repeat(150) }).q).toHaveLength(100);
+  });
+
+  it("hesap sınıfı: çözülür, adres ve dönem seçicisi korur; Bayiler'de satıcı ve Sahipsiz düşer (X-8-5, X-8-6)", () => {
+    expect(suzgecCoz({ sinif: "DOKTOR", satici: "u-1" })).toMatchObject({ sinif: "DOKTOR", satici: "u-1" });
+    expect(suzgecCoz({ sinif: "BAYI", satici: "u-1" })).toMatchObject({ sinif: "BAYI", satici: null });
+    expect(suzgecCoz({ sinif: "BAYI", satici: SAHIPSIZ })).toMatchObject({ sinif: "BAYI", satici: null });
+    expect(suzgecCoz({ sinif: "x" }).sinif).toBeNull();
+    const s = S({ donem: "2026-10", sinif: "DOKTOR", q: "x" });
+    expect(raporAdresi(s)).toBe("/reports?donem=2026-10&sinif=DOKTOR&q=x");
+    expect(korunanlar(s)).toEqual({ sinif: "DOKTOR", q: "x" });
+    expect(etkinSuzgecler(s, () => undefined)[0]).toEqual({ anahtar: "sinif", etiket: "Sınıf: Doktor", kaldirAdresi: "/reports?donem=2026-10&q=x" });
+    expect(bosDurum(S({ sinif: "BAYI" }))).toBe("suzgecli");
+    // Satıcı Performansı'ndaki ad bağlantısı sınıfı taşımaz (satıcı + Bayiler boş liste olurdu).
+    expect(saticiAdresi(S({ donem: "2026-10", sinif: "BAYI" }), "u-2")).toBe("/reports?donem=2026-10&satici=u-2");
   });
 
   it("dönem seçicinin gizli alanları ve satıcı bağlantısı", () => {

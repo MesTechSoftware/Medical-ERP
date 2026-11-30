@@ -57,6 +57,17 @@ export function degisimYuzdesi(simdi: OlcekGirdisi, onceki: OlcekGirdisi): Degis
 }
 
 /**
+ * Parçanın toplam içindeki payı, yüzde, 1 ondalık (Raporlar ciro kırılımı — KARARLAR §5.24 (e)). Toplam sıfır ya
+ * da negatifse pay anlamsızdır: `null`.
+ */
+export function payYuzdesi(parca: OlcekGirdisi, toplam: OlcekGirdisi): number | null {
+  if (parca === null || toplam === null) return null;
+  const t = ondalik(toplam);
+  if (!t.isPositive() || t.isZero()) return null;
+  return yuvarla(ondalik(parca).div(t).times(100), 1);
+}
+
+/**
  * Seriyi SVG alanına yerleştirir; koordinatlar 0,1 px'e yuvarlanır. `null` boşluktur, araya
  * nokta uydurulmaz. Ölçek sıfırı içerir: sıfır çizgisi (`tabanY`) daima alandadır, negatif değer
  * onun altına düşer. Bütün değerler eşit ve sıfırsa çizgi alanın ortasındadır.

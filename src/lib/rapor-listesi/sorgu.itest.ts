@@ -114,6 +114,40 @@ describe("doktor ciro sıralaması (X-1-2)", () => {
     expect(ozet(await doktorSiralamasi(EKIM, BOS_SUZGEC, SAYFA, SIRKET))[0]).toEqual([bayi.id, 1, "500.00"]);
   });
 
+  it("sınıf seçiliyse sıra ve lidere oran sınıf içinden; satıcı ve metin sonra uygulanır (X-8-7)", async () => {
+    const ekim = new Date("2026-10-10T09:00:00Z");
+    const b1 = await prisma.doctor.create({ data: { ...yeniDoktorVerisi("Bayi Bir"), accountClass: "BAYI" } });
+    const b2 = await prisma.doctor.create({ data: { ...yeniDoktorVerisi("Bayi İki"), accountClass: "BAYI" } });
+    await sevk(b1.id, "1000", ekim);
+    await sevk(b2.id, "250", ekim);
+    // Tümü: şirket sırası (bayiler önde).
+    expect(ozet(await doktorSiralamasi(EKIM, BOS_SUZGEC, SAYFA, SIRKET)).slice(0, 3)).toEqual([
+      [b1.id, 1, "1000.00"],
+      [ids.a, 2, "300.00"],
+      [b2.id, 3, "250.00"],
+    ]);
+    const bayi = await doktorSiralamasi(EKIM, S({ sinif: "BAYI" }), SAYFA, SIRKET);
+    expect(ozet(bayi)).toEqual([
+      [b1.id, 1, "1000.00"],
+      [b2.id, 2, "250.00"],
+    ]);
+    expect(bayi.satirlar.map((s) => s.oran)).toEqual([1, 0.25]);
+    const doktor = await doktorSiralamasi(EKIM, S({ sinif: "DOKTOR" }), SAYFA, SIRKET);
+    expect(ozet(doktor)).toEqual([
+      [ids.a, 1, "300.00"],
+      [ids.b, 2, "200.00"],
+      [ids.c, 3, "200.00"],
+      [ids.e, 4, "-50.00"],
+    ]);
+    expect(doktor.satirlar[0].oran).toBe(1);
+    // Sınıf + satıcı + metin: sıra sınıf içinde kalır.
+    expect(ozet(await doktorSiralamasi(EKIM, S({ sinif: "DOKTOR", satici: ali.id, q: "ışık" }), SAYFA, SIRKET))).toEqual([[ids.c, 3, "200.00"]]);
+    expect(ozet(await doktorSiralamasi(EKIM, S({ sinif: "DOKTOR", satici: SAHIPSIZ }), SAYFA, SIRKET))).toEqual([
+      [ids.a, 1, "300.00"],
+      [ids.e, 4, "-50.00"],
+    ]);
+  });
+
   it("metin cari adına bakar (Türkçe I/ı); sayfalama", async () => {
     expect((await doktorSiralamasi(EKIM, S({ q: "IŞIK" }), SAYFA, SIRKET)).satirlar.map((s) => s.doctorId)).toEqual([ids.c]);
     expect((await doktorSiralamasi(EKIM, S({ q: "ışık" }), SAYFA, SIRKET)).satirlar.map((s) => s.doctorId)).toEqual([ids.c]);

@@ -2,11 +2,15 @@ import { donemAciklamasi } from "@/components/DonemSecici";
 import { DonemSeciciIskeleti, KpiSatiriIskeleti, SayfaBasligiIskeleti, TabloIskeleti } from "@/components/Iskelet";
 import { kpiAltNotu } from "@/components/kpi/KpiCard";
 import { donemCoz, karsilastirmaNotu } from "@/lib/donem";
+import { MATRAH, TABAN_ETIKETI } from "@/lib/taban";
 
 /**
  * Raporlar iskeleti: başlık, dönem seçici, KPI satırı ve iki tablo. Varsayılan dönem (içinde
  * bulunulan ay) içindir; "tüm zamanlar"da gerçek kartlarda karşılaştırma notu yoktur.
  */
+// Ciro kırılım satırının yer tutucusu (gerçek satır: "Doktor ₺… KDV hariç · Bayi ₺… KDV hariç (%…)").
+const KIRILIM = `Doktor ₺0,00 ${TABAN_ETIKETI[MATRAH]} · Bayi ₺0,00 ${TABAN_ETIKETI[MATRAH]} (%0,0)`;
+
 export default function Loading() {
   const altNot = kpiAltNotu(undefined, karsilastirmaNotu(true));
   return (
@@ -16,7 +20,7 @@ export default function Loading() {
       <DonemSeciciIskeleti aciklama={donemAciklamasi(donemCoz(undefined).anahtar)} />
       <KpiSatiriIskeleti
         kartlar={[
-          { etiket: "Dönem Cirosu", varyant: "birincil", para: true, degisim: true, trend: true, altNot },
+          { etiket: "Dönem Cirosu", varyant: "birincil", para: true, degisim: true, trend: true, altNot, ikincilMetrik: KIRILIM },
           { etiket: "Dönem Hakedişi", varyant: "ikincil", para: true, degisim: true, trend: false, altNot },
           { etiket: "Dönem Tahsilatı", varyant: "ikincil", para: true, degisim: true, trend: false, altNot },
           { etiket: "Dönem İadesi", varyant: "baglamsal", para: true, degisim: true, trend: false, altNot },

@@ -55,11 +55,11 @@ export default async function MyReportPage({
   const baglam = { yol: YOL, kullaniciId: session.user.id };
   const kapsam = { tur: "satici", saticiId: session.user.id } as const;
   const cozulen = suzgecCoz(params);
-  // Satıcı süzgeci bu ekranda yoktur; adreste kalmışsa sorgulardan önce adresten düşer.
-  const suzgec = { ...cozulen, satici: null };
+  // Satıcı ve sınıf süzgeci bu ekranda yoktur (X-8-6); adreste kalmışsa sorgulardan önce adresten düşer.
+  const suzgec = { ...cozulen, sinif: null, satici: null };
   const sayfa = sayfaCoz(params);
   const { page, perPage, skip, take, yer } = sayfa;
-  if (ilk(params, "satici") !== null) redirect(raporAdresi(suzgec, yer, YOL));
+  if (ilk(params, "satici") !== null || ilk(params, "sinif") !== null) redirect(raporAdresi(suzgec, yer, YOL));
 
   // Satıcının dönem sevk ve iade satırları bir kez okunur: rapor satırı, Cirom özeti ve doktorlarıma göre cirom aynı
   // okumadan hesaplanır. Okumalar tek turdadır.

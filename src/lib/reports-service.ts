@@ -81,7 +81,8 @@ function grupla<T>(satirlar: T[], anahtar: (s: T) => string): Map<string, T[]> {
 export type KpiKapsami = { tur: "sirket" } | { tur: "satici"; saticiId: string };
 
 /** Sayılan sevk ya da iade satırı: belge anı, carisi ve siparişin satıcısı (ciro ve hakediş ona yazılır — X-13). */
-export type CiroSatiri = SevkSatiri & { an: Date; doktorId: string; saticiId: string | null };
+/** `sinif`: carinin hesap sınıfı — Raporlar'ın Doktor / Bayi ciro kırılımı (KARARLAR §5.24 (e)). */
+export type CiroSatiri = SevkSatiri & { an: Date; doktorId: string; saticiId: string | null; sinif: AccountClass };
 
 /**
  * Bir aralığın sayılan sevk ve iade satırları — ciro, hakediş, iskonto ve serilerin tek okuması. Rapor ekranı
@@ -104,14 +105,14 @@ export async function ciroOku(aralik: Donem, kapsam: KpiKapsami): Promise<CiroOk
   const [sevk, iade] = await Promise.all([
     prisma.shipmentItem.findMany({
       where: { AND: [donemSevkSatiri(aralik), ...(satici ? [{ shipment: { order: { sellerId: satici } } }] : [])] },
-      select: { ...SEVK_SATIRI, shipment: { select: { shippedAt: true, order: { select: { doctorId: true, sellerId: true } } } } },
+      select: { ...SEVK_SATIRI, shipment: { select: { shippedAt: true, order: { select: { doctorId: true, sellerId: true, doctor: { select: { accountClass: true } } } } } } },
     }),
     prisma.returnNoteItem.findMany({
       where: { AND: [donemIadeSatiri(aralik), ...(satici ? [{ orderItem: { order: { sellerId: satici } } }] : [])] },
       select: {
         quantity: true,
         commissionRate: true,
-        returnNote: { select: { createdAt: true, doctorId: true } },
+        returnNote: { select: { createdAt: true, doctorId: true, doctor: { select: { accountClass: true } } } },
         orderItem: { select: { ...SEVK_SATIRI.orderItem.select, order: { select: { sellerId: true } } } },
       },
     }),
@@ -121,7 +122,17 @@ export async function ciroOku(aralik: Donem, kapsam: KpiKapsami): Promise<CiroOk
     kapsam,
     sevk: sevk.flatMap((s) =>
       s.shipment.shippedAt
-        ? [{ quantity: s.quantity, commissionRate: s.commissionRate, orderItem: s.orderItem, an: s.shipment.shippedAt, doktorId: s.shipment.order.doctorId, saticiId: s.shipment.order.sellerId }]
+        ? [
+            {
+              quantity: s.quantity,
+              commissionRate: s.commissionRate,
+              orderItem: s.orderItem,
+              an: s.shipment.shippedAt,
+              doktorId: s.shipment.order.doctorId,
+              saticiId: s.shipment.order.sellerId,
+              sinif: s.shipment.order.doctor.accountClass,
+            },
+          ]
         : []
     ),
     iade: iade.map((s) => ({
@@ -131,6 +142,7 @@ export async function ciroOku(aralik: Donem, kapsam: KpiKapsami): Promise<CiroOk
       an: s.returnNote.createdAt,
       doktorId: s.returnNote.doctorId,
       saticiId: s.orderItem.order.sellerId,
+      sinif: s.returnNote.doctor.accountClass,
     })),
   };
 }
@@ -396,12 +408,14 @@ function toplamlar(sevk: SevkSatiri[], iade: SevkSatiri[]): CiroToplami {
  * toplamları.
  * Satırlar aralıkların birleşiminden BİR KEZ okunur ve bölünür (ekran başka hesaplarla paylaşıyorsa `okuma`
  * verilir); hesap `getCiroTotal()` ile aynı yoldur (`hesaplaSatirTutarlari()` — ikinci hesap yolu yok, KARARLAR §0.4).
+ * `kirilim`: seçili dönem cirosunun hesap sınıfına göre parçaları — aynı satırlar sınıfa bölünür, aynı yoldan
+ * hesaplanır; satır başına yuvarlandığı için parçaların toplamı ciroya eşittir (KARARLAR §5.24 (e)).
  */
 export async function ciroOzeti(
   g: { kovalar: readonly Kova[]; simdi: Donem; onceki: Donem | null },
   kapsam: KpiKapsami,
   okuma?: PaylasilanOkuma
-): Promise<{ seri: Decimal[]; simdi: CiroToplami; onceki: CiroToplami | null }> {
+): Promise<{ seri: Decimal[]; simdi: CiroToplami; onceki: CiroToplami | null; kirilim: Record<AccountClass, Decimal> }> {
   const aralik = ciroOzetiAraligi(g);
   const { sevk, iade } = aralikta(await okumaFor(aralik, kapsam, okuma), aralik, kapsam);
   const sevkKova = kovalaraBol(sevk, g.kovalar, (s) => s.an);
@@ -411,10 +425,16 @@ export async function ciroOzeti(
       sevk.filter((s) => icinde(s.an, aralik)),
       iade.filter((s) => icinde(s.an, aralik))
     );
+  const sinifCirosu = (sinif: AccountClass) =>
+    net(
+      sevk.filter((s) => s.sinif === sinif && icinde(s.an, g.simdi)),
+      iade.filter((s) => s.sinif === sinif && icinde(s.an, g.simdi))
+    ).matrah;
   return {
     seri: g.kovalar.map((_, i) => net(sevkKova[i], iadeKova[i]).matrah),
     simdi: sec(g.simdi),
     onceki: g.onceki ? sec(g.onceki) : null,
+    kirilim: { DOKTOR: sinifCirosu("DOKTOR"), BAYI: sinifCirosu("BAYI") },
   };
 }
 

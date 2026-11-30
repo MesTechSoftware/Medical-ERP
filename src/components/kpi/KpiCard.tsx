@@ -35,8 +35,11 @@ type Ortak = {
   trend?: { seri: readonly OlcekGirdisi[]; sonDevamEdiyor: boolean; ozet: React.ReactNode };
   /** Değerin dönemi ("Bu ay"): alt satırda, karşılaştırma notunun önünde. */
   donemNotu?: string;
-  /** Tek ikincil metrik ("Medyan hazırlama süresi: 1,4 gün"): değerin altında küçük, nötr satır. */
-  ikincilMetrik?: string;
+  /**
+   * Tek ikincil metrik ("Medyan hazırlama süresi: 1,4 gün"): değerin altında küçük, nötr satır. Para içeriyorsa
+   * düğüm verilir — tutar yalnız `<Tutar>` ile (Ü-3 §(6)).
+   */
+  ikincilMetrik?: React.ReactNode;
   /** Değerin kendisi bir uyarıysa (ör. bekleyen iş > 0). */
   vurgu?: "uyari";
   /**
