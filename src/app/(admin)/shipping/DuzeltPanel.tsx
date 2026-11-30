@@ -2,7 +2,7 @@ import { Panel } from "@/components/panel/Panel";
 import { Ikon } from "@/components/Ikon";
 import { IslemFormu } from "@/components/Sonuc";
 import { KONTROL_TEK_SATIR, buton } from "@/components/stil";
-import { IRSALIYE_SINIRI } from "@/lib/sevkiyat-duzelt";
+import { IRSALIYE_SINIRI, TAKIP_SINIRI } from "@/lib/sevkiyat-duzelt";
 import { updateShipmentTracking } from "./actions";
 
 /**
@@ -40,7 +40,7 @@ export function DuzeltPanel({
           <label htmlFor="duzelt-takip" className="mb-1 block text-xs text-slate-500">
             Takip Numarası
           </label>
-          <input id="duzelt-takip" name="trackingNumber" defaultValue={sevkiyat.trackingNumber ?? ""} className={`w-full ${KONTROL_TEK_SATIR}`} />
+          <input id="duzelt-takip" name="trackingNumber" maxLength={TAKIP_SINIRI} defaultValue={sevkiyat.trackingNumber ?? ""} className={`w-full ${KONTROL_TEK_SATIR}`} />
         </div>
         <div>
           <label htmlFor="duzelt-irsaliye" className="mb-1 block text-xs text-slate-500">
