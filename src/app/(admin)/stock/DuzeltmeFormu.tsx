@@ -5,6 +5,7 @@ import { SonucGosterimi, type SonucDurumu } from "@/components/Sonuc";
 import { addStockAdjustment } from "./actions";
 import { KONTROL_TEK_SATIR, buton } from "@/components/stil";
 import { Ikon } from "@/components/Ikon";
+import { GEREKCE_AZAMI } from "@/lib/sonuc";
 
 type Secenek = { value: string; label: string };
 type Satir = { key: number; urunId: string; konumId: string; fark: string; sebepId: string; aciklama: string };
@@ -101,7 +102,7 @@ export default function DuzeltmeFormu({
               <label htmlFor={`dzl-aciklama-${i}`} className="mb-1 block text-xs text-slate-500">
                 Açıklama
               </label>
-              <input id={`dzl-aciklama-${i}`} value={s.aciklama} onChange={(e) => guncelle(s.key, { aciklama: e.target.value })} className={KUTU} />
+              <input id={`dzl-aciklama-${i}`} value={s.aciklama} onChange={(e) => guncelle(s.key, { aciklama: e.target.value })} maxLength={GEREKCE_AZAMI} className={KUTU} />
             </div>
           </div>
           {satirlar.length > 1 && (

@@ -3,12 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/session";
-import { topluSecimCoz, TOPLU_SINIR } from "@/lib/kargo-listesi/suzgec";
+import { kismiSonrasiAdres, topluSecimCoz, TOPLU_SINIR } from "@/lib/kargo-listesi/suzgec";
 import { siparisiSevkEt, topluKargo, type TopluSatirSonucu } from "@/lib/sevk-et";
 import type { TopluSonucSatiri } from "@/components/Sonuc";
 import { bilgiyleAdres } from "@/lib/bilgi-seridi";
-import { basarili, engel, onayaGonderildi, type IslemSonucu } from "@/lib/sonuc";
+import { engel, onayaGonderildi, topluUstSonuc, type IslemSonucu } from "@/lib/sonuc";
 import { prisma } from "@/lib/db";
+import { aktifFirmaMi } from "@/lib/sevkiyat";
 import { donusAdresi } from "@/lib/donus-adresi";
 import { IRSALIYE_SINIRI, TAKIP_SINIRI, sevkiyatTakipDuzelt } from "@/lib/sevkiyat-duzelt";
 
@@ -56,9 +57,11 @@ export async function shipOrder(orderId: string, _prev: unknown, formData: FormD
     return onayaGonderildi(sonuc.bildirimler);
   }
   yenile();
+  // Liste süzgeci ve sayfası korunur; sipariş hâlâ kargo bekliyorsa panel güncel kalanla açık kalır.
   // `sevkiyat` yalnız kimliktir; sayfa DB'den doğrulayıp bağlantıyı sunucuda kurar (KARARLAR §5.23 S3).
-  const taban = sonuc.tamamlandi ? "/shipping?" : `/shipping?kismi=${encodeURIComponent(orderId)}&`;
-  redirect(bilgiyleAdres(`${taban}sevkiyat=${encodeURIComponent(sonuc.sevkiyatId)}`, sonuc.bildirimler));
+  const adres = new URL(kismiSonrasiAdres(String(formData.get("donus") ?? ""), orderId, sonuc.tamamlandi), "http://x");
+  adres.searchParams.set("sevkiyat", sonuc.sevkiyatId);
+  redirect(bilgiyleAdres(`${adres.pathname}${adres.search}`, sonuc.bildirimler));
 }
 
 /** Toplu kargoda bir siparişin sonucu; tip ve metin `TopluKargoSonucListesi`'ndedir (X-4-2). */
@@ -92,10 +95,14 @@ export async function topluKargola(_prev: TopluKargoSonucu | null, formData: For
     return { ...sonuc, satirlar: [] };
   }
   const carrierId = String(formData.get("carrierId") ?? "").trim() || null;
+  // Firma bir kez denetlenir: bilinmeyen ya da pasif firma işlemin tamamını durdurur (sipariş başına hata üretmez).
+  if (carrierId !== null && !(await aktifFirmaMi(prisma, carrierId))) {
+    return { ...engel("KARGO_FIRMASI_GECERSIZ", {}, "carrierId"), satirlar: [] };
+  }
   const sonuclar = await topluKargo(secim.secimler, carrierId, { id: session.user.id, rol: session.user.role });
   yenile();
   revalidatePath("/approvals");
-  return { ...basarili(), satirlar: sonuclar.map(satir) };
+  return { ...topluUstSonuc(sonuclar.map((r) => r.sonuc.durum === "SEVK_EDILDI")), satirlar: sonuclar.map(satir) };
 }
 
 

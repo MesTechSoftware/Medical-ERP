@@ -2,18 +2,11 @@ import Link from "next/link";
 import { KpiCard } from "@/components/kpi/KpiCard";
 import { KpiSatiri } from "@/components/kpi/KpiSatiri";
 import type { KpiSonucu } from "@/lib/kpi/getir";
-import { aralikEtiketi } from "@/lib/liste/parametreler";
+import { kpiDonemNotu, type KpiAraligi } from "@/lib/liste/parametreler";
 import { BRUT } from "@/lib/taban";
 import type { TahsilatKpileri } from "@/lib/tahsilat-listesi/sorgu";
-import { TIP_ADI, kartAdresi, type TahsilatTipi, type kpiAraligi } from "@/lib/tahsilat-listesi/suzgec";
+import { TIP_ADI, kartAdresi, type TahsilatTipi } from "@/lib/tahsilat-listesi/suzgec";
 import { KPI_BAGLANTISI } from "@/components/stil";
-
-type Aralik = ReturnType<typeof kpiAraligi>;
-
-/** Kartların alt notu: varsayılan aralık "Bu ay", yoksa süzgecin gün aralığı. */
-export function kpiDonemNotu(a: Aralik): string {
-  return a.varsayilan ? "Bu ay" : aralikEtiketi(a.baslangic, a.bitis);
-}
 
 export const adetMetni = (adet: number) => `${adet} tahsilat`;
 
@@ -37,7 +30,7 @@ function Kart({
   tip: TahsilatTipi | null;
   etiket: string;
   k: TahsilatKpileri | null;
-  aralik: Aralik;
+  aralik: KpiAraligi;
   donemNotu: string;
   hataReferansi: string | undefined;
   birincil?: boolean;
@@ -65,7 +58,7 @@ function Kart({
  * başına (tutar tabanı `BRUT`). Durum, tip ve metin süzgecinden bağımsızdır. Kart saydığı aralığı adrese yazar;
  * açtığı listenin toplam satırı kartın tutarına eşittir (A-11-2).
  */
-export function KpiKartlari({ sonuc, aralik }: { sonuc: KpiSonucu<TahsilatKpileri>; aralik: Aralik }) {
+export function KpiKartlari({ sonuc, aralik }: { sonuc: KpiSonucu<TahsilatKpileri>; aralik: KpiAraligi }) {
   const k = sonuc.tamam ? sonuc.deger : null;
   const hataReferansi = sonuc.tamam ? undefined : sonuc.referans;
   const donemNotu = kpiDonemNotu(aralik);

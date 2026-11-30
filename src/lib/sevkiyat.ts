@@ -49,15 +49,28 @@ export type SevkiyatSonucu =
   | { durum: "SEVK_EDILDI"; sevkiyatId: string; documentNo: string; tamamlandi: boolean; bildirimler: Bildirim[] }
   | { durum: "ONAYA_GONDERILDI"; ihlaller: BlokIhlali[] };
 
+/** Kargo firması tanımlı ve aktif mi — sevkiyat ve toplu kargonun ortak denetimi. */
+export async function aktifFirmaMi(db: Pick<Prisma.TransactionClient, "carrier">, carrierId: string): Promise<boolean> {
+  const firma = await db.carrier.findUnique({ where: { id: carrierId }, select: { isActive: true } });
+  return firma?.isActive === true;
+}
+
 export async function sevkiyatYaz(tx: Prisma.TransactionClient, girdi: SevkiyatGirdisi): Promise<SevkiyatSonucu> {
   // 0 bu sevkiyatta gönderilmeyen kalemdir; tam sayı olmayan ya da negatif miktar reddedilir.
   const kalemler = girdi.kalemler.filter((k) => k.miktar !== 0);
   if (kalemler.length === 0 || kalemler.some((k) => !Number.isInteger(k.miktar) || k.miktar < 0)) {
     throw new IsHatasi([sert("SEVK_KALEMI_YOK")]);
   }
-  if (girdi.trackingNumber !== null && girdi.trackingNumber.length > TAKIP_SINIRI) {
-    throw new IsHatasi([sert("TAKIP_NO_UZUN", { sinir: TAKIP_SINIRI }, "trackingNumber")]);
+  // Kargo alanları birlikte denetlenir, iki hata birden döner. Firma tanımlı ve aktif olmalı (pasif firma yeni
+  // sevkiyat almaz; bilinmeyen kimlik teknik hataya düşmesin); takip no ≤ TAKIP_SINIRI (D-3-1).
+  const kargoHatalari: Bildirim[] = [];
+  if (girdi.carrierId !== null && !(await aktifFirmaMi(tx, girdi.carrierId))) {
+    kargoHatalari.push(sert("KARGO_FIRMASI_GECERSIZ", {}, "carrierId"));
   }
+  if (girdi.trackingNumber !== null && girdi.trackingNumber.length > TAKIP_SINIRI) {
+    kargoHatalari.push(sert("TAKIP_NO_UZUN", { sinir: TAKIP_SINIRI }, "trackingNumber"));
+  }
+  if (kargoHatalari.length > 0) throw new IsHatasi(kargoHatalari);
 
   const siparis = await tx.order.findUnique({
     where: { id: girdi.siparisId },

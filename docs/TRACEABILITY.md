@@ -6,7 +6,7 @@
 > Kod yeri, kriter metninde anılan fonksiyonun tanımlandığı dosyadır. Eski PRD matrisi (8 Ağustos 2026)
 > `docs/arsiv/TRACEABILITY_PRD_V2.md`'dedir.
 
-**Özet:** 202 KANITLI · 0 TESTSIZ · 0 YOK · 13 KAPSAM DIŞI — **TESTSIZ oranı %0.0** (Faz 1 çıkış sınırı %15; YOL_HARITASI §3).
+**Özet:** 203 KANITLI · 0 TESTSIZ · 0 YOK · 13 KAPSAM DIŞI — **TESTSIZ oranı %0.0** (Faz 1 çıkış sınırı %15; YOL_HARITASI §3).
 
 | Kriter | Karar | Durum | Kod yeri | Test | Kriter metni |
 |---|---|---|---|---|---|
@@ -59,6 +59,7 @@
 | A-5-8 | A-5 | KANITLI | — | `src/lib/siparis-listesi/sorgu.itest.ts`<br>`src/lib/siparis-listesi/suzgec.test.ts`<br>`e2e/admin/siparisler.spec.ts` | Siparişler ekranında KPI kart bloğu yoktur; durum sekmelerindeki sayı o sekmenin o anki dönem (`orderDate`, İstanbul günü, iki uç dahil;… |
 | A-5-9 | A-5 | KANITLI | `src/components/kpi/KpiSatiri.tsx` | `src/components/kpi/kpi.test.ts`<br>`e2e/mobil/satici.spec.ts` | Telefonda durum sekmeleri yatay kayan şerittir (yalnız şeridin `scrollLeft`'i kayar, sayfa kaymaz); 1440 px dizüstünde ve 390 px telefond… |
 | A-5-10 | A-5 | KANITLI | — | `src/lib/siparis-durum.itest.ts` | `TEKLIF` aşamasındaki sipariş hazırlığa alınamaz (`SIPARIS_DURUMU_UYGUN_DEGIL`); detay sayfasında "Hazırlığa Al" düğmesi görünmez. |
+| A-5-11 | A-5 | KANITLI | — | `src/lib/doktor-listesi/sorgu.itest.ts` | Doktorlar ve Doktorlarım listesindeki "Sipariş" sütunu carinin sayılan siparişlerini sayar (`sayilanBelgeler.siparis`: `TEKLIF` ve iptal… |
 | A-6-1 | A-6 | KANITLI | — | `src/lib/ice-aktarim/acilis.itest.ts`<br>`e2e/admin/ice-aktarim.spec.ts` | Açılış bakiyesi carinin **tek** `ACILIS` hareketidir; yalnız içe aktarımla yazılır, `ACL` numarası alır, iki yön de olabilir, vade yalnız… |
 | A-7-1 | A-7 | KANITLI | — | `src/lib/sevkiyat.itest.ts` | Borç doğuran cari harekette vade tarihi vardır ve sevk gününden işler: vade = sevk günü (İstanbul takvim günü) + siparişin `odeme_vadesi_… |
 | A-7-2 | A-7 | KANITLI | — | `src/app/(admin)/doctors/cari-hareket.itest.ts`<br>`e2e/admin/vade-farki.spec.ts` | Vade farkı yalnız elle ve yalnız `YONETICI` tarafından girilir (cari detayı): tutar (> 0, KDV kırılımsız), vade ve gerekçe zorunlu (alanı… |

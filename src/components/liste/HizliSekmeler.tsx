@@ -1,7 +1,12 @@
+"use client";
+
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { perEkle } from "@/lib/liste/sayfa";
 
 /**
- * Liste ekranlarının hızlı süzgeç hapları (Ü-18 kalıbı); etkin sekme `aria-current`. Süzgeç kaydırmayı yerinde bırakır.
+ * Liste ekranlarının hızlı süzgeç hapları (Ü-18 kalıbı); etkin sekme `aria-current`. Süzgeç kaydırmayı yerinde bırakır;
+ * adresteki sayfa boyu (`per`) bağlantılara taşınır (`perEkle`).
  * `sayi` verilirse etiketin yanında satır sayısı görünür. `kaydir`: sekmeler tek satır yatay kayan şerittir
  * (telefonda yalnız şeridin `scrollLeft`'i kayar, sayfa kaymaz — A-5-9).
  */
@@ -12,6 +17,7 @@ export function HizliSekmeler({
   sekmeler: readonly { etiket: string; adres: string; etkin: boolean; sayi?: number }[];
   kaydir?: boolean;
 }) {
+  const per = useSearchParams().get("per");
   return (
     <nav
       aria-label="Hızlı süzgeçler"
@@ -20,7 +26,7 @@ export function HizliSekmeler({
       {sekmeler.map((f) => (
         <Link
           key={f.etiket}
-          href={f.adres}
+          href={perEkle(f.adres, per)}
           scroll={false}
           aria-current={f.etkin ? "page" : undefined}
           className={

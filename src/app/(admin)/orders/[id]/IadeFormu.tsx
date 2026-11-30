@@ -3,7 +3,7 @@
 import { startTransition, useActionState } from "react";
 import { SonucGosterimi, type SonucDurumu } from "@/components/Sonuc";
 import { TextArea } from "@/components/form";
-import type { IslemSonucu } from "@/lib/sonuc";
+import { GEREKCE_AZAMI, type IslemSonucu } from "@/lib/sonuc";
 import { KONTROL_TEK_SATIR, buton } from "@/components/stil";
 import { Ikon } from "@/components/Ikon";
 
@@ -51,7 +51,7 @@ export default function IadeFormu({
           </div>
         ))}
       </div>
-      <TextArea label="İade sebebi" name="reason" sonuc={sonuc} />
+      <TextArea label="İade sebebi" name="reason" maxLength={GEREKCE_AZAMI} sonuc={sonuc} />
       <button
         type="submit"
         className={buton("ikincil")}

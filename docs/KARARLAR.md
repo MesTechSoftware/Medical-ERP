@@ -5071,6 +5071,11 @@ merkezî ve temizlenmiş kaydı kurdu. Kaydın **kendisini** koruyan bir hüküm
 > **(5) Gerekçe — yalnız zaten soran akışlarda** *(kullanıcı kararı)*. Bugün gerekçe isteyen akışların
 > gerekçesi kayıtta kendi alanındadır. Diğer kayıtlarda ekran *"Bu işlem gerekçe istemez"* der.
 > **Yeni form alanı açılmaz.**
+> *→ 30.11.2026 eki (Ü-35, #108 code-review):* gerekçe **en çok 500 karakterdir** (`GEREKCE_AZAMI`) — bütün
+> gerekçe akışlarında aynı: tahsilat iptali, iade, vade farkı, ters kayıt, kullanıcı/sahiplik değişikliği,
+> içe aktarım, onay kararı notu, onay diyaloğu gerekçesi (onay bloğuna tek noktadan yazılır), stok düzeltme
+> açıklaması. Sunucu denetler (`GEREKCE_UZUN`); satır sonu tarayıcıdaki gibi tek karakter sayılır. Gerekçe:
+> kayıt ve ekranlar sınırsız metin taşımasın. *Değer ürün sahibinin onayına açıktır.*
 >
 > **(6) Maskeleme — yazım anında, rol bağımsız.** Hassas alanın değeri kayda **`***`** olarak yazılır;
 > alan adı kalır. Hassas alan: parola ve özeti, token, sır, vergi kimliği ve `fatura_` seti, adı kart

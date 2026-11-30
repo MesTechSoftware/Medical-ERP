@@ -11,7 +11,8 @@ import { kpiGetir } from "@/lib/kpi/getir";
 import { cubukOranlari, medyanGun } from "@/lib/kpi/olcek";
 import { ciroOzeti, enCokSevkEdilenler, tahsilatToplamlari } from "@/lib/reports-service";
 import { seritKutulari } from "@/lib/sayfa-ozetleri";
-import { dagilimAdresi, TUM_SIPARISLER } from "@/lib/siparis-listesi/suzgec";
+import { siparisKosulu } from "@/lib/siparis-listesi/sorgu";
+import { BOS_SUZGEC as BOS_SIPARIS, dagilimAdresi, TUM_SIPARISLER } from "@/lib/siparis-listesi/suzgec";
 import { requireStaff } from "@/lib/session";
 import { aktifUrunStoklari } from "@/lib/stok";
 import { simdi } from "@/lib/zaman";
@@ -87,7 +88,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     yonetici ? kpiGetir(() => ciroOzeti(r, { tur: "sirket" }), baglam) : null,
     // Tek sorgu: kovalar + bu dönem + karşılaştırma dönemi.
     yonetici ? kpiGetir(() => tahsilatToplamlari([...r.kovalar.map((k) => k.aralik), r.simdi, r.onceki]), baglam) : null,
-    kpiGetir(() => prisma.order.count({ where: { status: "BEKLIYOR" } }), baglam),
+    // Siparişler ekranının "Bekliyor" sekmesi ve sayfa şeridiyle aynı koşul: teklif sayılmaz (A-5).
+    kpiGetir(() => prisma.order.count({ where: siparisKosulu({ ...BOS_SIPARIS, durum: "BEKLIYOR" }, TUM_SIPARISLER) }), baglam),
     kpiGetir(() => prisma.order.count({ where: { status: "HAZIRLANIYOR" } }), baglam),
     kpiGetir(() => hazirlamaSureleri(r.simdi), baglam),
     kpiGetir(() => siparisDagilimi(r.simdi, TUM_SIPARISLER), baglam),

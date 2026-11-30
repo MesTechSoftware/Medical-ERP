@@ -5,6 +5,8 @@ import { VERI_SETLERI } from "@/lib/disa-aktarim";
 import type { Aralik } from "@/lib/donem";
 import { kpiGetir, type KpiSonucu } from "@/lib/kpi/getir";
 import { bekleyenOnaySayisi } from "@/lib/onay-listesi/sorgu";
+import { siparisKosulu } from "@/lib/siparis-listesi/sorgu";
+import { BOS_SUZGEC as BOS_SIPARIS, TUM_SIPARISLER } from "@/lib/siparis-listesi/suzgec";
 import { stokDurumu } from "@/lib/stok-durumu";
 import { gunAraligi } from "@/lib/zaman";
 
@@ -17,7 +19,8 @@ export type SeritBaglami = { aralik: Aralik; an: Date; stoklar: readonly { stok:
  * sayıları (tahsilat, içe aktarım) seçili aralıktan (K-D2); stok `aktifUrunStoklari()` okumasından.
  */
 export const SAYFA_SAYILARI: Record<OzetSayfasi, (b: SeritBaglami) => Promise<number>> = {
-  "/orders": () => prisma.order.count({ where: { status: "BEKLIYOR" } }),
+  // Siparişler ekranının "Bekliyor" sekmesiyle aynı koşul: onaylı siparişler, teklif sayılmaz (A-5).
+  "/orders": () => prisma.order.count({ where: siparisKosulu({ ...BOS_SIPARIS, durum: "BEKLIYOR" }, TUM_SIPARISLER) }),
   "/shipping": () => prisma.order.count({ where: { status: "HAZIRLANIYOR" } }),
   // Menü rozeti ve Bekleyen sekmesiyle aynı koşul: iptal/kapalı siparişin bekleyen bloğu sayılmaz (A-8-13).
   "/approvals": (b) => bekleyenOnaySayisi(b.an),

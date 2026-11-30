@@ -26,13 +26,13 @@ export const SATICISIZ = "yok";
 
 const METIN_SINIRI = 100;
 
-/** Sekme sırası ve etiketleri (bugünkü sekmelerle aynı metin); KPI kartları da buradan okur. */
+/** Sekme sırası ve etiketleri — durum rozetiyle (`StatusBadge`) aynı metin; KPI kartları da buradan okur. */
 export const DURUMLAR: readonly { kod: SiparisDurumu; etiket: string }[] = [
   { kod: "BEKLIYOR", etiket: "Bekliyor" },
   { kod: "HAZIRLANIYOR", etiket: "Hazırlanıyor" },
   { kod: "KARGOLANDI", etiket: "Kargolandı" },
   { kod: "TESLIM_EDILDI", etiket: "Teslim Edildi" },
-  { kod: "IPTAL", etiket: "İptal" },
+  { kod: "IPTAL", etiket: "İptal Edildi" },
 ];
 const DURUM_KODLARI = DURUMLAR.map((d) => d.kod);
 
@@ -115,15 +115,6 @@ export function hizliSekmeler(
 /** Sekme sayılarının dönemi: tarih süzgeci varsa o aralık, yoksa listenin tamamı. */
 export function donemEtiketi(s: SiparisSuzgeci): string {
   return s.baslangic || s.bitis ? aralikEtiketi(s.baslangic, s.bitis) : "Tüm zamanlar";
-}
-
-/**
- * KPI kartlarının aralığı (spec §3.2): tarih süzgeci varsa o, yoksa bu ay (ayın 1'i – `bugun`).
- * Metin, satıcı ve durum süzgeci aralığı değiştirmez.
- */
-export function kpiAraligi(s: SiparisSuzgeci, bugun: string): { baslangic: string | null; bitis: string | null; varsayilan: boolean } {
-  if (s.baslangic || s.bitis) return { baslangic: s.baslangic, bitis: s.bitis, varsayilan: false };
-  return { baslangic: `${bugun.slice(0, 8)}01`, bitis: bugun, varsayilan: true };
 }
 
 /** Durum kartının adresi: kartın saydığı aralığı yazar, satır sayısı kartla aynı olur (A-5-8). */

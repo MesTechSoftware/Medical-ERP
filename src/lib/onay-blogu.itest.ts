@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
 import { acikBlokVarMi, blokKarariVer, blokKontrolleriniCalistir, type BlokIhlali } from "@/lib/onay-blogu";
+import { IsHatasi } from "@/lib/hata";
 
 // `acikBlokVarMi()` / `blokKontrolleriniCalistir()` — KABUL_KRITERLERI A-8-1…A-8-5.
 
@@ -101,6 +102,21 @@ describe("blokKontrolleriniCalistir — gerekçe yok (A-8-3)", () => {
     const s = await calistir({ id: yoneticiId, rol: "YONETICI" }, gerekce, [negatif, ikinci]);
     expect(s).toEqual({ durum: "ONAY_GEREKLI", kademe: "YUMUSAK", ihlaller: [negatif, ikinci] });
     expect(await prisma.approvalBlock.count()).toBe(0);
+  });
+});
+
+describe("blokKontrolleriniCalistir — gerekçe sınırı (X-18)", () => {
+  it("500 karakteri aşan gerekçe GEREKCE_UZUN; blok yazılmaz", async () => {
+    const hata = await calistir({ id: saticiId, rol: "SATICI" }, "x".repeat(501)).catch((e: unknown) => e);
+    expect(hata).toBeInstanceOf(IsHatasi);
+    expect((hata as IsHatasi).sonuc.bildirimler.map((b) => b.kural_kodu)).toEqual(["GEREKCE_UZUN"]);
+    expect(await prisma.approvalBlock.count()).toBe(0);
+  });
+
+  it("ihlal yokken de uzun gerekçe reddedilir (çağıran onu denetim kaydına yazar); boş gerekçe BASARILI", async () => {
+    const hata = await calistir({ id: yoneticiId, rol: "YONETICI" }, "x".repeat(501), []).catch((e: unknown) => e);
+    expect((hata as IsHatasi).sonuc.bildirimler.map((b) => b.kural_kodu)).toEqual(["GEREKCE_UZUN"]);
+    expect(await calistir({ id: yoneticiId, rol: "YONETICI" }, null, [])).toEqual({ durum: "BASARILI" });
   });
 });
 
