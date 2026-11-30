@@ -122,7 +122,7 @@ describe("son sipariş — sayılan sipariş (A-5-7)", () => {
   });
 });
 
-describe("Sipariş sütunu — sayılan siparişler (A-5-9)", () => {
+describe("Sipariş sütunu — sayılan siparişler (A-5-11)", () => {
   it("teklif ve iptal sayılmaz; liste son siparişle aynı kümeyi sayar", async () => {
     const d = await doktor("Dr. Sayım");
     await siparis(d.id, "2026-10-01T09:00:00Z");

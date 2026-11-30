@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
@@ -6,6 +7,9 @@ import { PageHeader } from "@/components/ui";
 import OrderDetail from "@/components/OrderDetail";
 import { buton } from "@/components/stil";
 import { Ikon } from "@/components/Ikon";
+import { belgeOnayAyrintilari } from "@/lib/onay-blogu";
+
+export const metadata: Metadata = { title: "Sipariş Detayı" };
 
 export default async function MyOrderDetailPage({
   params,
@@ -19,15 +23,20 @@ export default async function MyOrderDetailPage({
     where: { id, sellerId: session.user.id },
     include: {
       doctor: true,
-      items: { include: { product: { select: { name: true, code: true } } } },
+      items: {
+        include: {
+          product: { select: { name: true, code: true } },
+          shipmentItems: { select: { quantity: true } },
+        },
+      },
       shipments: {
-        orderBy: { createdAt: "desc" },
-        take: 1,
-        include: { carrier: { select: { name: true } } },
+        orderBy: { createdAt: "asc" },
+        include: { carrier: { select: { name: true, trackingUrlTemplate: true } } },
       },
     },
   });
   if (!order) notFound();
+  const onay = (await belgeOnayAyrintilari("SIP", [order.id])).get(order.id);
 
   return (
     <div>
@@ -43,7 +52,7 @@ export default async function MyOrderDetailPage({
           </Link>
         }
       />
-      <OrderDetail order={{ ...order, shipment: order.shipments[0] ?? null }} />
+      <OrderDetail order={order} onayBekliyor={(onay?.acikBloklar.length ?? 0) > 0} />
     </div>
   );
 }

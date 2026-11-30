@@ -8,6 +8,7 @@ import { formatDate } from "@/lib/format";
 import type { BekleyenSatir } from "@/lib/kargo-listesi/sorgu";
 import { SATIR_TABANI } from "@/lib/taban";
 import { shipOrder } from "./actions";
+import { RedNotu } from "./BekleyenTablosu";
 
 /**
  * Kısmi sevk paneli (spec Ü-24 §3.4, 12-A): bugünkü kart formu — kalem başına miktar (varsayılan kalan; 0 bu
@@ -41,6 +42,7 @@ export function KismiPanel({
             <Tutar deger={r.toplam} taban={SATIR_TABANI.toplam} />
           </span>
         </div>
+        {r.onay === "RED" && <RedNotu r={r} />}
         <IslemFormu action={shipOrder.bind(null, r.id)} className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="donus" value={kapatAdresi} />
           <div className="w-full space-y-1">
@@ -81,7 +83,7 @@ export function KismiPanel({
             <label htmlFor="kismi-takip" className="mb-1 block text-xs text-slate-500">
               Takip Numarası
             </label>
-            <input id="kismi-takip" name="trackingNumber" placeholder="Örn: TR123456789" className={`w-full ${KONTROL_TEK_SATIR}`} />
+            <input id="kismi-takip" name="trackingNumber" placeholder="Takip no" className={`w-full ${KONTROL_TEK_SATIR}`} />
           </div>
           <div className="min-w-[160px] flex-1">
             <label htmlFor="kismi-irsaliye" className="mb-1 block text-xs text-slate-500">

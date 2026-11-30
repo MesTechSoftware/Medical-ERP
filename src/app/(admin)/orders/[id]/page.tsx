@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
@@ -5,18 +6,29 @@ import { PageHeader, Card } from "@/components/ui";
 import OrderDetail from "@/components/OrderDetail";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { IslemFormu } from "@/components/Sonuc";
-import { prepareOrder, markDelivered, cancelOrder, createReturn } from "../actions";
+import { prepareOrder, markDelivered, cancelOrder, createReturn, closeRemainder } from "../actions";
 import IadeFormu from "./IadeFormu";
+import KalaniKapatFormu from "./KalaniKapatFormu";
+import { kalanMiktar } from "@/lib/siparis";
 import { formatDateTime } from "@/lib/format";
-import { buton } from "@/components/stil";
+import { BAGLANTI, buton } from "@/components/stil";
 import { Ikon } from "@/components/Ikon";
+import { BilgiSeridi } from "@/components/BilgiSeridi";
+import FaturaHazirlikKarti from "@/components/siparis/FaturaHazirlikKarti";
+import { faturaKartiVerisi } from "@/lib/disa-aktarim";
+import { belgeOnayAyrintilari } from "@/lib/onay-blogu";
+
+export const metadata: Metadata = { title: "Sipariş Detayı" };
 
 export default async function AdminOrderDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ bilgi?: string | string[] }>;
 }) {
   const { id } = await params;
+  const { bilgi } = await searchParams;
 
   const order = await prisma.order.findUnique({
     where: { id },
@@ -31,13 +43,13 @@ export default async function AdminOrderDetailPage({
         },
       },
       shipments: {
-        orderBy: { createdAt: "desc" },
-        take: 1,
-        include: { carrier: { select: { name: true } } },
+        orderBy: { createdAt: "asc" },
+        include: { carrier: { select: { name: true, trackingUrlTemplate: true } } },
       },
     },
   });
   if (!order) notFound();
+  const onay = (await belgeOnayAyrintilari("SIP", [order.id])).get(order.id);
 
   // A-1: iade edilebilir = sevk edilen − önceki iadeler.
   const iadeKalemleri = order.items
@@ -55,8 +67,19 @@ export default async function AdminOrderDetailPage({
     include: { items: { include: { orderItem: { select: { product: { select: { name: true } } } } } } },
   });
 
-  const canCancel =
-    order.status !== "IPTAL" && order.status !== "TESLIM_EDILDI";
+  // A-3-1: sevkiyatı olan sipariş iptal edilemez (iade sürecidir); kargolanmış siparişte buton yoktur.
+  // Stok sevkiyatta düşer; sevksiz siparişin iptali stoğa dokunmaz.
+  const canCancel = (order.status === "BEKLIYOR" || order.status === "HAZIRLANIYOR") && order.shipments.length === 0;
+  // A-3 eki: kalanı kapat yalnız en az bir sevkiyatı olan HAZIRLANIYOR siparişte.
+  const kapatilabilirKalan =
+    order.status === "HAZIRLANIYOR" && order.shipments.length > 0
+      ? order.items.reduce((t, i) => t + kalanMiktar(i), 0)
+      : 0;
+
+  // K-4 §(6)-k: sevkiyat başına salt okunur Fatura Hazırlık Kartı; sayfa YONETICI + OPERASYON'a açıktır (layout).
+  const faturaKartlari = await Promise.all(
+    order.shipments.map(async (s) => ({ id: s.id, belgeNo: s.documentNo, karti: await faturaKartiVerisi(s.id) }))
+  );
 
   return (
     <div>
@@ -73,13 +96,31 @@ export default async function AdminOrderDetailPage({
         }
       />
 
-      <OrderDetail order={{ ...order, shipment: order.shipments[0] ?? null }} showSeller />
+      <BilgiSeridi ham={bilgi} />
+
+      <OrderDetail order={order} showSeller onayBekliyor={(onay?.acikBloklar.length ?? 0) > 0} />
+
+      {faturaKartlari.length > 0 && (
+        <div className="mt-6">
+          <Card>
+            <h2 className="text-sm font-semibold text-slate-900">Fatura Hazırlık</h2>
+            {faturaKartlari.map((k) => (
+              <div key={k.belgeNo}>
+                <FaturaHazirlikKarti belgeNo={k.belgeNo} karti={k.karti} />
+                <Link href={`/shipping?duzenle=${k.id}`} data-takip-duzelt={k.id} className={`mt-1 inline-block text-xs ${BAGLANTI}`}>
+                  Takip düzelt
+                </Link>
+              </div>
+            ))}
+          </Card>
+        </div>
+      )}
 
       <Card>
         <h2 className="mb-3 text-sm font-semibold text-slate-900">İşlemler</h2>
         <div className="flex flex-wrap items-center gap-3">
-          {order.status === "BEKLIYOR" && (
-            <IslemFormu action={prepareOrder.bind(null, id)}>
+          {order.status === "BEKLIYOR" && order.stage === "ONAYLI" && (
+            <IslemFormu action={prepareOrder.bind(null, id, null)}>
               <button
                 type="submit"
                 className={buton("birincil")}
@@ -101,7 +142,7 @@ export default async function AdminOrderDetailPage({
           )}
 
           {order.status === "KARGOLANDI" && (
-            <IslemFormu action={markDelivered.bind(null, id)}>
+            <IslemFormu action={markDelivered.bind(null, id, null)}>
               <button
                 type="submit"
                 className={buton("olumlu")}
@@ -115,7 +156,7 @@ export default async function AdminOrderDetailPage({
           {canCancel && (
             <IslemFormu action={cancelOrder.bind(null, id)}>
               <ConfirmSubmit
-                confirmText="Sipariş iptal edilecek ve stok geri yüklenecek. Onaylıyor musunuz?"
+                confirmText="Sipariş iptal edilecek. Onaylıyor musunuz?"
                 className={buton("olumsuz-cerceve")}
                 ikon="iptalEt"
               >
@@ -131,6 +172,18 @@ export default async function AdminOrderDetailPage({
           )}
         </div>
       </Card>
+
+      {kapatilabilirKalan > 0 && (
+        <div className="mt-6">
+          <Card>
+            <h2 className="mb-3 text-sm font-semibold text-slate-900">Kalanı Kapat</h2>
+            <p className="mb-3 text-sm text-slate-600">
+              Kalan miktar sevk edilmeyecekse kapatılır; sipariş kargolandı sayılır. Bu işlem borç eşleştirmesi değildir.
+            </p>
+            <KalaniKapatFormu action={closeRemainder.bind(null, id)} kalan={kapatilabilirKalan} />
+          </Card>
+        </div>
+      )}
 
       {(iadeKalemleri.length > 0 || iadeler.length > 0) && (
         <div className="mt-6">
