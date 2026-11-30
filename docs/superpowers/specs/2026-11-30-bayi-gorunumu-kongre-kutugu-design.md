@@ -53,7 +53,8 @@
 
 ### 2.3 Servis — `src/lib/kongre/`
 - `destekSayilari(doctorId, yil, tx)` — başlangıç yılı `yil` olan etkinliklerdeki iptal edilmemiş katılım sayısı ve
-  yurt dışı olanları. "Bu yıl" `simdi()`'den İstanbul gününe göre.
+  yurt dışı olanları. Katılım eklenirken `yil` **etkinliğin başlangıç yılıdır** (Aralık'ta girilen Ocak toplantısı yeni
+  yıla sayılır); "bu yıl" yalnız doktor bazlı görünümün varsayılanıdır, `simdi()`'den İstanbul gününe göre.
 - `katilimEkle(...)` — sıra: aktif `DOKTOR` (değilse `KONGRE_YALNIZ_DOKTOR` / `DOKTOR_PASIF`) → uzmanlık beyanı →
   kontenjan / yıllık / yurt dışı sınırı. Sınır aşımında `OPERASYON` → `ENGELLENDI`, `YONETICI` → `limitOverrideReason`
   zorunlu ve kayıt (§5.24 (j)). Katılım + denetim aynı transaction; `FOR UPDATE` yok (§5.24 (k)).
@@ -74,11 +75,16 @@
   satır uyarı rozetli. **Tutar sütunu yok** (§5.24 (l)).
 - **`/congress/[id]`:** etkinlik bilgileri (düzenle), bildirim tarihi + referans + rozet; katılımcı tablosu (doktor,
   kayıt, konaklama, ulaşım, toplam, gerekçe, kaydeden, durum, iptal). "Katılımcı Ekle": seçicide yalnız ad, klinik,
-  uzmanlık, bölge; seçimden sonra "Bu yıl firmanızdan X destek (yurt dışı Y). Yönetmelik sınırı: 2 / 2." Sabit metin:
+  uzmanlık, bölge; seçimden sonra "{etkinlik yılı} yılında firmanızdan X destek (yurt dışı Y). Yönetmelik sınırı: 2 / 2." Sabit metin:
   "Yönetmeliğe göre bir sağlık meslek mensubu yılda tüm firmalardan toplam 4 destek alabilir; diğer firmaların verdiği
   destekler bu sistemde görünmez." Uzmanlık beyanı onay kutusu zorunlu; aşımda uyarı, `YONETICI`'de "Aşım gerekçesi".
 - **Menü:** "Operasyon" grubunun sonunda "Bilimsel Toplantılar" (`CalendarDays`); modül süzgeci `gorunurGruplar`
   içinde `modulAcikMi` ile; `YALNIZ_YONETICI`'de değil.
+- **Dashboard:** kongre ilk sürümde dashboard'a girmez — sayfa özeti yoktur (`MODUL_SAYFALARI` istisnası), olayları
+  aktivite akışının dışındadır (`AKIS_DISI`); denetim ekranında görünürler (§5.24 (n)).
+- **Satıcı:** yönetim kabuğunun layout'u (`requireStaff`) satıcıyı kendi ana sayfasına yönlendirir — öbür yönetim
+  ekranlarıyla aynı; sayfa ve action guard'ı (`kongreOturumu`) ayrıca bulunamadı döner. *§5.24 (m) "404" der; fark
+  ürün sahibine açık madde olarak bildirildi.*
 
 ### 2.5 Yapılmayanlar (§5.24 (h), (l), (n))
 Pazarlama bütçesi · doktor başına tutar/masraf toplamı · doktor kartında kongre alanı · ciroyla birleşen görünüm ·

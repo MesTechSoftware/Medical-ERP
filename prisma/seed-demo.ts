@@ -1,5 +1,6 @@
 import "dotenv/config";
 import bcrypt from "bcryptjs";
+import Decimal from "decimal.js";
 import { demoParola } from "../src/lib/demo-parola";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -10,6 +11,8 @@ import { degistirDoktorSahibi } from "../src/lib/sahiplik";
 import { sevkiyatYaz } from "../src/lib/sevkiyat";
 import { konsinyeCikisYaz } from "../src/lib/stok-transfer";
 import { tahsilatHareketiYaz } from "../src/lib/cari-hareket";
+import { etkinlikAc, katilimEkle } from "../src/lib/kongre/kongre";
+import { bugun, gunEkle, simdi, takvimYili } from "../src/lib/zaman";
 import { referansVeriYukle } from "./referans";
 
 // `db:seed:demo` — YALNIZ GELİŞTİRME VE TEST (C9). Bütün tabloları boşaltır, referans
@@ -450,11 +453,55 @@ async function main() {
     });
   });
 
+  // --- Bilimsel toplantılar (K-6 kütüğü, ilk sürüm — KARARLAR §5.24) ---
+  // Selin Aksoy bu yıl iki destek almış (üçüncüsünde yıllık sınır uyarısı görünür); Kaan Öz yurt dışında iki destek
+  // almış. Bir etkinlik 10 gün sonra başlar ve bildirimi boştur; biri bildirimi geç (15 günden az) girilmiştir.
+  // Kayıtlar servisten geçer: denetim kaydı ve kurallar elle girişle aynıdır.
+  const yil = takvimYili(simdi());
+  const gunu = (ay: number, gun: number) => new Date(Date.UTC(yil, ay - 1, gun));
+  const yakinda = gunEkle(bugun(), 10);
+  const yonetimAktoru = { id: admin.id, role: "YONETICI" as const };
+  const etkinlikler = [
+    { name: "Ulusal Dermatoloji Kongresi", startDate: gunu(3, 12), endDate: gunu(3, 14), location: "İstanbul", isAbroad: false, specialty: "Dermatoloji", quota: 20, notificationDate: gunu(2, 10), notificationRef: `BLD-${yil}-0142` },
+    { name: "Uluslararası Estetik Tıp Sempozyumu", startDate: gunu(5, 21), endDate: gunu(5, 23), location: "Viyana", isAbroad: true, specialty: "Estetik Tıp", quota: 10, notificationDate: gunu(4, 15), notificationRef: `BLD-${yil}-0377` },
+    { name: "Akdeniz Plastik Cerrahi Toplantısı", startDate: gunu(9, 17), endDate: gunu(9, 19), location: "Atina", isAbroad: true, specialty: "Plastik Cerrahi", quota: null, notificationDate: gunu(9, 8), notificationRef: `BLD-${yil}-0611` },
+    { name: "Bölgesel Estetik Uygulamalar Toplantısı", startDate: yakinda, endDate: gunEkle(yakinda, 1), location: "İzmir", isAbroad: false, specialty: null, quota: 15, notificationDate: null, notificationRef: null },
+  ];
+  const kongreIdleri: string[] = [];
+  for (const e of etkinlikler) kongreIdleri.push(await prisma.$transaction((tx) => etkinlikAc(e, yonetimAktoru, tx)));
+  const katilimlar: [number, string, string, string, string, string][] = [
+    [0, "Selin Aksoy", "4500", "6000", "1800", "Bildiri sunumu; dermatoloji oturumları"],
+    [1, "Selin Aksoy", "9800", "14500", "11200", "Estetik tıp çalıştayı"],
+    [0, "Elif Yıldız", "4500", "6000", "0", "Panel konuşmacısı"],
+    [1, "Kaan Öz", "9800", "14500", "11200", "Canlı cerrahi oturumu"],
+    [2, "Kaan Öz", "7200", "9000", "8400", "Plastik cerrahi kursu"],
+  ];
+  for (const [i, ad, kayit, konaklama, ulasim, gerekce] of katilimlar) {
+    const sonuc = await prisma.$transaction((tx) =>
+      katilimEkle(
+        kongreIdleri[i],
+        {
+          doctorId: byDoctor(ad).id,
+          registrationFee: new Decimal(kayit),
+          accommodationFee: new Decimal(konaklama),
+          transportFee: new Decimal(ulasim),
+          reason: gerekce,
+          specialtyDeclared: true,
+          asimGerekcesi: "",
+        },
+        yonetimAktoru,
+        tx
+      )
+    );
+    if (sonuc.durum !== "BASARILI") throw new Error(`Demo kongre katılımı yazılmadı: ${ad} (${sonuc.durum}).`);
+  }
+
   console.log("Demo seed tamamlandı.");
   console.log(`  Yönetici: ${admin.email} / ${adminParola.ortamdan ? "(DEMO_ADMIN_PAROLA)" : adminParola.parola}`);
   console.log(`  Satıcı:   ${sellers.map((s) => s.email).join(", ")} / ${saticiParola.ortamdan ? "(DEMO_SATICI_PAROLA)" : saticiParola.parola}`);
   console.log(`  Operasyon: ${operasyon.email} / ${operasyonParola.ortamdan ? "(DEMO_OPERASYON_PAROLA)" : operasyonParola.parola}`);
   console.log("  Cariler: 5 doktor, 2 bayi · özel liste: Burak Şahin · konsinye: Elif Yıldız · onay bekleyen: 2");
+  console.log("  Bilimsel toplantılar: 4 etkinlik · Selin Aksoy bu yıl 2 destek · Kaan Öz yurt dışı 2 destek");
 }
 
 main()

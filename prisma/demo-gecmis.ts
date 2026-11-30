@@ -103,7 +103,8 @@ function mesaiye(an: Date, tamsayi: (a: number, b: number) => number): Date {
 type DemoVerisi = {
   yonetici: { id: string };
   operasyon: { id: string };
-  doktorlar: { id: string; saticiId: string }[];
+  /** Sahipli doktorlar ve aktif bayiler; bayinin satıcısı yoktur (`null`, X-8 §(3)). */
+  doktorlar: { id: string; saticiId: string | null }[];
   urunler: { id: string }[];
   kargolar: { id: string }[];
   yontemler: { id: string }[];
@@ -116,8 +117,9 @@ async function demoVerisi(tx: Tx): Promise<DemoVerisi> {
     throw new Error(`Demo işareti (${DEMO_ISARETI}) yok: önce demo seed'i (npm run db:seed:demo) çalıştırın.`);
   }
   const operasyon = await tx.user.findFirst({ where: { role: "OPERASYON" }, orderBy: { email: "asc" }, select: { id: true } });
+  // Bayiler de geçmiş alır: Raporlar'ın Doktor / Bayi kırılımı geçmiş dönemlerde de dolu görünsün (KARARLAR §5.24 (e)).
   const doktorlar = await tx.doctor.findMany({
-    where: { accountClass: "DOKTOR", ownerSellerId: { not: null } },
+    where: { OR: [{ accountClass: "DOKTOR", ownerSellerId: { not: null } }, { accountClass: "BAYI", status: "AKTIF" }] },
     orderBy: { fullName: "asc" },
     select: { id: true, ownerSellerId: true },
   });
@@ -129,7 +131,7 @@ async function demoVerisi(tx: Tx): Promise<DemoVerisi> {
   return {
     yonetici,
     operasyon,
-    doktorlar: doktorlar.map((d) => ({ id: d.id, saticiId: d.ownerSellerId! })),
+    doktorlar: doktorlar.map((d) => ({ id: d.id, saticiId: d.ownerSellerId })),
     urunler,
     // Pasif firma sevkiyat almaz (sevkiyatYaz); geçmiş yalnız aktif firmalardan seçer.
     kargolar: await tx.carrier.findMany({ where: { isActive: true }, orderBy: { sortOrder: "asc" }, select: { id: true } }),
@@ -155,7 +157,8 @@ async function gecmisYokMu(tx: Tx, an: Date): Promise<void> {
 
 type SiparisPlani = {
   doktorId: string;
-  saticiId: string;
+  /** Bayi siparişinde `null`: siparişi operasyon girer (X-8-3). */
+  saticiId: string | null;
   satirlar: { urunId: string; miktar: number }[];
   siparisId?: string;
   kalemIdleri?: string[];
@@ -353,7 +356,7 @@ async function uygula(tx: Tx, veri: DemoVerisi, kolonlar: ZamanKolonlari[], olay
         doktorId: olay.plan.doktorId,
         satirlar: olay.plan.satirlar.map((s) => ({ productId: s.urunId, quantity: s.miktar })),
         gerekce: null,
-        yapan: { id: olay.plan.saticiId, rol: "SATICI" },
+        yapan: olay.plan.saticiId ? { id: olay.plan.saticiId, rol: "SATICI" } : { id: veri.operasyon.id, rol: "OPERASYON" },
       });
       if (sonuc.onayaGonderildi) throw new Error("Demo siparişi onaya düştü.");
       const kalemler = await tx.orderItem.findMany({ where: { orderId: sonuc.id }, select: { id: true, productId: true } });
@@ -428,6 +431,9 @@ const ILERI_TARIHLER = new Set([
   "PriceListItem.validTo",
   "DueDateChange.oldDueDate",
   "DueDateChange.newDueDate",
+  // Bilimsel toplantı ileride olabilir (KARARLAR §5.24).
+  "Congress.startDate",
+  "Congress.endDate",
 ]);
 
 const brut = (satirlar: SatirGirdisi[]) => hesaplaSatirTutarlari(satirlar).toplam.toplam;

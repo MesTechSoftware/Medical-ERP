@@ -6,7 +6,7 @@
 > Kod yeri, kriter metninde anılan fonksiyonun tanımlandığı dosyadır. Eski PRD matrisi (8 Ağustos 2026)
 > `docs/arsiv/TRACEABILITY_PRD_V2.md`'dedir.
 
-**Özet:** 208 KANITLI · 8 TESTSIZ · 0 YOK · 13 KAPSAM DIŞI — **TESTSIZ oranı %3.7** (Faz 1 çıkış sınırı %15; YOL_HARITASI §3).
+**Özet:** 216 KANITLI · 0 TESTSIZ · 0 YOK · 13 KAPSAM DIŞI — **TESTSIZ oranı %0.0** (Faz 1 çıkış sınırı %15; YOL_HARITASI §3).
 
 | Kriter | Karar | Durum | Kod yeri | Test | Kriter metni |
 |---|---|---|---|---|---|
@@ -27,14 +27,14 @@
 | K-4-6 | K-4 | KANITLI | — | `src/lib/fatura-karti-metni.test.ts`<br>`e2e/admin/kargo-fatura-capa.spec.ts` | "Tümünü Kopyala" panoya kartın muhatap, satır, KDV kırılımı, toplam ve "Bilgi amaçlıdır — mali belge değildir" metnini koyar; `ExportLog`… |
 | K-5-1 | K-5 | KAPSAM DIŞI | — | — | — |
 | K-6-1 | K-6 | KANITLI | — | `src/lib/modul.test.ts`<br>`src/lib/policy.test.ts` | ~~Kongre modülü kapalı teslim edilir: `modulAcikMi("congress")` `false` döner (`policy.modules.congress`).~~ *→ 30.11.2026 (KARARLAR §5.2… |
-| K-6-2 | K-6 | TESTSIZ | — | — | Kongre katılımcısı yalnız aktif `DOKTOR` carisidir: `BAYI` için `KONGRE_YALNIZ_DOKTOR`, pasif cari için `DOKTOR_PASIF` ile `ENGELLENDI` d… |
-| K-6-3 | K-6 | TESTSIZ | — | — | `destekSayilari(doktor, yil)` başlangıç tarihi o takvim yılında olan etkinliklerdeki iptal edilmemiş katılımları sayar; yurt dışı sayısı… |
-| K-6-4 | K-6 | TESTSIZ | — | — | Yeni kayıtla doktorun yıllık destek sayısı 2'yi aşarsa `KONGRE_YILLIK_LIMIT`, yurt dışı sayısı 2'yi aşarsa `KONGRE_YURTDISI_LIMIT`, etkin… |
-| K-6-5 | K-6 | TESTSIZ | — | — | Aynı etkinlikte aynı doktorun ikinci aktif katılımı kaydedilmez (veritabanı tekilliği); iptal edilmiş katılımdan sonra yeniden kayıt yapı… |
-| K-6-6 | K-6 | TESTSIZ | — | — | `bildirimDurumu` bildirim tarihi boşsa "Bildirim girilmedi", etkinlik başlangıcı ile bildirim tarihi arası 15 günden azsa "Bildirim 15 gü… |
-| K-6-7 | K-6 | TESTSIZ | — | — | Etkinlik açma ve düzenleme, katılım ekleme ve iptal kaydı ile denetim kaydı (`KONGRE` modülü) aynı transaction'dadır; denetim kaydı yazıl… |
-| K-6-8 | K-6 | TESTSIZ | — | — | Kongre sayfaları ve server action'ları modül kapalıyken bulunamadı / fail-closed davranır; `SATICI` için 404 döner. "Bilimsel Toplantılar… |
-| K-6-9 | K-6 | TESTSIZ | — | — | Kongre ekranlarında ciro, alım ve bakiye gösterilmez; doktor bazlı görünüm yalnız destek sayılarını gösterir ve sorgusu tutar alanı seçme… |
+| K-6-2 | K-6 | KANITLI | — | `src/lib/kongre/kongre.itest.ts` | Kongre katılımcısı yalnız aktif `DOKTOR` carisidir: `BAYI` için `KONGRE_YALNIZ_DOKTOR`, pasif cari için `DOKTOR_PASIF` ile `ENGELLENDI` d… |
+| K-6-3 | K-6 | KANITLI | — | `src/lib/kongre/kural.test.ts`<br>`src/lib/kongre/kongre.itest.ts` | `destekSayilari(doktor, yil)` başlangıç tarihi o takvim yılında olan etkinliklerdeki iptal edilmemiş katılımları sayar; yurt dışı sayısı… |
+| K-6-4 | K-6 | KANITLI | — | `src/lib/kongre/kural.test.ts`<br>`src/lib/kongre/kongre.itest.ts`<br>`e2e/admin/kongre.spec.ts`<br>`e2e/operasyon/kongre.spec.ts` | Yeni kayıtla doktorun yıllık destek sayısı 2'yi aşarsa `KONGRE_YILLIK_LIMIT`, yurt dışı sayısı 2'yi aşarsa `KONGRE_YURTDISI_LIMIT`, etkin… |
+| K-6-5 | K-6 | KANITLI | — | `src/lib/kongre/kongre.itest.ts`<br>`e2e/admin/kongre.spec.ts` | Aynı etkinlikte aynı doktorun ikinci aktif katılımı kaydedilmez (veritabanı tekilliği); iptal edilmiş katılımdan sonra yeniden kayıt yapı… |
+| K-6-6 | K-6 | KANITLI | `src/lib/kongre/kural.ts` | `src/lib/kongre/kural.test.ts`<br>`src/lib/kongre/kongre.itest.ts`<br>`e2e/admin/kongre.spec.ts` | `bildirimDurumu` bildirim tarihi boşsa "Bildirim girilmedi", etkinlik başlangıcı ile bildirim tarihi arası 15 günden azsa "Bildirim 15 gü… |
+| K-6-7 | K-6 | KANITLI | — | `src/lib/kongre/kongre.itest.ts` | Etkinlik açma ve düzenleme, katılım ekleme ve iptal kaydı ile denetim kaydı (`KONGRE` modülü) aynı transaction'dadır; denetim kaydı yazıl… |
+| K-6-8 | K-6 | KANITLI | `src/lib/kongre/erisim.ts` | `src/lib/kongre/kongre.itest.ts`<br>`src/components/menu.test.ts`<br>`e2e/operasyon/kongre.spec.ts`<br>`e2e/seller/kongre.spec.ts`<br>`src/lib/yetki.test.ts` | Kongre sayfaları ve server action'ları (`kongreOturumu`) modül kapalıyken ya da rol `YONETICI` / `OPERASYON` değilken bulunamadı döner, a… |
+| K-6-9 | K-6 | KANITLI | — | `src/lib/kongre/kongre.itest.ts`<br>`e2e/admin/kongre.spec.ts` | Kongre ekranlarında ciro, alım ve bakiye gösterilmez; doktor bazlı görünüm yalnız destek sayılarını gösterir ve sorgusu tutar alanı seçme… |
 | K-7-1 | K-7 | KANITLI | — | `src/lib/ice-aktarim/ice-aktarim.itest.ts`<br>`src/lib/ice-aktarim/urun-fiyat.itest.ts`<br>`src/lib/ice-aktarim/acilis.itest.ts` | Geçiş şablonları sistemden üretilir (ekranda ve `npm run sablon:uret`); ürün şablonu KDV oranını **kodla** taşır, ÜTS sütununu okumaz; aç… |
 | K-8-1 | K-8 | KAPSAM DIŞI | — | — | — |
 | K-9-1 | K-9 | KAPSAM DIŞI | — | — | — |
