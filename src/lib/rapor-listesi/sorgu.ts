@@ -16,6 +16,9 @@ export type SiraSatiri = DoctorReport & { sira: number; oran: number | null };
  */
 const kucuk = (m: string) => m.toLocaleLowerCase("tr").replace(/ı/g, "i");
 
+/** "Sahipsiz" = sahibi boş `DOKTOR`; `BAYI`'nin sahibi olmaz, sahipsiz sayılmaz (KARARLAR §5.24 (d), X-17-5). */
+const sahipsizMi = (d: DoctorReport) => d.sellerId === null && d.accountClass === "DOKTOR";
+
 /**
  * Doktor ciro sıralaması. `kapsam` zorunludur: Raporlar şirket geneli, Raporum (Ü-33) satıcının kendi cirosu
  * (`ciroluDoktorRaporlari`'nın kapsamı). Sıra ve lidere oran kapsamın içindeki dönem sırasıdır. Ekran ciro satırlarını başka
@@ -33,7 +36,7 @@ export async function doktorSiralamasi(
   const q = s.q ? kucuk(s.q) : null;
   const suzulmus = cirolu
     .map((d, i) => ({ ...d, sira: i + 1, oran: oranlar[i] }))
-    .filter((d) => (s.satici === SAHIPSIZ ? d.sellerId === null : s.satici ? d.sellerId === s.satici : true))
+    .filter((d) => (s.satici === SAHIPSIZ ? sahipsizMi(d) : s.satici ? d.sellerId === s.satici : true))
     .filter((d) => (q ? kucuk(d.fullName).includes(q) : true));
   return { satirlar: suzulmus.slice(sayfa.skip, sayfa.skip + sayfa.take), toplam: suzulmus.length };
 }

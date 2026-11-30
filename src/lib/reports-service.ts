@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import { Prisma } from "@/generated/prisma/client";
-import type { Role } from "@/generated/prisma/enums";
+import type { AccountClass, Role } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/db";
 import { hesaplaSatirTutarlari, type SatirGirdisi } from "@/lib/satir-tutarlari";
 import { sayilanBelgeler } from "@/lib/sayilan-belgeler";
@@ -318,6 +318,8 @@ export type DoctorReport = {
   /** Carinin bugünkü sahibi (Raporlar'ın satıcı süzgeci, Ü-27). */
   sellerId: string | null;
   sellerName: string | null;
+  /** Hesap sınıfı (X-8): Raporlar'ın sınıf süzgeci ve "Sahipsiz" tanımı (yalnız `DOKTOR` — KARARLAR §5.24 (d)). */
+  accountClass: AccountClass;
   ciro: Decimal;
 };
 
@@ -335,7 +337,7 @@ export async function ciroluDoktorRaporlari(donem: Donem, kapsam: KpiKapsami, ok
   return siraliDoktorRaporlari(doctors, cirolar);
 }
 
-const DOKTOR_RAPOR_SECIMI = { id: true, fullName: true, ownerSellerId: true, ownerSeller: { select: { name: true } } } as const;
+const DOKTOR_RAPOR_SECIMI = { id: true, fullName: true, accountClass: true, ownerSellerId: true, ownerSeller: { select: { name: true } } } as const;
 
 /** Cari başına dönem cirosu (matrah, sevk − iade); sevk siparişin, iade iade belgesinin carisine yazılır. */
 async function doktorCirolari(donem: Donem, kapsam: KpiKapsami, okuma?: PaylasilanOkuma): Promise<Map<string, Decimal>> {
@@ -347,7 +349,7 @@ async function doktorCirolari(donem: Donem, kapsam: KpiKapsami, okuma?: Paylasil
 }
 
 function siraliDoktorRaporlari(
-  doctors: { id: string; fullName: string; ownerSellerId: string | null; ownerSeller: { name: string } | null }[],
+  doctors: { id: string; fullName: string; accountClass: AccountClass; ownerSellerId: string | null; ownerSeller: { name: string } | null }[],
   cirolar: Map<string, Decimal>
 ): DoctorReport[] {
   const rows = doctors.map((d) => ({
@@ -355,6 +357,7 @@ function siraliDoktorRaporlari(
     fullName: d.fullName,
     sellerId: d.ownerSellerId,
     sellerName: d.ownerSeller?.name ?? null,
+    accountClass: d.accountClass,
     ciro: cirolar.get(d.id) ?? new Decimal(0),
   }));
   // Eşit ciroda ada, sonra kimliğe göre: sıra numarası istekten isteğe ve sayfadan sayfaya kaymasın (Ü-27).

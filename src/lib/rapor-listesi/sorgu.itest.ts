@@ -104,6 +104,16 @@ describe("doktor ciro sıralaması (X-1-2)", () => {
     expect((await doktorSiralamasi(EKIM, S({ satici: SAHIPSIZ }), SAYFA, SIRKET)).satirlar.map((s) => s.doctorId)).toEqual([ids.a, ids.e]);
   });
 
+  it("Sahipsiz yalnız sahibi boş DOKTOR'dur; cirolu BAYI listelenmez (X-8-8)", async () => {
+    const bayi = await prisma.doctor.create({ data: { ...yeniDoktorVerisi("Bayi Anadolu"), accountClass: "BAYI" } });
+    await sevk(bayi.id, "500", new Date("2026-10-10T09:00:00Z"));
+    const sahipsiz = (await doktorSiralamasi(EKIM, S({ satici: SAHIPSIZ }), SAYFA, SIRKET)).satirlar;
+    expect(sahipsiz.map((s) => s.doctorId)).toEqual([ids.a, ids.e]);
+    expect(sahipsiz.every((s) => s.accountClass === "DOKTOR")).toBe(true);
+    // Bayi tam listede durur; sırası şirket listesindendir.
+    expect(ozet(await doktorSiralamasi(EKIM, BOS_SUZGEC, SAYFA, SIRKET))[0]).toEqual([bayi.id, 1, "500.00"]);
+  });
+
   it("metin cari adına bakar (Türkçe I/ı); sayfalama", async () => {
     expect((await doktorSiralamasi(EKIM, S({ q: "IŞIK" }), SAYFA, SIRKET)).satirlar.map((s) => s.doctorId)).toEqual([ids.c]);
     expect((await doktorSiralamasi(EKIM, S({ q: "ışık" }), SAYFA, SIRKET)).satirlar.map((s) => s.doctorId)).toEqual([ids.c]);
