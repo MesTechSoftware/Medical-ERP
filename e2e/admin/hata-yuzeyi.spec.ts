@@ -8,7 +8,7 @@ import { test, expect } from "@playwright/test";
 test("teknik hata sabit metin + referans gösterir, ayrıntı sızdırmaz, menü kalır (X-3-1)", async ({ page }) => {
   await page.goto("/collections/new");
   await page.waitForLoadState("networkidle"); // hidrasyon formu yeniden kurmadan önce DOM'a dokunma
-  const doktor = page.getByLabel("Cari");
+  const doktor = page.getByLabel("Cari", { exact: true });
   await doktor.evaluate((el: HTMLSelectElement) => {
     const o = document.createElement("option");
     o.value = "olmayan\u0000cari";
