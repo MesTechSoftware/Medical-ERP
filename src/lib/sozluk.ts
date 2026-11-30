@@ -73,7 +73,6 @@ export const KURAL_METNI: Record<KuralKodu, (p: Parametreler) => string> = {
   KARGO_FIRMASI_GECERSIZ: () => "Kargo firması bulunamadı ya da pasif; listeden aktif bir firma seçiniz.",
   SEVK_MIKTARI_ASILDI: (p) => `${p.urun} için sevk edilebilecek kalan miktar ${p.kalan}.`,
   SEVKIYAT_BULUNAMADI: () => "Sevkiyat bulunamadı.",
-  KARGO_FIRMASI_GECERSIZ: () => "Seçilen kargo firması bulunamadı ya da pasif.",
   IRSALIYE_NO_UZUN: (p) => `İrsaliye numarası en çok ${p.sinir} karakter olabilir.`,
   SEVKIYAT_DEGISIKLIK_YOK: () => "Değişiklik yok; kayıt yazılmadı.",
   TOPLU_SECIM_YOK: () => "Kargolanacak sipariş seçin.",
