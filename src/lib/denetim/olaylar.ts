@@ -36,6 +36,11 @@ export const AUDIT_ACTIONS = {
   AUTH_LOGIN_SUCCESS: "AUTH_LOGIN_SUCCESS",
   AUTH_LOGIN_FAILURE: "AUTH_LOGIN_FAILURE",
   AUTH_LOGOUT: "AUTH_LOGOUT",
+  // Kongre kütüğü (KARARLAR §5.24, X-18 eki)
+  CONGRESS_CREATE: "CONGRESS_CREATE",
+  CONGRESS_UPDATE: "CONGRESS_UPDATE",
+  CONGRESS_ATTENDANCE_CREATE: "CONGRESS_ATTENDANCE_CREATE",
+  CONGRESS_ATTENDANCE_CANCEL: "CONGRESS_ATTENDANCE_CANCEL",
   USER_CREATE: "USER_CREATE",
   USER_UPDATE: "USER_UPDATE",
   USER_PASSWORD_RESET: "USER_PASSWORD_RESET",
@@ -76,6 +81,10 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   AUTH_LOGIN_SUCCESS: "Giriş başarılı",
   AUTH_LOGIN_FAILURE: "Giriş başarısız",
   AUTH_LOGOUT: "Çıkış",
+  CONGRESS_CREATE: "Bilimsel toplantı oluşturma",
+  CONGRESS_UPDATE: "Bilimsel toplantı güncelleme",
+  CONGRESS_ATTENDANCE_CREATE: "Bilimsel toplantı katılımı",
+  CONGRESS_ATTENDANCE_CANCEL: "Bilimsel toplantı katılım iptali",
   USER_CREATE: "Kullanıcı açma",
   USER_UPDATE: "Kullanıcı güncelleme",
   USER_PASSWORD_RESET: "Parola sıfırlama",
@@ -99,6 +108,7 @@ export const MODUL_ETIKETI: Record<AuditModule, string> = {
   URUN_FIYAT: "Ürün ve fiyat",
   ICE_AKTARIM: "İçe aktarım",
   KULLANICI: "Kullanıcı ve oturum",
+  KONGRE: "Bilimsel toplantı",
 };
 
 /**
@@ -141,6 +151,11 @@ export const ISLEM_SINIFI: Record<AuditAction, IslemSinifi> = {
   AUTH_LOGIN_SUCCESS: { tur: "OTURUM", modul: "KULLANICI" },
   AUTH_LOGIN_FAILURE: { tur: "OTURUM", modul: "KULLANICI" },
   AUTH_LOGOUT: { tur: "OTURUM", modul: "KULLANICI" },
+  CONGRESS_CREATE: { tur: "EKLEME", modul: "KONGRE" },
+  CONGRESS_UPDATE: { tur: "GUNCELLEME", modul: "KONGRE" },
+  CONGRESS_ATTENDANCE_CREATE: { tur: "EKLEME", modul: "KONGRE" },
+  // İptal silme değildir (X-18 §(3)).
+  CONGRESS_ATTENDANCE_CANCEL: { tur: "GUNCELLEME", modul: "KONGRE" },
 };
 
 /** Kaydın sınıfı. Fiyat satırı tek olaydır: önceki değer yoksa ilk giriştir (Ekleme). */

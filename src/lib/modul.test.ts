@@ -6,8 +6,8 @@ import { policy } from "@/lib/policy";
 // `modulAcikMi(kod)` — KABUL_KRITERLERI §1.3-1, K-6-1.
 
 describe("modulAcikMi", () => {
-  it("kongre modülü kapalı teslim edilir (K-6-1)", () => {
-    expect(modulAcikMi("congress")).toBe(false);
+  it("kongre modülü açık teslim edilir (K-6-1, KARARLAR §5.24 (g))", () => {
+    expect(modulAcikMi("congress")).toBe(true);
   });
 
   it("değeri policy.modules'tan okur (§1.3-1)", () => {
@@ -16,11 +16,12 @@ describe("modulAcikMi", () => {
     }
   });
 
-  it("ortam değişkeni modülü açamaz (§1.3-1)", () => {
-    process.env.MODULE_CONGRESS = "true";
-    process.env.MODUL_KONGRE = "true";
+  // Değer kurulum düzeyindedir (§1.3 §(5)): ortam değişkeni modülü ne açar ne kapatır — iki yönde de denenir.
+  it.each(["true", "false"])("ortam değişkeni modülün değerini değiştiremez: %s (§1.3-1)", (deger) => {
+    process.env.MODULE_CONGRESS = deger;
+    process.env.MODUL_KONGRE = deger;
     try {
-      expect(modulAcikMi("congress")).toBe(false);
+      expect(modulAcikMi("congress")).toBe(policy.modules.congress);
     } finally {
       delete process.env.MODULE_CONGRESS;
       delete process.env.MODUL_KONGRE;

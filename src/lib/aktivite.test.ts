@@ -14,9 +14,19 @@ describe("aktivite şablonları — kapsama", () => {
     expect([...sablonlu, ...disi].filter((a) => !(a in AUDIT_ACTIONS))).toEqual([]);
   });
 
-  it("giriş, çıkış ve parola olayları akış dışında", () => {
+  it("giriş, çıkış, parola ve kongre kütüğü olayları akış dışında (kongre dashboard'a girmez — KARARLAR §5.24)", () => {
     expect([...AKIS_DISI].sort()).toEqual(
-      ["AUTH_LOGIN_FAILURE", "AUTH_LOGIN_SUCCESS", "AUTH_LOGOUT", "PASSWORD_CHANGE", "USER_PASSWORD_RESET"].sort()
+      [
+        "AUTH_LOGIN_FAILURE",
+        "AUTH_LOGIN_SUCCESS",
+        "AUTH_LOGOUT",
+        "PASSWORD_CHANGE",
+        "USER_PASSWORD_RESET",
+        "CONGRESS_CREATE",
+        "CONGRESS_UPDATE",
+        "CONGRESS_ATTENDANCE_CREATE",
+        "CONGRESS_ATTENDANCE_CANCEL",
+      ].sort()
     );
   });
 

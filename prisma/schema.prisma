@@ -13,8 +13,10 @@
 // learn more: https://pris.ly/d/prisma-schema
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  // Kısmi tekil indeks (kongre katılımı: etkinlikte doktor başına tek aktif kayıt — KARARLAR §5.24 (k)).
+  previewFeatures = ["partialIndexes"]
 }
 
 // Prisma 7'de `url` şemada desteklenmiyor; bağlantı dizesi prisma.config.ts'te
@@ -149,6 +151,7 @@ enum AuditModule {
   URUN_FIYAT
   ICE_AKTARIM
   KULLANICI
+  KONGRE // KARARLAR §5.24 X-18 eki
 }
 
 // ─── Kullanıcı ve oturum ─────────────────────────────────────────────────────
@@ -328,6 +331,8 @@ model Doctor {
   ledger         LedgerEntry[]
   returns        ReturnNote[]
   consignments   ConsignmentIssue[]
+  // Kongre modülünün ilişki alanı (Prisma'nın iki yönlü ilişkisi); kolon değildir — FK modül tarafındadır (§1.3, K-6).
+  congressAttendances CongressAttendance[]
   konsinyeKonumu StockLocation?
 
   @@index([ownerSellerId])
@@ -869,4 +874,54 @@ model AuditLogSeal {
   chainIndex Int      @unique
   prevHash   String?
   hash       String
+}
+
+// ─── Kongre kütüğü (modül — K-6 §(3), §(6), §(7); KARARLAR §5.24) ──────────────
+// Uyum kütüğüdür, ödül motoru değil: kayıt birimi etkinlik + katılımcıdır. FK yönü modül → çekirdek (§1.3);
+// çekirdek tablolarda kongre/bütçe/kredi kolonu yoktur, sayaç saklanmaz (destek sayıları sorguyla hesaplanır).
+// Silme yok: etkinlik düzenlenir, katılım gerekçeyle iptal edilir. CHECK kısıtları migration SQL'indedir.
+
+/// K-6 `Kongre`.
+model Congress {
+  id               String    @id @default(cuid())
+  name             String
+  startDate        DateTime  @db.Date // takvim günü (E-1); yıllık sayım bu günün yılına göre
+  endDate          DateTime  @db.Date // CHECK: endDate >= startDate
+  location         String
+  isAbroad         Boolean // K-6 `yurt_disi_mi` — yurt dışı destek sayısının ekseni
+  specialty        String? // uzmanlık alanı
+  quota            Int? // kontenjan; CHECK > 0; boş = sınırsız
+  notificationDate DateTime? @db.Date // K-6 §(7) salt kayıt alanı
+  notificationRef  String? // bildirim referans no — doğrulanmaz
+  createdById      String
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
+
+  attendances CongressAttendance[]
+
+  @@index([startDate])
+}
+
+/// K-6 `KongreKatilim`. Masraf alanları salt kayıttır; cariye ve bütçeye dokunmaz (K-6 §(8), §5.24 (h)).
+model CongressAttendance {
+  id                  String    @id @default(cuid())
+  congress            Congress  @relation(fields: [congressId], references: [id], onDelete: Restrict)
+  congressId          String
+  doctor              Doctor    @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  doctorId            String
+  registrationFee     Decimal   @db.Decimal(18, 2) // CHECK ≥ 0
+  accommodationFee    Decimal   @db.Decimal(18, 2) // CHECK ≥ 0
+  transportFee        Decimal   @db.Decimal(18, 2) // CHECK ≥ 0
+  reason              String // zorunlu gerekçe
+  specialtyDeclared   Boolean // §5.24 (i) uzmanlık beyanı; CHECK = true
+  limitOverrideReason String? // §5.24 (j) yönetici aşım gerekçesi
+  createdById         String
+  createdAt           DateTime  @default(now()) @db.Timestamptz(3)
+  cancelledAt         DateTime? @db.Timestamptz(3)
+  cancelledById       String?
+  cancelReason        String?
+
+  // Etkinlikte doktor başına tek aktif kayıt; iptal edilmişten sonra yeniden kayıt açılabilir (§5.24 (k)).
+  @@unique([congressId, doctorId], map: "CongressAttendance_aktif_key", where: raw("\"cancelledAt\" IS NULL"))
+  @@index([doctorId])
 }
