@@ -67,8 +67,8 @@
   `CONGRESS_ATTENDANCE_CANCEL`.
 
 ### 2.4 Ekranlar — `src/app/(admin)/congress/`
-- Her sayfa ve action: modül kapalı → `notFound()` / fail-closed; `SATICI` → açık `notFound()` (`requireStaff()`
-  yönlendirdiği için tek başına yetmez).
+- Her sayfa ve action: modül kapalı → `notFound()` / fail-closed; `SATICI` → `kongreOturumu` ayrıca `notFound()`
+  (layout'a güvenilmez; action'lar layout'tan geçmez).
 - **`/congress` — Etkinlikler:** Ad · Tarih · Yer · Yurt içi/dışı · Katılımcı (aktif/kontenjan) · Toplam masraf
   (etkinlik bazında) · Bildirim rozeti. Süzgeç: yıl, yurt içi/dışı, bildirimi eksik. "Yeni Etkinlik".
 - **`/congress?gorunum=doktor` — Doktor bazlı:** Doktor · seçili yıl destek sayısı · yurt dışı destek sayısı; 2'yi aşan
@@ -83,8 +83,7 @@
 - **Dashboard:** kongre ilk sürümde dashboard'a girmez — sayfa özeti yoktur (`MODUL_SAYFALARI` istisnası), olayları
   aktivite akışının dışındadır (`AKIS_DISI`); denetim ekranında görünürler (§5.24 (n)).
 - **Satıcı:** yönetim kabuğunun layout'u (`requireStaff`) satıcıyı kendi ana sayfasına yönlendirir — öbür yönetim
-  ekranlarıyla aynı; sayfa ve action guard'ı (`kongreOturumu`) ayrıca bulunamadı döner. *§5.24 (m) "404" der; fark
-  ürün sahibine açık madde olarak bildirildi.*
+  ekranlarıyla aynı; sayfa ve action guard'ı (`kongreOturumu`) ayrıca bulunamadı döner (§5.24 (m), düzeltme 01.12.2026).
 
 ### 2.5 Yapılmayanlar (§5.24 (h), (l), (n))
 Pazarlama bütçesi · doktor başına tutar/masraf toplamı · doktor kartında kongre alanı · ciroyla birleşen görünüm ·
