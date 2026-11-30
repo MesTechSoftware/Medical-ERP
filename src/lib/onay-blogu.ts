@@ -149,7 +149,7 @@ export async function belgeOnayDurumlari(
  * - İhlal yok → `BASARILI`.
  * - Gerekçe yok → `ONAY_GEREKLI`; hiçbir şey yazılmaz, çağıran işlemi geri alır ve
  *   gerekçe diyaloğunu gösterir. Bütün ihlaller döner (X-4 §(7)).
- * - Gerekçe `GEREKCE_AZAMI`'dan uzun → `IsHatasi` (`GEREKCE_UZUN`); hiçbir şey yazılmaz.
+ * - Gerekçe `GEREKCE_AZAMI`'dan uzun → ihlal olsun olmasın `IsHatasi` (`GEREKCE_UZUN`); hiçbir şey yazılmaz.
  * - Gerekçe var → kural kodu başına bir blok (aynı belge ve kural için açık blok varsa
  *   yenisi açılmaz). `YONETICI` yeni bloğu aynı işlemde `ONAY` ile kapatır; diğer roller
  *   için blok açık kalır ve belge onaya gönderilir. Önceden açık kalmış bloğa karar
@@ -167,13 +167,13 @@ export async function blokKontrolleriniCalistir(
   }
 ): Promise<BlokSonucu> {
   const ihlaller = [...girdi.ihlaller];
+  const gerekce = girdi.gerekce?.trim() ?? "";
+  // Gerekçe sınırı ihlal olmasa da denetlenir: çağıran gerekçeyi denetim kaydına da yazar (X-18 §(5)).
+  const uzun = gerekce === "" ? null : gerekceHatasi(gerekce, "gerekce");
+  if (uzun) throw new IsHatasi([uzun]);
   if (ihlaller.length === 0) return { durum: "BASARILI" };
 
-  const gerekce = girdi.gerekce?.trim() ?? "";
   if (gerekce === "") return { durum: "ONAY_GEREKLI", kademe: "YUMUSAK", ihlaller };
-  // Onay gerekçesinin tek yazma noktası: sınır bütün akışlarda burada (sipariş, sevkiyat, stok; X-18).
-  const uzun = gerekceHatasi(gerekce, "gerekce");
-  if (uzun) throw new IsHatasi([uzun]);
 
   const yetkili = girdi.yapan.rol === "YONETICI";
   let acikKaldi = false;

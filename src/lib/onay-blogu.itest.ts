@@ -112,6 +112,12 @@ describe("blokKontrolleriniCalistir — gerekçe sınırı (X-18)", () => {
     expect((hata as IsHatasi).sonuc.bildirimler.map((b) => b.kural_kodu)).toEqual(["GEREKCE_UZUN"]);
     expect(await prisma.approvalBlock.count()).toBe(0);
   });
+
+  it("ihlal yokken de uzun gerekçe reddedilir (çağıran onu denetim kaydına yazar); boş gerekçe BASARILI", async () => {
+    const hata = await calistir({ id: yoneticiId, rol: "YONETICI" }, "x".repeat(501), []).catch((e: unknown) => e);
+    expect((hata as IsHatasi).sonuc.bildirimler.map((b) => b.kural_kodu)).toEqual(["GEREKCE_UZUN"]);
+    expect(await calistir({ id: yoneticiId, rol: "YONETICI" }, null, [])).toEqual({ durum: "BASARILI" });
+  });
 });
 
 describe("blokKontrolleriniCalistir — yetkisiz kullanıcı (A-8-4)", () => {

@@ -61,13 +61,16 @@ export async function sevkiyatYaz(tx: Prisma.TransactionClient, girdi: SevkiyatG
   if (kalemler.length === 0 || kalemler.some((k) => !Number.isInteger(k.miktar) || k.miktar < 0)) {
     throw new IsHatasi([sert("SEVK_KALEMI_YOK")]);
   }
-  // Firma tanımlı ve aktif olmalı (pasif firma yeni sevkiyat almaz; bilinmeyen kimlik teknik hataya düşmesin).
+  // Kargo alanları birlikte denetlenir, iki hata birden döner. Firma tanımlı ve aktif olmalı (pasif firma yeni
+  // sevkiyat almaz; bilinmeyen kimlik teknik hataya düşmesin); takip no ≤ TAKIP_SINIRI (D-3-1).
+  const kargoHatalari: Bildirim[] = [];
   if (girdi.carrierId !== null && !(await aktifFirmaMi(tx, girdi.carrierId))) {
-    throw new IsHatasi([sert("KARGO_FIRMASI_GECERSIZ", {}, "carrierId")]);
+    kargoHatalari.push(sert("KARGO_FIRMASI_GECERSIZ", {}, "carrierId"));
   }
   if (girdi.trackingNumber !== null && girdi.trackingNumber.length > TAKIP_SINIRI) {
-    throw new IsHatasi([sert("TAKIP_NO_UZUN", { sinir: TAKIP_SINIRI }, "trackingNumber")]);
+    kargoHatalari.push(sert("TAKIP_NO_UZUN", { sinir: TAKIP_SINIRI }, "trackingNumber"));
   }
+  if (kargoHatalari.length > 0) throw new IsHatasi(kargoHatalari);
 
   const siparis = await tx.order.findUnique({
     where: { id: girdi.siparisId },

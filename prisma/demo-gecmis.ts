@@ -131,7 +131,8 @@ async function demoVerisi(tx: Tx): Promise<DemoVerisi> {
     operasyon,
     doktorlar: doktorlar.map((d) => ({ id: d.id, saticiId: d.ownerSellerId! })),
     urunler,
-    kargolar: await tx.carrier.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true } }),
+    // Pasif firma sevkiyat almaz (sevkiyatYaz); geçmiş yalnız aktif firmalardan seçer.
+    kargolar: await tx.carrier.findMany({ where: { isActive: true }, orderBy: { sortOrder: "asc" }, select: { id: true } }),
     yontemler: await tx.paymentMethod.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: { id: true } }),
     depoId: depo.id,
   };

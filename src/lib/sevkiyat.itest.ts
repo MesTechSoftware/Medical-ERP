@@ -507,6 +507,18 @@ describe("D-3-1 — kargo bilgisi sevkiyatta", () => {
       );
     expect(await kodlar(yaz(pasif.id))).toEqual(["KARGO_FIRMASI_GECERSIZ"]);
     expect(await kodlar(yaz("olmayan-firma"))).toEqual(["KARGO_FIRMASI_GECERSIZ"]);
+    const ikisi = prisma.$transaction((tx) =>
+      sevkiyatYaz(tx, {
+        siparisId: o.id,
+        kalemler: [{ siparisKalemiId: o.items[0].id, miktar: 1 }],
+        carrierId: pasif.id,
+        trackingNumber: "x".repeat(65),
+        externalDispatchNo: null,
+        yapan: yonetici(),
+        gerekce: null,
+      })
+    );
+    expect(await kodlar(ikisi)).toEqual(["KARGO_FIRMASI_GECERSIZ", "TAKIP_NO_UZUN"]);
     expect(await prisma.shipment.count()).toBe(0);
     expect(await prisma.documentCounter.count()).toBe(0);
   });
