@@ -68,7 +68,8 @@ describe("demoGecmisUret — servislerden yazılır, geçmişe kayar, tutarlıd�
 
   it("kaydırılan belgenin yılı değişirse numara o yılın sayacından; cari harekette aynı numara", async () => {
     await demoTabani();
-    const o = await demoGecmisUret({ ay: 11, tohum: 3, yogunluk: 0.12 });
+    // 12 ay: başlangıç her takvim ayında önceki yıla düşer (11 ay Aralık'ta aynı yılın Ocak'ında kalıyordu).
+    const o = await demoGecmisUret({ ay: 12, tohum: 3, yogunluk: 0.12 });
     expect(o.yenidenNumaralanan).toBeGreaterThan(0);
 
     for (const s of await prisma.order.findMany({ select: { documentNo: true, orderDate: true } })) {

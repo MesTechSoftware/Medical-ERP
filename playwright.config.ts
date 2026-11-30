@@ -1,4 +1,8 @@
+import "dotenv/config";
 import { defineConfig, devices } from "@playwright/test";
+
+// `.env` seed ile aynı okunur: `DEMO_*_PAROLA` verilmişse seed o parolayla kurar, testler de onunla girer
+// (demo-parola.ts). DATABASE_URL buradan sızmaz — webServer kendi env'ini verir, testler TEST_DATABASE_URL okur.
 
 // E2E testleri, dev veritabanına dokunmamak için AYRI bir PostgreSQL
 // veritabanına (medikal_test) karşı, dev'in 3000'inden ayrı bir portta (3100)

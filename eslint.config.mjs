@@ -53,6 +53,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Prisma'nın ürettiği istemci (gitignored) — lint'lenmez (FAZ1 §D.2).
     "src/generated/**",
+    // Yerel araç klasörü (ör. eski worktree kopyaları) — proje kaynağı değildir.
+    ".claude/**",
   ]),
 ]);
 
