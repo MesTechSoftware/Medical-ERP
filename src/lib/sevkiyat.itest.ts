@@ -145,6 +145,26 @@ describe("sevkiyat — borç, prim, stok sevkiyatta doğar (A-3-1)", () => {
     expect(await prisma.ledgerEntry.count()).toBe(0);
   });
 
+  it("64 karakterden uzun takip no SERT; sevkiyat ve numara yazılmaz (D-3-3)", async () => {
+    const o = await siparis();
+    const yaz = (takip: string) =>
+      prisma.$transaction((tx) =>
+        sevkiyatYaz(tx, {
+          siparisId: o.id,
+          kalemler: [{ siparisKalemiId: o.items[0].id, miktar: 1 }],
+          carrierId: null,
+          trackingNumber: takip,
+          externalDispatchNo: null,
+          yapan: yonetici(),
+          gerekce: null,
+        })
+      );
+    expect(await kodlar(yaz("x".repeat(65)))).toEqual(["TAKIP_NO_UZUN"]);
+    expect(await prisma.shipment.count()).toBe(0);
+    expect(await prisma.documentCounter.count()).toBe(0);
+    expect((await yaz("x".repeat(64))).durum).toBe("SEVK_EDILDI");
+  });
+
   it("hazırlanmamış sipariş sevk edilemez", async () => {
     const o = await siparis({ status: "BEKLIYOR" });
     expect(await kodlar(sevk(o.id, [{ siparisKalemiId: o.items[0].id, miktar: 1 }]))).toEqual(["SIPARIS_DURUMU_UYGUN_DEGIL"]);

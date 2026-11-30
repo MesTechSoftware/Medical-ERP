@@ -41,7 +41,10 @@ export async function sevkiyatTakipDuzelt(tx: Prisma.TransactionClient, g: Takip
     const firma = await tx.carrier.findUnique({ where: { id: yeni.carrierId }, select: { isActive: true } });
     if (!firma || !firma.isActive) return { durum: "HATA", kod: "KARGO_FIRMASI_GECERSIZ" };
   }
-  if (yeni.trackingNumber !== null && yeni.trackingNumber.length > TAKIP_SINIRI) return { durum: "HATA", kod: "TAKIP_NO_UZUN" };
+  // Yalnız değişen takip no denetlenir: sınırdan önce yazılmış uzun değer, öbür alanların düzeltilmesini engellemez.
+  if (yeni.trackingNumber !== null && yeni.trackingNumber !== mevcut.trackingNumber && yeni.trackingNumber.length > TAKIP_SINIRI) {
+    return { durum: "HATA", kod: "TAKIP_NO_UZUN" };
+  }
   if (yeni.externalDispatchNo !== null && yeni.externalDispatchNo.length > IRSALIYE_SINIRI) return { durum: "HATA", kod: "IRSALIYE_NO_UZUN" };
 
   const once = { carrierId: mevcut.carrierId, trackingNumber: mevcut.trackingNumber, externalDispatchNo: mevcut.externalDispatchNo };

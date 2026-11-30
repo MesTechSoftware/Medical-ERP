@@ -22,7 +22,6 @@ export const TOPLU_SINIR = 50;
 
 const METIN_SINIRI = 100;
 const IRSALIYE_SINIRI = 32; // C-1: müşterinin irsaliye no'su (`VarChar(32)`)
-const TAKIP_SINIRI = 64; // `sevkiyat-duzelt.ts` TAKIP_SINIRI ile aynı (bu dosya istemciye de gider, oradan içe aktarılamaz)
 
 export const DURUM_ETIKETI: Record<NonNullable<KargoSuzgeci["durum"]>, string> = {
   KARGOLANDI: "Kargolandı",
@@ -121,7 +120,7 @@ export function topluSecimCoz(f: { getAll(ad: string): unknown[]; get(ad: string
   return {
     secimler: idler.map((siparisId) => ({
       siparisId,
-      takip: metin(f.get(`takip_${siparisId}`), TAKIP_SINIRI),
+      takip: metin(f.get(`takip_${siparisId}`)),
       irsaliye: metin(f.get(`irsaliye_${siparisId}`), IRSALIYE_SINIRI),
     })),
   };

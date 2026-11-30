@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { VERI_SETLERI } from "@/lib/disa-aktarim";
 import type { Aralik } from "@/lib/donem";
 import { kpiGetir, type KpiSonucu } from "@/lib/kpi/getir";
+import { bekleyenOnaySayisi } from "@/lib/onay-listesi/sorgu";
 import { stokDurumu } from "@/lib/stok-durumu";
 import { gunAraligi } from "@/lib/zaman";
 
@@ -18,7 +19,8 @@ export type SeritBaglami = { aralik: Aralik; an: Date; stoklar: readonly { stok:
 export const SAYFA_SAYILARI: Record<OzetSayfasi, (b: SeritBaglami) => Promise<number>> = {
   "/orders": () => prisma.order.count({ where: { status: "BEKLIYOR" } }),
   "/shipping": () => prisma.order.count({ where: { status: "HAZIRLANIYOR" } }),
-  "/approvals": () => prisma.approvalBlock.count({ where: { decision: null } }),
+  // Menü rozeti ve Bekleyen sekmesiyle aynı koşul: iptal/kapalı siparişin bekleyen bloğu sayılmaz (A-8-13).
+  "/approvals": (b) => bekleyenOnaySayisi(b.an),
   // Stok okuması düştüyse sıfır gösterilmez (X-3): kutu kendi hata alanına düşer.
   "/stock": async (b) => {
     if (b.stoklar === null) throw new Error("Dashboard stok okuması yüklenemedi.");
