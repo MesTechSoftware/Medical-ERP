@@ -97,6 +97,23 @@ describe("tahsilat kartları = süzgeç (A-11-2)", () => {
   });
 });
 
+describe("hesap sınıfı süzgeci (X-8-5)", () => {
+  it("yalnız o sınıfın tahsilatları; süzülmüş özet toplamı = süzülmüş satırların toplamı; iptal girmez", async () => {
+    const bayi = await prisma.doctor.create({ data: { ...yeniDoktorVerisi("Anadolu Medikal"), accountClass: "BAYI" } });
+    await tahsilat({ tip: "NAKIT", tutar: "100", an: "2026-11-02T09:00:00Z" });
+    await tahsilat({ tip: "BANKA", tutar: "250.50", an: "2026-11-03T09:00:00Z", doktorId: bayi.id });
+    await tahsilat({ tip: "POS", tutar: "49.50", an: "2026-11-04T09:00:00Z", doktorId: bayi.id });
+    await tahsilat({ tip: "BANKA", tutar: "999", an: "2026-11-04T10:00:00Z", doktorId: bayi.id, iptal: "Mükerrer" });
+    const toplam = (l: Awaited<ReturnType<typeof tahsilatListesi>>) => tl(l.satirlar.reduce((t, r) => t.plus(r.amount), new Decimal(0)));
+    for (const [sinif, beklenen] of [["BAYI", ["300.00", 2]], ["DOKTOR", ["100.00", 1]]] as const) {
+      const l = await tahsilatListesi(S({ sinif }), SAYFA);
+      expect(l.ozet && [tl(l.ozet.tutar), l.ozet.adet]).toEqual(beklenen);
+      expect([toplam(l), l.toplam]).toEqual(beklenen);
+    }
+    expect((await tahsilatListesi(S({ sinif: "BAYI" }), SAYFA)).satirlar.every((r) => r.doktor === "Anadolu Medikal")).toBe(true);
+  });
+});
+
 describe("tahsilat süzgeci — gün sınırı ve metin", () => {
   it("bitiş günü İstanbul gece yarısına kadardır", async () => {
     await tahsilat({ tip: "NAKIT", tutar: "10", an: "2026-11-04T20:30:00Z" }); // 04.11 23:30

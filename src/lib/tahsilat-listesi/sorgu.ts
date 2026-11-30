@@ -20,6 +20,7 @@ export function tahsilatKosulu(s: TahsilatSuzgeci): Prisma.DoctorPaymentWhereInp
     ve.push({ paidAt: { gte: a.baslangic, lt: a.bitis } });
   }
   if (s.tip) ve.push({ paymentMethod: { type: s.tip } });
+  if (s.sinif) ve.push({ doctor: { accountClass: s.sinif } });
   if (s.q) {
     // Türkçe I/ı varyantları (`metinVaryantlari`): veritabanı yereli ı'yı katlamaz.
     ve.push({
