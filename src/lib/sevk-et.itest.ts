@@ -156,6 +156,22 @@ describe("topluKargo (A-3-3)", () => {
     expect(await prisma.shipment.count({ where: { orderId: stoksuz.id } })).toBe(0);
   });
 
+  it("64 karakterden uzun takip no kesilmez: o satır TAKIP_NO_UZUN, öbür sipariş yazılır (D-3-1)", async () => {
+    const uzun = await siparis([{ miktar: 1 }]);
+    const normal = await siparis([{ miktar: 1 }]);
+    const sonuc = await topluKargo(
+      [
+        { siparisId: uzun.id, takip: "x".repeat(65), irsaliye: null },
+        { siparisId: normal.id, takip: "T-1", irsaliye: null },
+      ],
+      null,
+      yonetici()
+    );
+    expect(kodlar(sonuc[0].sonuc)).toEqual(["TAKIP_NO_UZUN"]);
+    expect(sonuc[1].sonuc.durum).toBe("SEVK_EDILDI");
+    expect(await prisma.shipment.count({ where: { orderId: uzun.id } })).toBe(0);
+  });
+
   it("bayat kalan: seçimden sonra kısmi sevk edilen sipariş tam kalanını yine gönderir; bulunmayan sipariş HATA", async () => {
     const o = await siparis([{ miktar: 2 }]);
     await siparisiSevkEt({

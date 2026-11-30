@@ -43,6 +43,16 @@ describe("SAYFA_SAYILARI — dashboard sayfa şeridi", () => {
     expect(await say("/stock", baglam([{ stok: 0 }, { stok: 5 }, { stok: 50 }]))).toBe(2);
   });
 
+  it("onay kutusu iptal edilmiş ya da kalanı kapatılmış siparişin bekleyen bloğunu saymaz (A-8-13)", async () => {
+    const acik = await siparis("BEKLIYOR");
+    const iptal = await siparis("IPTAL");
+    const kapali = await siparis("HAZIRLANIYOR");
+    await prisma.order.update({ where: { id: kapali.id }, data: { closedAt: AN, closeReason: "MUSTERI_VAZGECTI" } });
+    const blok = { documentType: "SIP", ruleCode: "NEGATIF_STOK", openedById: "u", openReason: "acil" };
+    for (const o of [acik, iptal, kapali]) await prisma.approvalBlock.create({ data: { ...blok, documentId: o.id } });
+    expect(await say("/approvals")).toBe(1);
+  });
+
   it("tanımlar: aktif ürün, aktif cari, fiyat listesi, aktif kullanıcı, aktif satıcı, veri seti", async () => {
     const ref = await referansVeri();
     await prisma.product.create({ data: { name: "A", code: "A", taxRateId: ref.kdv20.id } });

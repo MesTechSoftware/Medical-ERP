@@ -8,6 +8,7 @@ import { blokKontrolleriniCalistir, sonBlokDurumu, type BlokIhlali } from "@/lib
 import { policy } from "@/lib/policy";
 import { hesaplaSatirTutarlari } from "@/lib/satir-tutarlari";
 import { sert, yumusak, type Bildirim } from "@/lib/sonuc";
+import { TAKIP_SINIRI } from "@/lib/sevkiyat-duzelt";
 import { negatifStokOnizle, stokHareketiYaz, stokKilitle, varsayilanDepoId } from "@/lib/stok";
 import { bugun, gunEkle, simdi } from "@/lib/zaman";
 import { kalanMiktar } from "@/lib/siparis";
@@ -63,6 +64,9 @@ export async function sevkiyatYaz(tx: Prisma.TransactionClient, girdi: SevkiyatG
   // Firma tanımlı ve aktif olmalı (pasif firma yeni sevkiyat almaz; bilinmeyen kimlik teknik hataya düşmesin).
   if (girdi.carrierId !== null && !(await aktifFirmaMi(tx, girdi.carrierId))) {
     throw new IsHatasi([sert("KARGO_FIRMASI_GECERSIZ", {}, "carrierId")]);
+  }
+  if (girdi.trackingNumber !== null && girdi.trackingNumber.length > TAKIP_SINIRI) {
+    throw new IsHatasi([sert("TAKIP_NO_UZUN", { sinir: TAKIP_SINIRI }, "trackingNumber")]);
   }
 
   const siparis = await tx.order.findUnique({
