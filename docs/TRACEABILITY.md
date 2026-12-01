@@ -6,7 +6,7 @@
 > Kod yeri, kriter metninde anılan fonksiyonun tanımlandığı dosyadır. Eski PRD matrisi (8 Ağustos 2026)
 > `docs/arsiv/TRACEABILITY_PRD_V2.md`'dedir.
 
-**Özet:** 216 KANITLI · 0 TESTSIZ · 0 YOK · 13 KAPSAM DIŞI — **TESTSIZ oranı %0.0** (Faz 1 çıkış sınırı %15; YOL_HARITASI §3).
+**Özet:** 216 KANITLI · 14 TESTSIZ · 0 YOK · 13 KAPSAM DIŞI — **TESTSIZ oranı %6.1** (Faz 1 çıkış sınırı %15; YOL_HARITASI §3).
 
 | Kriter | Karar | Durum | Kod yeri | Test | Kriter metni |
 |---|---|---|---|---|---|
@@ -27,14 +27,18 @@
 | K-4-6 | K-4 | KANITLI | — | `src/lib/fatura-karti-metni.test.ts`<br>`e2e/admin/kargo-fatura-capa.spec.ts` | "Tümünü Kopyala" panoya kartın muhatap, satır, KDV kırılımı, toplam ve "Bilgi amaçlıdır — mali belge değildir" metnini koyar; `ExportLog`… |
 | K-5-1 | K-5 | KAPSAM DIŞI | — | — | — |
 | K-6-1 | K-6 | KANITLI | — | `src/lib/modul.test.ts`<br>`src/lib/policy.test.ts` | ~~Kongre modülü kapalı teslim edilir: `modulAcikMi("congress")` `false` döner (`policy.modules.congress`).~~ *→ 30.11.2026 (KARARLAR §5.2… |
-| K-6-2 | K-6 | KANITLI | — | `src/lib/kongre/kongre.itest.ts` | Kongre katılımcısı yalnız aktif `DOKTOR` carisidir: `BAYI` için `KONGRE_YALNIZ_DOKTOR`, pasif cari için `DOKTOR_PASIF` ile `ENGELLENDI` d… |
-| K-6-3 | K-6 | KANITLI | — | `src/lib/kongre/kural.test.ts`<br>`src/lib/kongre/kongre.itest.ts` | `destekSayilari(doktor, yil)` başlangıç tarihi o takvim yılında olan etkinliklerdeki iptal edilmemiş katılımları sayar; yurt dışı sayısı… |
-| K-6-4 | K-6 | KANITLI | — | `src/lib/kongre/kural.test.ts`<br>`src/lib/kongre/kongre.itest.ts`<br>`e2e/admin/kongre.spec.ts`<br>`e2e/operasyon/kongre.spec.ts` | Yeni kayıtla doktorun yıllık destek sayısı 2'yi aşarsa `KONGRE_YILLIK_LIMIT`, yurt dışı sayısı 2'yi aşarsa `KONGRE_YURTDISI_LIMIT`, etkin… |
+| K-6-2 | K-6 | KANITLI | — | `src/lib/kongre/kongre.itest.ts`<br>`src/lib/kongre/form.test.ts` | Kongre katılımcısı yalnız aktif `DOKTOR` carisidir: `BAYI` için `KONGRE_YALNIZ_DOKTOR`, pasif cari için `DOKTOR_PASIF` ile `ENGELLENDI` d… |
+| K-6-3 | K-6 | KANITLI | — | `src/lib/kongre/kural.test.ts`<br>`src/lib/kongre/kongre.itest.ts` | *→ 01.12.2026 (KARARLAR §5.25 (l), (m)): sayı artık bir sınırla karşılaştırılmaz; doktor bazlı görünümün "katılım sayısı"dır. Sayma kural… |
+| K-6-4 | K-6 | KANITLI | — | `src/lib/kongre/kural.test.ts`<br>`src/lib/kongre/kongre.itest.ts`<br>`e2e/admin/kongre.spec.ts`<br>`e2e/operasyon/kongre.spec.ts` | ~~Yeni kayıtla doktorun yıllık destek sayısı 2'yi aşarsa `KONGRE_YILLIK_LIMIT`, yurt dışı sayısı 2'yi aşarsa `KONGRE_YURTDISI_LIMIT`, etk… |
 | K-6-5 | K-6 | KANITLI | — | `src/lib/kongre/kongre.itest.ts`<br>`e2e/admin/kongre.spec.ts` | Aynı etkinlikte aynı doktorun ikinci aktif katılımı kaydedilmez (veritabanı tekilliği); iptal edilmiş katılımdan sonra yeniden kayıt yapı… |
-| K-6-6 | K-6 | KANITLI | `src/lib/kongre/kural.ts` | `src/lib/kongre/kural.test.ts`<br>`src/lib/kongre/kongre.itest.ts`<br>`e2e/admin/kongre.spec.ts` | `bildirimDurumu` bildirim tarihi boşsa "Bildirim girilmedi", etkinlik başlangıcı ile bildirim tarihi arası 15 günden azsa "Bildirim 15 gü… |
+| K-6-6 | K-6 | KANITLI | `src/lib/kongre/kural.ts` | `src/lib/kongre/kongre.itest.ts`<br>`e2e/admin/kongre.spec.ts` | ~~`bildirimDurumu` bildirim tarihi boşsa "Bildirim girilmedi", etkinlik başlangıcı ile bildirim tarihi arası 15 günden azsa "Bildirim 15… |
 | K-6-7 | K-6 | KANITLI | — | `src/lib/kongre/kongre.itest.ts` | Etkinlik açma ve düzenleme, katılım ekleme ve iptal kaydı ile denetim kaydı (`KONGRE` modülü) aynı transaction'dadır; denetim kaydı yazıl… |
 | K-6-8 | K-6 | KANITLI | `src/lib/kongre/erisim.ts` | `src/lib/kongre/kongre.itest.ts`<br>`src/components/menu.test.ts`<br>`e2e/operasyon/kongre.spec.ts`<br>`e2e/seller/kongre.spec.ts`<br>`src/lib/yetki.test.ts` | Kongre sayfaları ve server action'ları (`kongreOturumu`) modül kapalıyken ya da rol `YONETICI` / `OPERASYON` değilken bulunamadı döner, a… |
-| K-6-9 | K-6 | KANITLI | — | `src/lib/kongre/kongre.itest.ts`<br>`e2e/admin/kongre.spec.ts` | Kongre ekranlarında ciro, alım ve bakiye gösterilmez; doktor bazlı görünüm yalnız destek sayılarını gösterir ve sorgusu tutar alanı seçme… |
+| K-6-9 | K-6 | KANITLI | — | `src/lib/kongre/kongre.itest.ts`<br>`e2e/admin/kongre.spec.ts` | Kongre ekranlarında ciro, alım ve bakiye gösterilmez; ~~doktor bazlı görünüm yalnız destek sayılarını gösterir ve sorgusu tutar alanı seç… |
+| K-6-10 | K-6 | TESTSIZ | — | — | Kongre durumu saklanmaz, İstanbul gününden (`bugun(simdi())`) türetilir: bugün başlangıçtan önceyse "Yaklaşan", başlangıç ≤ bugün ≤ bitiş… |
+| K-6-11 | K-6 | TESTSIZ | `src/lib/kongre/kongre.ts` | — | Katılımcı seçicisi (`katilimciSecenekleri(congressId)`) o kongrede iptal edilmemiş katılımı olan doktoru listelemez; katılımı iptal edilm… |
+| K-6-12 | K-6 | TESTSIZ | — | — | Doktor bazlı görünüm (`?gorunum=doktor`, seçili yıl; varsayılan İstanbul gününün yılı) her doktor için Doktor, Klinik, seçili yılın katıl… |
+| K-6-13 | K-6 | TESTSIZ | — | — | Kongre ekranlarının başlığı, sayfa adı (metadata), geri bağlantısı, tablo adları ve düğmeleri "Kongreler" / "Kongre" / "Yeni Kongre" der;… |
 | K-7-1 | K-7 | KANITLI | — | `src/lib/ice-aktarim/ice-aktarim.itest.ts`<br>`src/lib/ice-aktarim/urun-fiyat.itest.ts`<br>`src/lib/ice-aktarim/acilis.itest.ts` | Geçiş şablonları sistemden üretilir (ekranda ve `npm run sablon:uret`); ürün şablonu KDV oranını **kodla** taşır, ÜTS sütununu okumaz; aç… |
 | K-8-1 | K-8 | KAPSAM DIŞI | — | — | — |
 | K-9-1 | K-9 | KAPSAM DIŞI | — | — | — |
@@ -190,12 +194,22 @@
 | X-8-1 | X-8 | KANITLI | — | `src/lib/kapsam.itest.ts`<br>`src/lib/yetki.test.ts` | `SATICI` `BAYI` carisini görmez (X-13-1) ve açamaz: satıcı ekranından açılan cari daima `DOKTOR`'dur. `BAYI`'yi yalnız `YONETICI` açar; `… |
 | X-8-2 | X-8 | KANITLI | `src/lib/cari.ts`<br>`src/lib/sahiplik.ts` | `src/lib/cari.itest.ts`<br>`src/lib/yetki.test.ts`<br>`e2e/admin/cari.spec.ts` | `YONETICI` cari açma akışı (`cariAc`, tek tanım — X-16 §(1)): hesap sınıfı seçili gelmez ve seçilmeden kayıt yapılmaz (`ALAN_ZORUNLU` `ac… |
 | X-8-3 | X-8 | KANITLI | `src/lib/siparis-giris.ts` | `src/app/(admin)/orders/personel-siparis.itest.ts`<br>`e2e/operasyon/operasyon.spec.ts`<br>`src/lib/yetki.test.ts` | Personel (`YONETICI`, `OPERASYON`) her aktif cariye sipariş girer (`siparisAc` — satıcı ekranıyla aynı kurallar). Doktor siparişinin satı… |
-| X-8-4 | X-8 | KANITLI | — | `src/lib/doktor-listesi/suzgec.test.ts`<br>`src/lib/doktor-listesi/sorgu.itest.ts` | Cari listesinin hesap sınıfı süzgeci bölge, sorumlu satıcı, durum, eksik fatura ve son sipariş süzgeçleriyle birleşir. Eski `?sinif=`, `?… |
+| X-8-4 | X-8 | KANITLI | — | `src/lib/doktor-listesi/suzgec.test.ts`<br>`src/lib/doktor-listesi/sorgu.itest.ts` | ~~Cari listesinin hesap sınıfı süzgeci bölge, sorumlu satıcı, durum, eksik fatura ve son sipariş süzgeçleriyle birleşir.~~ *→ 01.12.2026… |
 | X-8-5 | X-8 | KANITLI | — | `src/lib/liste/sinif.test.ts`<br>`src/lib/siparis-listesi/suzgec.test.ts`<br>`src/lib/siparis-listesi/sorgu.itest.ts`<br>`src/lib/tahsilat-listesi/suzgec.test.ts`<br>`src/lib/tahsilat-listesi/sorgu.itest.ts`<br>`src/lib/rapor-listesi/suzgec.test.ts`<br>`e2e/admin/siparisler.spec.ts`<br>`e2e/admin/collections.spec.ts`<br>`e2e/admin/rapor-ekrani.spec.ts` | Siparişler, Tahsilatlar ve Raporlar'ın hesap sınıfı süzgeci (`?sinif=DOKTOR` / `?sinif=BAYI`) Cariler'le aynı çözümü ve etiketi ("Sınıf:… |
 | X-8-6 | X-8 | KANITLI | — | `src/lib/siparis-listesi/suzgec.test.ts`<br>`src/lib/siparis-listesi/sorgu.itest.ts`<br>`src/lib/rapor-listesi/suzgec.test.ts`<br>`e2e/admin/siparisler.spec.ts` | Siparişler'in satıcı süzgecinde "Satıcısız (bayi)" seçeneği yoktur; eski `?satici=yok` adresi Bayiler süzgeciyle (`sinif=BAYI`) açılır. `… |
 | X-8-7 | X-8 | KANITLI | — | `src/lib/rapor-listesi/sorgu.itest.ts` | Raporlar'da sınıf seçiliyken doktor sıralamasının sırası ve lidere oranı o sınıfın tam dönem listesinden hesaplanır; satıcı ve arama süzg… |
 | X-8-8 | X-8 | KANITLI | — | `src/lib/rapor-listesi/sorgu.itest.ts`<br>`e2e/admin/rapor-ekrani.spec.ts` | Raporlar'ın "Sahipsiz" süzgeci yalnız sahibi boş `DOKTOR` carilerini listeler; cirolu `BAYI` listelenmez. |
 | X-8-9 | X-8 | KANITLI | — | `src/lib/reports-service.itest.ts`<br>`src/lib/kpi/olcek.test.ts`<br>`e2e/admin/rapor-ekrani.spec.ts` | Raporlar "Dönem Cirosu" KPI'ının Doktor / Bayi kırılımı KPI ile aynı okumadan hesaplanır; Doktor + Bayi = KPI cirosu; bayi payı yüzde ola… |
+| X-8-10 | X-8 | TESTSIZ | — | — | Menünün "Katalog & Cari" grubunda iki giriş vardır: "Doktorlar" (`/doctors`) ve "Bayiler" (`/dealers`); ikisi de `YONETICI` ve `OPERASYON… |
+| X-8-11 | X-8 | TESTSIZ | — | — | `/doctors` yalnız `DOKTOR` carilerini listeler. Sekmeleri Tümü · Sahipsiz · Eksik fatura bilgisi'dir; süzgeç panelinde hesap sınıfı alanı… |
+| X-8-12 | X-8 | TESTSIZ | — | — | `/dealers` yalnız `BAYI` carilerini listeler; liste, panel, KPI ve süzgeç bileşenleri Doktorlar'la ortaktır. Sütunlar: Ünvan · Şehir/Bölg… |
+| X-8-13 | X-8 | TESTSIZ | — | — | Bakiye metni carinin sınıfından tek yardımcıyla türer: `BAYI`'de "Bayi borçlu" / "Bayi alacaklı", `DOKTOR`'da "Doktor borçlu" / "Doktor a… |
+| X-8-14 | X-8 | TESTSIZ | `src/app/(admin)/doctors/actions.ts`<br>`src/lib/sahiplik.ts` | — | Bayinin yan panelinde ve `/dealers/[id]` detayında Klinik, Sorumlu satıcı ve Devir geçmişi bölümleri ve devir eylemi yoktur; "Tam detaya… |
+| X-8-15 | X-8 | TESTSIZ | `src/app/(admin)/doctors/actions.ts`<br>`src/lib/cari.ts` | — | `/doctors/new` cariyi `DOKTOR`, `/dealers/new` `BAYI` olarak açar; ikisi de yalnız `YONETICI`'dedir. Cari formunda hesap sınıfı seçimi yo… |
+| X-8-16 | X-8 | TESTSIZ | — | — | Personelin yeni sipariş ekranında (`/orders/new`) cari alanının etiketi "Cari"dir ve bayi seçeneği adının önünde metin öneki değil "Bayi"… |
+| X-8-17 | X-8 | TESTSIZ | — | — | Raporlar'da hesap sınıfı sayfanın üstündeki sekmelerle seçilir: Tümü · Doktorlar · Bayiler (`?sinif=` — eski adresler aynı sonucu verir;… |
+| X-8-18 | X-8 | TESTSIZ | — | — | Raporlar'ın Doktorlar ve Bayiler sekmesinde Dönem Cirosu, Dönem Tahsilatı ve Dönem İadesi yalnız o sınıfın carilerinden hesaplanır. Ciro… |
+| X-8-19 | X-8 | TESTSIZ | — | — | Dashboard'un "Dikkat gerektirenler" bölümünde eksik fatura bilgisi uyarısı sınıf başına ayrı satırdır: doktor satırı `/doctors?fatura=eks… |
 | X-9-1 | X-9 | KANITLI | — | `src/lib/rate-limit.test.ts` | Giriş denemesi sayacı bellek içidir (tablo yok): `auth.girisDenemeSiniri` (5) başarısız denemede hesap `auth.girisKilitDakika` (10) dakik… |
 | X-10-1 | X-10 | KANITLI | — | `src/lib/fiyat.itest.ts`<br>`src/app/(seller)/my-orders/orders.itest.ts` | Fiyat listesi carinin atanmış listesidir, atanmamışsa `pricing.varsayilanFiyatListesiKodu` listesidir. Atanmış listede ürünün uygun satır… |
 | X-10-2 | X-10 | KANITLI | — | `src/app/(admin)/price-lists/price-lists.itest.ts`<br>`e2e/admin/fiyat-listesi.spec.ts`<br>`src/lib/yetki.test.ts` | Fiyat listesi ekranı yalnız `YONETICI`'dedir: liste başlığı (kod — 2–32 karakter, büyük harfe çevrilir, `UNIQUE` — ve ad) ve satırlar (ür… |

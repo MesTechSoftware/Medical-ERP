@@ -16,7 +16,7 @@
 | 6 | Dışa aktarım dosyalarının güvenliğinin müşteriye ait olduğu | Beyan | Canlıya geçişten önce | K-9 |
 | 7 | Sistemin muhasebe kaydı üretmediği; stok değerlemesi ve maliyet hesabının müşavire ait olduğu | Beyan | Canlıya geçişten önce | C-2 |
 | 8 | Stok düzeltme kayıtlarının vergisel sonuçlarının müşteri ve müşavirde olduğu | Beyan | Canlıya geçişten önce | B-7 |
-| 9 | Kongre desteklerinin mevzuata uygunluğu, TİTCK bildirimi ve destek sınırlarının müşteride olduğu | Beyan | Canlıya geçişten önce — modül açık teslim edilir; hukuk danışmanının yazılı görüşü dosyada değilse `modules.congress = false` (`YOL_HARITASI.md` §5.2) | K-6/C-4 · §5.24 (g) |
+| 9 | Kongre desteklerinin mevzuata uygunluğu, TİTCK bildirimi ve destek sınırlarının müşteride olduğu | Beyan | Canlıya geçişten önce — modül açık teslim edilir; hukuk danışmanının yazılı görüşü dosyada değilse `modules.congress = false` (`YOL_HARITASI.md` §5.2) · *01.12.2026: metin güncellendi — sistem destek sınırı ve bildirim uyarısı göstermez, yalnız kongre ve katılım kaydını tutar (KARARLAR §5.25 (q))* | K-6/C-4 · §5.24 (g) · §5.25 (q) |
 | 10 | Satıcı prim ve hakedişlerinin ödeme zamanı ve tutarının müşterinin kararı olduğu; sistemin hakedişi sevkiyat anında hesapladığı, tahsilatla eşleştirme yapmadığı | Beyan | Canlıya geçişten önce | X-1 |
 | 11 | Tahsilatların ödeme kanalına ilişkin mevzuata (tevsik) uygunluğunun müşteri ve mali müşavirde olduğu | Beyan | Canlıya geçişten önce | A-15 |
 

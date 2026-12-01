@@ -7,7 +7,7 @@
 > "Karar bekleyenler" bölümlerindeki soru metinleri **buraya taşındı**. O bölümler
 > bundan sonra yalnız "bkz. `KARARLAR.md`" der.
 >
-> Son güncelleme: 1 Aralık 2026 (**§5.24 (m) düzeltmesi — satıcı kongre adresinde 404 yerine kendi ana sayfasına yönlendirilir**) · 30 Kasım 2026 (**bayi görünümü ve kongre kütüğü — X-8 ekleri: dört ekranda sınıf süzgeci, sınıf içi rapor sırası, Sahipsiz = sahibi boş DOKTOR, ciro kırılımı · K-6 eki: kongre kütüğü ilk sürüm, varsayılan revizyonu (`modules.congress = true`), bütçe Faz 3+ · X-18 eki: `AuditModule.KONGRE`**) · 27 Kasım 2026 (**demo sonrası UX revizyonu — A-8, A-3, A-5, K-4 §(6)-(k), D-3/C-1 §(2), D-2 ekleri**) · 24 Kasım 2026 (**demo öncesi revizyon — A-10, A-3, A-12, A-4, A-8, D-2, C-3, X-18, E-2, K-4 §(6)-(k) ekleri; sipariş ekranlarında durum sayıları sekmede**) · 1 Kasım 2026 (**B-4 eki — stok hareketi işlemi yapan kullanıcıyı taşır**) · 27 Ekim 2026 (**X-18 kararı — denetim kaydı modülü: değişmez kayıt, veritabanında zincirli SHA-256 mührü, IP/oturum/gerekçe, alan bazlı değişiklik, üç katmanlı ekran**) · 20 Ekim 2026 (**B-7 eki — stok veri setinde düzeltme satırları yıl başından seçilen güne** · **A-4 eki — konsinye konumu doktor başına, satış transfer + sevkiyatla, konum belgelerinde negatif stokta yalnız yönetici** · **A-2 eki — bedelsiz sebebi kapalı liste; numune onaysız, diğerleri yönetici onayı ister** · **A-1 eki — iadede prim oranı en son sevkiyattan, ciro iade tarihinde düşer, iadeyi yönetici ve operasyon girer** · **A-8 eki — negatif stok sevkiyatta denetlenir; blok siparişe bağlanır ve sevkiyatı durdurur**) · 17 Ekim 2026 (**D-2 eki — `OPERASYON` ekran matrisi: cari açmaz, ürün kartını yalnız görür, rapor ve denetim kaydı görmez; Dashboard'u görür, Satıcılar ekranını salt okur · X-1 eki — dönem tahsilatı tahsilat anındaki sahibe sayılır**) · 16 Ekim 2026 (**A-8 eki — `RED`'in sonucu: her kural için son blok geçerli**) · 13 Ekim 2026 (**X-16 kararı — içe aktarım elle girişin toplu hâli, şablon tek tanımdan (ADR-006), kısmi yazma yok · X-15 §(5) kişisel telefon varsayımı 🟦**) · 12 Ekim 2026 (**C-1 revizyon 3 — modül sınırı §1.3 §F, zamanlayıcı altyapısı, e-belge durum makinesi, cari uzantısı, istisna/tevkifat çekirdek kararı · K-8 kontör 🟦 · K-9 §B kargo anahtarı**) · 10 Ekim 2026 (**C-1 revizyon 2 — e-belge modülü çekirdek sonrası ilk modül, ilk adaptör müşterinin entegratörü, tek çatı partnerlikle · D-3 kargo e-belgeden sonra, BYOI · 🟦 tarama: X-11/X-12/A-4/A-8 ✅, K-10 yeni kilit, K-4 ayrıştı**) · 9 Ekim 2026 (**C-1 iç karar olarak ✅ — 🟦 varsayılan kaydı ve kilitlenme anı kaldırıldı; §0.6'nın otomatik ✅ kuralı kaldırıldı — tarih tek başına hiçbir kaydı kapatmaz**) · 1 Ekim 2026 (**X-17 kararı — sahipliğin tek yazma noktası, toplu devir; tek çağrı noktası listesi 11 → 12; `CM`'in önündeki son açık kalem kapandı**) · 24 Eylül 2026 (**D-6 ekleri — açılış bakiyesi import'u**) · 16 Eylül 2026 (**X-11…X-15 kararı + PRD taraması**) · **Faz 0'ın karar adımları tamamlandı · Faz 1A'da açılan X-8…X-17 kapandı (X-16: 13.10.2026) · PRD taraması kapandı — açık (⬜) madde yok.**
+> Son güncelleme: 1 Aralık 2026 (**§5.25 bayiler sayfası ve kongre revizyonu — `/doctors` ve `/dealers` ayrı ekran, Raporlar sınıf sekmeleri, kongre "Pazarlama › Kongreler": bildirim / 4 destek / uzmanlık beyanı / 2-2 sınırı arayüzden kalktı, kontenjan kalır, doktor bazlı masraf toplamı, ciro kongre ekranına girmez, sözleşme eki 9. madde metni**) · 1 Aralık 2026 (**§5.24 (m) düzeltmesi — satıcı kongre adresinde 404 yerine kendi ana sayfasına yönlendirilir**) · 30 Kasım 2026 (**bayi görünümü ve kongre kütüğü — X-8 ekleri: dört ekranda sınıf süzgeci, sınıf içi rapor sırası, Sahipsiz = sahibi boş DOKTOR, ciro kırılımı · K-6 eki: kongre kütüğü ilk sürüm, varsayılan revizyonu (`modules.congress = true`), bütçe Faz 3+ · X-18 eki: `AuditModule.KONGRE`**) · 27 Kasım 2026 (**demo sonrası UX revizyonu — A-8, A-3, A-5, K-4 §(6)-(k), D-3/C-1 §(2), D-2 ekleri**) · 24 Kasım 2026 (**demo öncesi revizyon — A-10, A-3, A-12, A-4, A-8, D-2, C-3, X-18, E-2, K-4 §(6)-(k) ekleri; sipariş ekranlarında durum sayıları sekmede**) · 1 Kasım 2026 (**B-4 eki — stok hareketi işlemi yapan kullanıcıyı taşır**) · 27 Ekim 2026 (**X-18 kararı — denetim kaydı modülü: değişmez kayıt, veritabanında zincirli SHA-256 mührü, IP/oturum/gerekçe, alan bazlı değişiklik, üç katmanlı ekran**) · 20 Ekim 2026 (**B-7 eki — stok veri setinde düzeltme satırları yıl başından seçilen güne** · **A-4 eki — konsinye konumu doktor başına, satış transfer + sevkiyatla, konum belgelerinde negatif stokta yalnız yönetici** · **A-2 eki — bedelsiz sebebi kapalı liste; numune onaysız, diğerleri yönetici onayı ister** · **A-1 eki — iadede prim oranı en son sevkiyattan, ciro iade tarihinde düşer, iadeyi yönetici ve operasyon girer** · **A-8 eki — negatif stok sevkiyatta denetlenir; blok siparişe bağlanır ve sevkiyatı durdurur**) · 17 Ekim 2026 (**D-2 eki — `OPERASYON` ekran matrisi: cari açmaz, ürün kartını yalnız görür, rapor ve denetim kaydı görmez; Dashboard'u görür, Satıcılar ekranını salt okur · X-1 eki — dönem tahsilatı tahsilat anındaki sahibe sayılır**) · 16 Ekim 2026 (**A-8 eki — `RED`'in sonucu: her kural için son blok geçerli**) · 13 Ekim 2026 (**X-16 kararı — içe aktarım elle girişin toplu hâli, şablon tek tanımdan (ADR-006), kısmi yazma yok · X-15 §(5) kişisel telefon varsayımı 🟦**) · 12 Ekim 2026 (**C-1 revizyon 3 — modül sınırı §1.3 §F, zamanlayıcı altyapısı, e-belge durum makinesi, cari uzantısı, istisna/tevkifat çekirdek kararı · K-8 kontör 🟦 · K-9 §B kargo anahtarı**) · 10 Ekim 2026 (**C-1 revizyon 2 — e-belge modülü çekirdek sonrası ilk modül, ilk adaptör müşterinin entegratörü, tek çatı partnerlikle · D-3 kargo e-belgeden sonra, BYOI · 🟦 tarama: X-11/X-12/A-4/A-8 ✅, K-10 yeni kilit, K-4 ayrıştı**) · 9 Ekim 2026 (**C-1 iç karar olarak ✅ — 🟦 varsayılan kaydı ve kilitlenme anı kaldırıldı; §0.6'nın otomatik ✅ kuralı kaldırıldı — tarih tek başına hiçbir kaydı kapatmaz**) · 1 Ekim 2026 (**X-17 kararı — sahipliğin tek yazma noktası, toplu devir; tek çağrı noktası listesi 11 → 12; `CM`'in önündeki son açık kalem kapandı**) · 24 Eylül 2026 (**D-6 ekleri — açılış bakiyesi import'u**) · 16 Eylül 2026 (**X-11…X-15 kararı + PRD taraması**) · **Faz 0'ın karar adımları tamamlandı · Faz 1A'da açılan X-8…X-17 kapandı (X-16: 13.10.2026) · PRD taraması kapandı — açık (⬜) madde yok.**
 > **24.09.2026 — D-6 ekleri (şema değişmedi):** açılış bakiyesi import'unda **işaret kuralı** ve
 > **önizleme özeti** yazıldı. Boşluğun kaynağı 19.09 incelemesinin 4. bulgusudur; D-6 üç aşamayı
 > (doğrula → önizle → yaz) koyuyor ama hiçbirinin içeriğini yazmıyordu. Yeni kural kodu: `TUTAR_NEGATIF`.
@@ -1193,6 +1193,7 @@ argümanının aynısıdır. Bkz. §0.9.
 > uygunluğu, TİTCK bildirimlerinin yapılması ve destek sınırlarına uyum münhasıran
 > müşterinin sorumluluğundadır. Sistem, kendisine girilen destek kayıtlarını tutar ve uyarı
 > gösterir; uygunluk denetimi yapmaz, bildirim göndermez."*
+> *→ 01.12.2026: sistem artık destek sınırı ve bildirim uyarısı göstermez; madde metni §5.25 (q)'dadır.*
 >
 > **(11) Pazarlanmaz:** "Bu mimari sizi korur" veya benzeri bir **uyum taahhüdü verilmez**
 > (C-3 §5 kuralı). Mimari seçimimiz **bizim** pozisyonumuzu belirler; müşterinin hukuki
@@ -1223,6 +1224,7 @@ argümanının aynısıdır. Bkz. §0.9.
 > düzelir — ve arada müşteri o mekanizmayı kullanmış, kaydını üretmiş olur.
 > **C-1 eki uygulaması:** olumsuz cevap projeyi durdurmuyor; modül zaten opsiyoneldir.
 > *→ 30.11.2026: varsayılan revize edildi — modül açık teslim edilir (`modules.congress = true`); kütük ilk sürümü öne çekildi, bütçe Faz 3+ — §5.24 (g)–(n).*
+> *→ 01.12.2026: kütük ticari/operasyonel kongre yönetimine döndü — bildirim alanları, 4 destek metni, uzmanlık beyanı ve 2/2 sınırı arayüzden kalktı, kontenjan kalır; ciro kongre ekranına girmez; §(10) metni güncellendi — §5.25 (k)–(r).*
 
 ### Kapsam dışı (K-6/C-4), kalıcı
 
@@ -4364,6 +4366,7 @@ listesine almıştı; X-2 ise 1B'de o ekranların dosyasına bakıyordu.
 > **(5) Yönetim ekranı tektir.** Faz 1B'de bayiler **cari ekranlarından** yönetilir; liste
 > `hesap_sinifi` ile süzülür. Hangi rolün `BAYI` açabileceği D-2 ekran matrisinde yazılır;
 > `SATICI` açamaz.
+> *→ 01.12.2026: yönetim ekranı ikiye ayrıldı (`/doctors` yalnız `DOKTOR`, `/dealers` yalnız `BAYI`); veri modeli değişmez — §5.25 (a)–(g).*
 >
 > **(6) İçeri ve dışarı akan veride kolon.** Doktor listesi veri seti (K-4), doktor import'u
 > (D-6) ve geçiş şablonu (K-7) **`hesap_sinifi` kolonunu taşır**. Import'ta kolon **zorunludur**;
@@ -5330,6 +5333,91 @@ gövdesi değişmez; ekler tarihlidir. Kabul kriterleri `KABUL_KRITERLERI.md`'de
 > **✅ Ek (30.11.2026 · ürün sahibi kararı) — X-18 denetim modülü kataloğu.** `AuditModule` kapalı kataloğuna
 > **`KONGRE`** (Kongre) eklenir — çekirdek enum, migration. Kongre olayları (etkinlik açma/düzenleme, katılım
 > ekleme/iptal) bu modüle yazılır; sınır aşım gerekçesi olay verisindedir. §(3)'teki modül listesi böylece sekiz değerdir.
+
+### 5.25 Bayiler sayfası ve kongre revizyonu — ürün sahibi kararı ekleri *(01.12.2026)*
+
+*Kaynak: ürün sahibi kararı, 01.12.2026 — §5.24'ün ilk sürümü görüldükten sonra. Plan girdisi:
+`docs/superpowers/specs/2026-12-01-bayi-sayfasi-kongre-toparlama-design.md` (karar üretmez, §7.1-A). Eski hükümlerin
+gövdesi değişmez; ekler tarihlidir. Kabul kriterleri `KABUL_KRITERLERI.md`'dedir (X-8-10…, K-6-10…, ve tarihli
+güncelleme notlarıyla X-8-2, X-8-4, X-8-5, K-6-2, K-6-3, K-6-4, K-6-6, K-6-8, K-6-9). Şema değişmez.*
+
+> **✅ Ek (01.12.2026 · ürün sahibi kararı) — X-8 §(5) bayiler ayrı sayfa.** *X-8 §(5) "Yönetim ekranı tektir" hükmüne ek.*
+> · **(a) Yönetim ekranı ikiye ayrılır, veri modeli değişmez:** `/doctors` yalnız `DOKTOR`, `/dealers` yalnız `BAYI`
+>   carilerini gösterir; menüde "Katalog & Cari" grubunda "Doktorlar" ve "Bayiler" iki ayrı giriştir. Bayi yine `Doktor`
+>   (cari) tablosunun `accountClass = BAYI` satırıdır; ayrı tablo, ayrı bakiye formülü, ayrı cari fonksiyonu yoktur
+>   (X-8 §(1)-(2) değişmez). `hesap_sinifi` cari açıldıktan sonra değişmediği için (X-17 §(2)) her cari tek sayfada yaşar.
+> · **(b) Erişim:** iki sayfa bugünkü cari ekranıyla aynı roldedir (`YONETICI`, `OPERASYON`). `SATICI` Bayiler'i görmez
+>   (X-8 §(3)); adrese gelirse öbür yönetim ekranlarındaki gibi kendi ana sayfasına yönlendirilir. Cari açma yetkisi
+>   değişmez (D-2: yalnız `YONETICI`).
+> · **(c) Sınıf rotadan gelir:** `/doctors/new` `DOKTOR`, `/dealers/new` `BAYI` açar; cari formundaki sınıf seçimi kalkar.
+>   X-8 §(1)'in "varsayılan yok" ilkesi korunur: sınıfı DB varsayılanı değil, kaydı açan akış (rota) belirler ve sunucu
+>   formdan gelen değeri yine doğrular.
+> · **(d) Bayi sayfasında sahiplik izi yoktur:** Sorumlu satıcı sütunu, toplu devir, Sahipsiz sekmesi ve uyarı bandı,
+>   Klinik ve Devir geçmişi bölümleri bayide gösterilmez — bayiye satıcı atanmaz (X-8 §(3)), bayi sahipsiz sayılmaz
+>   (§5.24 (d)). Fiyat listesi sütunu bayide vardır (X-10: bayi fiyatı atanmış listedir).
+> · **(e) Eski adresler kırılmaz:** `/doctors?sinif=BAYI` → `/dealers` (iki sayfada da geçerli süzgeçler korunur, satıcı
+>   düşer); `/doctors/[id]` (ve `/edit`) bir bayiyi açarsa `/dealers/[id]`'ye, `/dealers/[id]` bir doktoru açarsa
+>   `/doctors/[id]`'ye yönlendirir. Kayıt sonrası yönlendirme carinin sınıfına göredir.
+> · **(f) Dil:** bakiye metni sınıftan türer — bayide "Bayi borçlu" / "Bayi alacaklı", doktorda bugünkü metin; personelin
+>   yeni sipariş ekranında cari alanı "Cari"dir ve bayi satırı rozetle ayrılır. Satıcı ekranları değişmez.
+> · **(g) Değişmeyenler:** Siparişler ve Tahsilatlar'daki sınıf süzgeci (§5.24 (a)), içe/dışa aktarımın `hesap_sinifi`
+>   kolonu (X-8 §(6)), satıcı ekranları.
+> · **(g2) Dashboard eksik fatura uyarısı sınıf başınadır:** "Dikkat gerektirenler"deki eksik fatura bilgisi satırı
+>   ikiye ayrılır — doktorlar `/doctors?fatura=eksik`'e, bayiler `/dealers?fatura=eksik`'e bağlanır; her satırın sayısı
+>   bağlandığı listenin satır sayısına eşittir, sayısı sıfır olan satır çizilmez.
+
+> **✅ Ek (01.12.2026 · ürün sahibi kararı) — §5.24 (a), (c), (e) Raporlar sekmeleri.**
+> · **(h) Sınıf süzgeci sekme olur:** Raporlar'da sınıf, süzgeç panelinden çıkar ve sayfanın üstünde sekmedir
+>   (Tümü | Doktorlar | Bayiler). Parametre `?sinif=` aynıdır; eski adresler aynı sonucu verir. Sınıf içi sıra kuralı
+>   (§5.24 (c)) değişmez; sıralama tablosunun başlığı sekmeyi söyler.
+> · **(i) KPI'lar sınıf kapsamındadır:** Doktorlar ve Bayiler sekmesinde Dönem Cirosu, Dönem Tahsilatı ve Dönem İadesi
+>   seçili sınıfın carilerinden hesaplanır. Ciro **aynı okumadan sınıf koşuluyla** gelir; ikinci ciro formülü yoktur
+>   (§5.24 (e)) — sınıf sekmesinin cirosu Tümü'deki kırılımın aynı sınıf parçasına eşittir. Kırılım satırı yalnız
+>   Tümü'dedir.
+> · **(j) Bayiler sekmesinde hakediş yoktur:** Dönem Hakedişi kartı ve Satıcı Performansı tablosu gizlenir; satıcı
+>   süzgeci uygulanmaz (X-8 §(3): bayi prime girmez; §5.24 (b)). Satıcının Raporum ekranı değişmez.
+
+> **✅ Ek (01.12.2026 · ürün sahibi kararı) — §5.24 (g)–(n) kongre revizyonu: kütükten ticari/operasyonel kongre
+> yönetimine.** *Gerekçe: ürün sahibi modülü yönetmelik uyum kütüğü olarak değil, ekibin kongre ve katılımcı yönetimi
+> olarak kullanmak istiyor. Yönetmeliğe uyum K-6 §(10) gereği zaten münhasıran müşterinin sorumluluğundadır; bu ek o
+> sorumluluğu değiştirmez, yalnız sistemin uyum için gösterdiği uyarıları kaldırır.*
+> · **(k) Ad ve yer:** modül menüde yeni **"Pazarlama"** grubunun altında **"Kongreler"** adıyla yer alır; ekranlarda ve
+>   denetim etiketlerinde "Bilimsel toplantı" / "Etkinlik" yerine "Kongre" kullanılır. Modül kapalıyken öğe gizlenir,
+>   boş kalan grup çizilmez. Rol ve erişim (§5.24 (m)) değişmez. Denetim modülü değeri (`KONGRE`) değişmez.
+> · **(l) Uyum yükleri arayüzden ve akıştan kalkar (şema değişmez):**
+>   – **Bildirim** (K-6 §(7)): bildirim tarihi, referans numarası, "bildirim girilmedi / 15 günden geç" bilgisi ve
+>     "bildirimi eksik" süzgeci kalkar. Kolonlar şemada nullable kalır; uygulama onları yazmaz ve okumaz.
+>   – **"Tüm firmalardan 4 destek"** sabit metni (K-6 §(6) üçüncü madde) kalkar.
+>   – **Uzmanlık beyanı** (§5.24 (i)) arayüzden kalkar. Kolonun DB `CHECK`'i (`specialtyDeclared = true`) şema
+>     değişmediği için durur; servis değeri dahili olarak `true` yazar — bu artık bir beyan değil, teknik sabittir.
+>   – **Yıllık 2 / yurt dışı 2 sınırı** (K-6 §(6) ilk iki madde, §5.24 (j)) kalkar; katılım eklemede ve kongre
+>     düzenlemede bu sınırlar denetlenmez, `KONGRE_YILLIK_LIMIT` / `KONGRE_YURTDISI_LIMIT` üretilmez.
+>   – **Kontenjan korunur:** kongrenin kontenjanı operasyonel sınırdır; §5.24 (j) deseni yalnız onun için sürer
+>     (`OPERASYON`'a engel, `YONETICI` gerekçeyle kaydeder; onay bloğu açılmaz).
+> · **(m) Doktor bazlı görünüm — §5.24 (l) eki:** doktor başına seçili yılın katılım sayısı (yurt dışı alt bilgi),
+>   **toplam kongre masrafı** (kayıt + konaklama + ulaşım, brüt, iptal edilen katılım hariç) ve o yılın katılım listesi
+>   gösterilir. Bu, geçmiş harcamanın toplamıdır: hak, bakiye, kalan veya hedef değildir ve bunlardan hiçbiri
+>   türetilmez — K-6 kalıcı kapsam dışı "doktor bazlı teşvik bakiyesi (her biçimde)" değişmez. Sayılar ve toplamlar
+>   saklanmaz, her okumada sorguyla hesaplanır.
+> · **(n) Ciro kongre ekranlarına girmez — §5.24 (n) korunur.** Revizyon talebi katılımcı seçicide ve doktor bazlı
+>   görünümde doktorun cirosunu da istiyordu; ürün sahibi 01.12.2026'da bunu **uygulamamaya** karar verdi: kongre
+>   masrafının doktorun alımıyla yan yana gösterilmesi K-6'nın md. 22 bulgusunun ("alımla ilişkilendirilmiş fayda")
+>   tarif ettiği bağdır. Ekip ciroyu Raporlar'da görür. Kongre ekranlarında ciro, alım ve bakiye yoktur; kongre ile
+>   ciroyu birleştiren rapor yapılmaz. Kongre masrafı cari bakiyeye, ciroya, prim/hakediş tabanına dokunmaz (K-6 §(8));
+>   doktor kartına kongre alanı eklenmez; sipariş veya kutu sayısından otomatik kongre hakkı, puan ya da kampanya
+>   hesabı yapılmaz (K-6 §(2), §(5)).
+> · **(o) Türetilmiş durum:** kongre İstanbul gününe göre Yaklaşan (bugün < başlangıç), Devam ediyor (başlangıç ≤ bugün
+>   ≤ bitiş) ya da Tamamlandı (bitiş < bugün) sayılır; saklanmaz. Tamamlanmış kongreye katılım girmek engellenmez,
+>   yalnız geriye dönük kayıt olduğu bilgisi gösterilir.
+> · **(p) Katılımcı seçimi:** o kongrede iptal edilmemiş katılımı olan doktor seçicide listelenmez; aynı doktora ikinci
+>   aktif kayıt bugünkü gibi engellenir (§5.24 (k) son cümlesi). Seçim tek adımdır.
+> · **(q) Sözleşme eki 9. madde metni (K-6 §(10) eki):** *"Sağlık meslek mensuplarına verilen kongre ve bilimsel
+>   toplantı desteklerinin ilgili mevzuata uygunluğu, TİTCK bildirimlerinin yapılması ve destek sınırlarına uyum
+>   münhasıran müşterinin sorumluluğundadır. Sistem, kendisine girilen kongre ve katılım kayıtlarını tutar; destek
+>   sınırı veya bildirim uyarısı göstermez, uygunluk denetimi yapmaz, bildirim göndermez."* §5.24 (g)'nin canlıya geçiş
+>   güvencesi değişmez: hukuk danışmanının yazılı görüşü dosyada değilse `modules.congress = false`.
+> · **(r) Bu revizyonda kapsam dışı:** bayi giriş portalı (X-8 §(8) değişmez), satıcının kongre talebi açması, pazarlama
+>   bütçesi (§5.24 (h)), onay bloğu, doktor kartında kongre alanı, kongre hakkı/puanı hesaplayan kampanya kuralı.
 
 ---
 
