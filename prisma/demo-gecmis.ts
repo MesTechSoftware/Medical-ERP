@@ -434,6 +434,8 @@ const ILERI_TARIHLER = new Set([
   // Bilimsel toplantı ileride olabilir (KARARLAR §5.24).
   "Congress.startDate",
   "Congress.endDate",
+  // Demo tohumu bildirim tarihini o yılın sabit gününe yazar; toplantıyla birlikte ileride olabilir.
+  "Congress.notificationDate",
 ]);
 
 const brut = (satirlar: SatirGirdisi[]) => hesaplaSatirTutarlari(satirlar).toplam.toplam;

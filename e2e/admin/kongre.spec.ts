@@ -40,6 +40,8 @@ test("etkinlik aç → katılımcı ekle → 3. destekte uyarı → yönetici ge
   await diyalog.getByLabel("Gerekçe").fill("Davetli konuşmacı");
   await diyalog.getByRole("button", { name: "Gerekçeyle devam et" }).click();
   await expect(page.getByText("Katılımcı eklendi.")).toBeVisible();
+  // Uyarılı başarı da kayıttır: form temizlenir, ikinci tıklama aynı doktoru yeniden göndermez.
+  await expect(page.locator("#katilim-gerekce")).toHaveValue("");
 
   const satir = page.getByRole("table", { name: "Katılımcılar" }).getByRole("row", { name: /Selin Aksoy/ });
   await expect(satir).toContainText("Sınır aşımı gerekçesi: Davetli konuşmacı");
@@ -59,4 +61,15 @@ test("katılım gerekçeyle iptal edilir, satır silinmez (K-6-5)", async ({ pag
   await satir.getByRole("button", { name: "Katılımı iptal et" }).click();
   await expect(satir.getByText("İptal", { exact: true })).toBeVisible();
   await expect(satir).toContainText("Katılamadı");
+});
+
+test("etkinlik düzenlenir: kaydedilen Yurt dışı seçimi formda kalır (eski değere dönmez)", async ({ page }) => {
+  const ad = `E2E Düzenle ${Date.now()}`;
+  await etkinlikAc(page, ad);
+  await page.getByText("Düzenle", { exact: true }).click();
+  const yer = page.getByLabel("Yurt içi / dışı");
+  await yer.selectOption("1");
+  await page.getByRole("button", { name: "Kaydet", exact: true }).click();
+  await expect(page.getByText("Etkinlik güncellendi.")).toBeVisible();
+  await expect(yer).toHaveValue("1");
 });

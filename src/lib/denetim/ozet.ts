@@ -146,6 +146,7 @@ export function degerMetni(yol: string, deger: Yaprak): string {
 
 const VARLIK_ETIKETLERI: Record<string, string> = {
   Auth: "Oturum",
+  Congress: "Bilimsel toplantı",
   Doctor: "Cari",
   DoctorPayment: "Tahsilat",
   ImportBatch: "İçe aktarım partisi",

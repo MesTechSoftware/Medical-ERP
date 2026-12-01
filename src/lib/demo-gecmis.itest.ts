@@ -110,6 +110,15 @@ describe("tutarlilikDenetle — bozulmayı yakalar", () => {
     expect(ihlaller.some((i) => i.startsWith("AuditLog.createdAt"))).toBe(true);
     expect(ihlaller.some((i) => i.includes("cari bakiye"))).toBe(true);
   }, 120_000);
+
+  it("ileride olan bilimsel toplantı (başlangıç, bitiş, bildirim tarihi) ihlal sayılmaz — demo tohumu bunları yazar (§5.24)", async () => {
+    const { yonetici } = await demoTabani();
+    const ileri = new Date(Date.now() + 30 * 86_400_000);
+    await prisma.congress.create({
+      data: { name: "İleri kongre", startDate: ileri, endDate: ileri, notificationDate: ileri, location: "Ankara", isAbroad: false, createdById: yonetici.id },
+    });
+    expect(await tutarlilikDenetle(prisma, simdi())).toEqual([]);
+  });
 });
 
 describe("demoGecmisUret — korumalar ve geri alma", () => {

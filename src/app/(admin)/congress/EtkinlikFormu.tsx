@@ -61,7 +61,8 @@ export function EtkinlikFormu({
         <input id="kongre-yer" name="location" required maxLength={200} defaultValue={e?.location} className={KUTU} />
       </Alan>
       <Alan id="kongre-yurt" etiket="Yurt içi / dışı">
-        <select id="kongre-yurt" name="isAbroad" required defaultValue={e ? (e.isAbroad ? "1" : "0") : ""} className={KUTU}>
+        {/* `key`: React kaydedilen yeni `defaultValue`'yu select'e yansıtmaz; başarıdaki form.reset() eski seçeneğe döndürürdü. */}
+        <select key={e ? String(e.isAbroad) : "yeni"} id="kongre-yurt" name="isAbroad" required defaultValue={e ? (e.isAbroad ? "1" : "0") : ""} className={KUTU}>
           <option value="" disabled>
             Seçin
           </option>

@@ -148,6 +148,16 @@ describe("parti geri alma (X-12 §(3), X-16 §(10))", () => {
     expect((await prisma.importBatch.findUniqueOrThrow({ where: { id: parti.id } })).revertedAt).toBeNull();
 
     await prisma.order.delete({ where: { id: siparis.id } });
+    // Kongre katılımı da cariyi belgeye bağlar (FK RESTRICT; KARARLAR §5.24): teknik hata değil, geri alınamaz.
+    const doktorCari = await prisma.doctor.findFirstOrThrow({ where: { accountClass: "DOKTOR" } });
+    const kongre = await prisma.congress.create({
+      data: { name: "K", startDate: new Date("2026-05-01"), endDate: new Date("2026-05-01"), location: "Ankara", isAbroad: false, createdById: s.yoneticiId },
+    });
+    const katilim = await prisma.congressAttendance.create({
+      data: { congressId: kongre.id, doctorId: doktorCari.id, registrationFee: 0, accommodationFee: 0, transportFee: 0, reason: "x", specialtyDeclared: true, createdById: s.yoneticiId },
+    });
+    expect((await partiGeriAl(parti.id, s.yoneticiId, "Yanlış dosya")).bildirimler.map((b) => b.kural_kodu)).toEqual(["PARTI_GERI_ALINAMAZ"]);
+    await prisma.congressAttendance.delete({ where: { id: katilim.id } });
     expect((await partiGeriAl(parti.id, s.yoneticiId, "Yanlış dosya")).durum).toBe("BASARILI");
     expect([await prisma.doctor.count(), await prisma.doctorAssignment.count()]).toEqual([0, 0]);
     const geri = await prisma.importBatch.findUniqueOrThrow({ where: { id: parti.id } });
