@@ -161,24 +161,34 @@ export async function etkinlikDetayi(id: string) {
   };
 }
 
-/** Katılımcı seçicisi: aktif `DOKTOR` carileri — yalnız ad, klinik, uzmanlık, bölge (ciro/bakiye yok, §5.24 (n)). */
-export async function katilimciSecenekleri(): Promise<{ id: string; fullName: string; clinic: string | null; specialty: string | null; region: string | null }[]> {
+/**
+ * Katılımcı seçicisi: aktif `DOKTOR` carileri — yalnız ad, klinik, uzmanlık, bölge (ciro/bakiye yok, §5.25 (n)). O
+ * kongrede iptal edilmemiş katılımı olan doktor listelenmez (§5.25 (p), K-6-11).
+ */
+export async function katilimciSecenekleri(
+  congressId: string
+): Promise<{ id: string; fullName: string; clinic: string | null; specialty: string | null; region: string | null }[]> {
   return prisma.doctor.findMany({
-    where: { accountClass: "DOKTOR", status: "AKTIF" },
+    where: { accountClass: "DOKTOR", status: "AKTIF", congressAttendances: { none: { congressId, cancelledAt: null } } },
     orderBy: [{ fullName: "asc" }, { id: "asc" }],
     select: { id: true, fullName: true, clinic: true, specialty: true, region: true },
   });
 }
 
 /**
- * Katılımcı ekleme kutusu: seçilen doktorun etkinlik yılındaki destek sayıları (iptal hariç). Aktif `DOKTOR` değilse
- * `null` — seçicide de yoktur. Tutar okunmaz.
+ * Katılımcı ekleme kutusu: seçilen doktorun kongre yılındaki katılım sayıları (iptal hariç) ve bu kongrede aktif
+ * katılımı olup olmadığı (`kayitli` — adres elle verilmişse ekran formu çizmez, K-6-11). Aktif `DOKTOR` değilse `null`
+ * — seçicide de yoktur. Tutar okunmaz.
  */
-export async function secilenDoktorBilgisi(doctorId: string, yil: number) {
+export async function secilenDoktorBilgisi(doctorId: string, yil: number, congressId: string) {
   const d = await prisma.doctor.findFirst({
     where: { id: doctorId, accountClass: "DOKTOR", status: "AKTIF" },
     select: { id: true, fullName: true, clinic: true, specialty: true, region: true },
   });
   if (!d) return null;
-  return { ...d, ...(await destekSayilari(doctorId, yil, prisma)) };
+  const [sayilar, aktif] = await Promise.all([
+    destekSayilari(doctorId, yil, prisma),
+    prisma.congressAttendance.count({ where: { congressId, doctorId, cancelledAt: null } }),
+  ]);
+  return { ...d, ...sayilar, kayitli: aktif > 0 };
 }

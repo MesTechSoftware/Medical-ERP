@@ -68,8 +68,8 @@ test("dolu kontenjan: yönetici gerekçeyle kaydeder (K-6-4)", async ({ page }) 
   await diyalog.getByLabel("Gerekçe").fill("Davetli konuşmacı");
   await diyalog.getByRole("button", { name: "Gerekçeyle devam et" }).click();
   await expect(page.getByText("Katılımcı eklendi.")).toBeVisible();
-  // Uyarılı başarı da kayıttır: form temizlenir, ikinci tıklama aynı doktoru yeniden göndermez.
-  await expect(page.locator("#katilim-gerekce")).toHaveValue("");
+  // Uyarılı başarı da kayıttır: doktor artık kayıtlıdır, form çizilmez — ikinci tıklama aynı doktoru yeniden göndermez.
+  await expect(page.locator("#katilim-gerekce")).toHaveCount(0);
   const satir = page.getByRole("table", { name: "Katılımcılar" }).getByRole("row", { name: /Elif Yıldız/ });
   await expect(satir).toContainText("Aşım gerekçesi: Davetli konuşmacı");
 });
@@ -99,4 +99,39 @@ test("kongre düzenlenir: kaydedilen Yurt dışı seçimi formda kalır; bildiri
   await page.getByRole("button", { name: "Kaydet", exact: true }).click();
   await expect(page.getByText("Kongre güncellendi.")).toBeVisible();
   await expect(yer).toHaveValue("1");
+});
+
+/** K-6-11 — seçici kayıtlı doktoru listelemez; seçim tek adımdır; adresle açılan kayıtlı doktorda form yoktur. */
+test("tek adımlı seçici: 'Seç' yok; kayıtlı doktor seçicide yok; ?doktor=<kayıtlı> 'zaten kayıtlı' der, form çizilmez (K-6-11)", async ({ page }) => {
+  const ad = `E2E Seçici ${Date.now()}`;
+  await etkinlikAc(page, ad);
+  const adres = page.url();
+  await expect(page.getByRole("button", { name: "Seç", exact: true })).toHaveCount(0);
+  await doktorSec(page, "Burak Şahin");
+  const secilenAdres = page.url();
+  await katilimFormuDoldur(page);
+  await page.getByRole("button", { name: "Katılımcıyı Kaydet" }).click();
+  await expect(page.getByText("Katılımcı eklendi.")).toBeVisible();
+  await expect(page.locator("#katilim-gerekce")).toHaveCount(0);
+
+  // Seçicide artık yok.
+  await page.goto(adres);
+  const kutu = page.getByRole("combobox", { name: "Doktor", exact: true });
+  await kutu.click();
+  await kutu.fill("Burak Şahin");
+  await expect(page.getByRole("option").filter({ hasText: "Burak Şahin" })).toHaveCount(0);
+
+  // Adres elle açılırsa (ya da yenilenirse): bilgi var, özet kutusu ve form yok.
+  await page.goto(secilenAdres);
+  await expect(page.locator("[data-kayitli]")).toContainText("Bu doktor bu kongreye zaten kayıtlı");
+  await expect(page.locator("[data-destek-kutusu]")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Katılımcıyı Kaydet" })).toHaveCount(0);
+
+  // Kayıtlı olmayan doktorun adresi doğrudan açılınca seçimle aynı ekran gelir.
+  await page.goto(adres);
+  await doktorSec(page, "Elif Yıldız");
+  const elif = page.url();
+  await page.goto(elif);
+  await expect(page.locator("[data-destek-kutusu]")).toContainText("Elif Yıldız");
+  await expect(page.getByRole("button", { name: "Katılımcıyı Kaydet" })).toBeVisible();
 });

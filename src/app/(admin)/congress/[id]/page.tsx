@@ -5,7 +5,7 @@ import { PageHeader, Card, StatusChip } from "@/components/ui";
 import { Ikon } from "@/components/Ikon";
 import { IslemFormu } from "@/components/Sonuc";
 import { Tutar } from "@/components/Tutar";
-import { SuzgecAlani, SUZGEC_ETIKETI } from "@/components/liste/SuzgecAlani";
+import { SUZGEC_ETIKETI } from "@/components/liste/SuzgecAlani";
 import { KONTROL_COK_SATIR, KONTROL_TEK_SATIR, buton } from "@/components/stil";
 import { formatDateTime, formatGun, formatSayi } from "@/lib/format";
 import { kongreOturumu } from "@/lib/kongre/erisim";
@@ -16,6 +16,8 @@ import { GEREKCE_AZAMI } from "@/lib/sonuc";
 import { BRUT, tabanli } from "@/lib/taban";
 import { etkinlikGuncelleAction, katilimEkleAction, katilimIptalAction } from "../actions";
 import { EtkinlikFormu } from "../EtkinlikFormu";
+import { KatilimciSecici } from "./KatilimciSecici";
+import { KatilimEkleme } from "./KatilimEkleme";
 
 export const metadata: Metadata = { title: "Kongre" };
 
@@ -23,8 +25,9 @@ const KUTU = `w-full ${KONTROL_TEK_SATIR}`;
 
 /**
  * Kongre detayı (KARARLAR §5.24, §5.25): bilgiler (düzenlenir), katılımcı ekleme ve katılımcı tablosu. Doktor seçimi
- * adres parametresidir (`?doktor=`): seçilince kongrenin yılındaki katılım sayıları kutuda görünür. Seçicide yalnız ad,
- * klinik, uzmanlık ve bölge vardır — ciro/bakiye yoktur (§5.25 (n)). Bildirim ve destek sınırı yoktur (§5.25 (l)).
+ * tek adımdır ve adres parametresidir (`?doktor=`): seçilince kongrenin yılındaki katılım sayıları kutuda görünür.
+ * Seçicide bu kongreye kayıtlı doktor yoktur; adres elle verilmişse "zaten kayıtlı" yazar (§5.25 (p), K-6-11). Seçicide
+ * yalnız ad, klinik, uzmanlık ve bölge vardır — ciro/bakiye yoktur (§5.25 (n)). Bildirim ve destek sınırı yoktur.
  */
 export default async function KongreDetayPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Parametreler> }) {
   const session = await kongreOturumu();
@@ -35,7 +38,7 @@ export default async function KongreDetayPage({ params, searchParams }: { params
   const { congress: c, katilimcilar } = detay;
   const yil = etkinlikYili(c.startDate);
   const doktorId = kimlik(ilk(p, "doktor"));
-  const [secenekler, secilen] = await Promise.all([katilimciSecenekleri(), doktorId ? secilenDoktorBilgisi(doktorId, yil) : null]);
+  const [secenekler, secilen] = await Promise.all([katilimciSecenekleri(c.id), doktorId ? secilenDoktorBilgisi(doktorId, yil, c.id) : null]);
   const yonetici = session.user.role === "YONETICI";
   const kontenjanDolu = c.quota !== null && detay.aktifKatilimci >= c.quota;
 
@@ -85,39 +88,40 @@ export default async function KongreDetayPage({ params, searchParams }: { params
 
       <Card>
         <h2 className="mb-3 text-sm font-semibold text-slate-900">Katılımcı Ekle</h2>
-        <form method="get" action={`/congress/${c.id}`} className="flex flex-wrap items-end gap-2" aria-label="Katılımcı seç">
-          <SuzgecAlani id="katilimci-doktor" etiket="Doktor">
-            <select id="katilimci-doktor" name="doktor" defaultValue={secilen?.id ?? ""} className={`min-w-72 ${KONTROL_TEK_SATIR}`}>
-              <option value="">Seçin</option>
-              {secenekler.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {[d.fullName, d.clinic, d.specialty, d.region].filter(Boolean).join(" · ")}
-                </option>
-              ))}
-            </select>
-          </SuzgecAlani>
-          <button type="submit" className={buton("ikincil")}>
-            <Ikon ad="ileri" />
-            Seç
-          </button>
-        </form>
+        <KatilimciSecici
+          congressId={c.id}
+          deger={secilen && !secilen.kayitli ? secilen.id : ""}
+          secenekler={secenekler.map((d) => ({
+            id: d.id,
+            etiket: d.fullName,
+            ayrinti: [d.clinic, d.specialty, d.region].filter(Boolean).join(" · ") || undefined,
+            arama: [d.clinic, d.specialty, d.region].filter(Boolean).join(" "),
+          }))}
+        />
 
         {secilen && (
           <div className="mt-4 space-y-3">
-            <div data-destek-kutusu className="rounded-lg border border-slate-200 px-3 py-2 text-sm">
-              <p className="font-medium text-slate-900">
-                {[secilen.fullName, secilen.clinic, secilen.specialty, secilen.region].filter(Boolean).join(" · ")}
-              </p>
-              <p>
-                {yil} yılında {formatSayi(secilen.yillik)} kongre katılımı (yurt dışı {formatSayi(secilen.yurtdisi)}).
-              </p>
-              {kontenjanDolu && (
-                <p className="mt-1 font-medium text-critical">
-                  Kontenjan dolu. {yonetici ? "Kayıt aşım gerekçesiyle yapılabilir." : "Bu kaydı yalnız yönetici gerekçeyle yapabilir."}
+            {!secilen.kayitli && (
+              <div data-destek-kutusu className="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+                <p className="font-medium text-slate-900">
+                  {[secilen.fullName, secilen.clinic, secilen.specialty, secilen.region].filter(Boolean).join(" · ")}
                 </p>
-              )}
-            </div>
-            <IslemFormu action={katilimEkleAction.bind(null, c.id)} className="grid gap-3 sm:grid-cols-3" basariMetni="Katılımcı eklendi.">
+                <p>
+                  {yil} yılında {formatSayi(secilen.yillik)} kongre katılımı (yurt dışı {formatSayi(secilen.yurtdisi)}).
+                </p>
+                {kontenjanDolu && (
+                  <p className="mt-1 font-medium text-critical">
+                    Kontenjan dolu. {yonetici ? "Kayıt aşım gerekçesiyle yapılabilir." : "Bu kaydı yalnız yönetici gerekçeyle yapabilir."}
+                  </p>
+                )}
+              </div>
+            )}
+            <KatilimEkleme
+              key={secilen.id}
+              action={katilimEkleAction.bind(null, c.id)}
+              kayitli={secilen.kayitli ? secilen.fullName : null}
+              className="grid gap-3 sm:grid-cols-3"
+            >
               <input type="hidden" name="doctorId" value={secilen.id} />
               {(
                 [
@@ -145,7 +149,7 @@ export default async function KongreDetayPage({ params, searchParams }: { params
                   Katılımcıyı Kaydet
                 </button>
               </div>
-            </IslemFormu>
+            </KatilimEkleme>
           </div>
         )}
       </Card>

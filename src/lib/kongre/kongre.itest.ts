@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "@/lib/db";
 import type { EtkinlikVerisi, KatilimVerisi } from "@/lib/kongre/form";
 import { destekSayilari, etkinlikAc, etkinlikGuncelle, katilimEkle, katilimIptal, type KongreAktoru } from "@/lib/kongre/kongre";
-import { doktorBazliSayilar, etkinlikDetayi, etkinlikListesi } from "@/lib/kongre/sorgu";
+import { doktorBazliSayilar, etkinlikDetayi, etkinlikListesi, katilimciSecenekleri, secilenDoktorBilgisi } from "@/lib/kongre/sorgu";
 import { BOS_SUZGEC, suzgecCoz } from "@/lib/kongre/suzgec";
 import { gunCoz, gunMetni } from "@/lib/kongre/kural";
 import { yeniDoktorVerisi } from "../../../test/integration/referans";
@@ -275,6 +275,36 @@ describe("bildirim yok (K-6-6) — kolonlar şemada durur, uygulama yazmaz ve ok
       ["1600.00", null],
       ["1500.50", "Gitmedi"],
     ]);
+  });
+});
+
+describe("katılımcı seçicisi (K-6-11)", () => {
+  it("o kongrede aktif katılımı olan doktor listelenmez; iptal edilen yeniden listelenir; başka kongre etkilenmez", async () => {
+    const [c, baska] = [await etkinlik({ baslangic: "2026-12-10" }), await etkinlik({ baslangic: "2026-12-11" })];
+    const [kayitli, serbest] = [await doktor(), await doktor()];
+    await ekle(c.id, veri(kayitli.id), yonetici);
+    const idler = async (congressId: string) => (await katilimciSecenekleri(congressId)).map((d) => d.id);
+    expect(await idler(c.id)).not.toContain(kayitli.id);
+    expect(await idler(c.id)).toContain(serbest.id);
+    expect(await idler(baska.id)).toContain(kayitli.id);
+
+    const k = await prisma.congressAttendance.findFirstOrThrow({ where: { congressId: c.id, doctorId: kayitli.id } });
+    await prisma.$transaction((tx) => katilimIptal(k.id, c.id, "Gitmedi", yonetici, tx));
+    expect(await idler(c.id)).toContain(kayitli.id);
+  });
+
+  it("adresle seçilen kayıtlı doktor 'kayıtlı' işaretlenir; servis ikinci kaydı KONGRE_AYNI_DOKTOR ile engeller", async () => {
+    const c = await etkinlik({ baslangic: "2026-12-10" });
+    const d = await doktor();
+    expect((await secilenDoktorBilgisi(d.id, 2026, c.id))!.kayitli).toBe(false);
+    await ekle(c.id, veri(d.id), yonetici);
+    expect((await secilenDoktorBilgisi(d.id, 2026, c.id))!.kayitli).toBe(true);
+    const r = await ekle(c.id, veri(d.id), operasyon);
+    expect([r.durum, kodlar(r)]).toEqual(["ENGELLENDI", ["KONGRE_AYNI_DOKTOR"]]);
+    // Seçilen doktorun özeti ciro, alım ve bakiye taşımaz (K-6-9).
+    expect(Object.keys((await secilenDoktorBilgisi(d.id, 2026, c.id))!).sort()).toEqual(
+      ["clinic", "fullName", "id", "kayitli", "region", "specialty", "yillik", "yurtdisi"].sort()
+    );
   });
 });
 

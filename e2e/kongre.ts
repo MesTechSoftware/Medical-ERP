@@ -17,12 +17,13 @@ export async function etkinlikAc(page: Page, ad: string, o: { kontenjan?: number
   await expect(page.getByRole("heading", { name: ad })).toBeVisible();
 }
 
-/** Katılımcı seçicisinde doktoru adıyla seçer; doktor özet kutusu görünene dek bekler. */
+/** Tek adımlı seçici (K-6-11): doktoru adıyla seçer — "Seç" düğmesi yoktur; doktor özet kutusu görünene dek bekler. */
 export async function doktorSec(page: Page, ad: string) {
-  const secici = page.locator("#katilimci-doktor");
-  const deger = await secici.locator("option", { hasText: ad }).getAttribute("value");
-  await secici.selectOption(deger!);
-  await page.getByRole("button", { name: "Seç" }).click();
+  const kutu = page.getByRole("combobox", { name: "Doktor", exact: true });
+  await kutu.click();
+  await kutu.fill(ad);
+  await page.getByRole("listbox", { name: "Doktor" }).getByRole("option").filter({ hasText: ad }).first().click();
+  await expect(page).toHaveURL(/[?&]doktor=/);
   await expect(page.locator("[data-destek-kutusu]")).toContainText(ad);
 }
 
