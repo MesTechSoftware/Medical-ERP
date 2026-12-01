@@ -7,7 +7,7 @@ import { benzersizIhlali } from "@/lib/hata";
 import { kongreOturumu } from "@/lib/kongre/erisim";
 import { etkinlikFormu, katilimFormu } from "@/lib/kongre/form";
 import { etkinlikAc, etkinlikGuncelle, katilimEkle, katilimIptal } from "@/lib/kongre/kongre";
-import { engel, sonucOlustur, type IslemSonucu } from "@/lib/sonuc";
+import { engel, gerekceEngeli, sonucOlustur, type IslemSonucu } from "@/lib/sonuc";
 
 /**
  * Bilimsel toplantılar ekranının action'ları (KARARLAR §5.24). İş kuralı `lib/kongre/kongre.ts`'tedir; burada oturum,
@@ -29,7 +29,11 @@ export async function etkinlikGuncelleAction(id: string, _prev: unknown, fd: For
   const s = await kongreOturumu();
   const { veri, hatalar } = etkinlikFormu(fd);
   if (!veri) return sonucOlustur(hatalar);
-  const sonuc = await prisma.$transaction((tx) => etkinlikGuncelle(id, veri, aktor(s), tx));
+  // Sınır aşım gerekçesi — onay diyaloğunun `gerekce` alanı (yalnız YONETICI; §5.24 (j)).
+  const asimGerekcesi = String(fd.get("gerekce") ?? "").trim();
+  const gerekceHatasi = asimGerekcesi === "" ? null : gerekceEngeli(asimGerekcesi, "gerekce");
+  if (gerekceHatasi) return gerekceHatasi;
+  const sonuc = await prisma.$transaction((tx) => etkinlikGuncelle(id, veri, aktor(s), tx, asimGerekcesi));
   revalidatePath("/congress");
   revalidatePath(`/congress/${id}`);
   return sonuc;
@@ -55,7 +59,7 @@ export async function katilimEkleAction(congressId: string, _prev: unknown, fd: 
 export async function katilimIptalAction(katilimId: string, congressId: string, _prev: unknown, fd: FormData): Promise<IslemSonucu> {
   const s = await kongreOturumu();
   const gerekce = String(fd.get("gerekce") ?? "").trim();
-  const sonuc = await prisma.$transaction((tx) => katilimIptal(katilimId, gerekce, aktor(s), tx));
+  const sonuc = await prisma.$transaction((tx) => katilimIptal(katilimId, congressId, gerekce, aktor(s), tx));
   revalidatePath("/congress");
   revalidatePath(`/congress/${congressId}`);
   return sonuc;

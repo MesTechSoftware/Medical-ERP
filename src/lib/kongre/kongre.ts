@@ -16,13 +16,17 @@ import type { EtkinlikVerisi, KatilimVerisi } from "@/lib/kongre/form";
 export type KongreAktoru = { id: string; role: Role };
 type Tx = Prisma.TransactionClient;
 
-/** Etkinlik başlangıcı `yil` içinde olan, iptal edilmemiş katılımların sayısı ve bunlardan yurt dışı olanlar. */
-export async function destekSayilari(doctorId: string, yil: number, tx: Tx): Promise<{ yillik: number; yurtdisi: number }> {
+/**
+ * Etkinlik başlangıcı `yil` içinde olan, iptal edilmemiş katılımların sayısı ve bunlardan yurt dışı olanlar.
+ * `haric`: sayılmayacak etkinlik (düzenlenen etkinliğin kendi katılımı yeni değerleriyle ayrıca eklenir).
+ */
+export async function destekSayilari(doctorId: string, yil: number, tx: Tx, haric?: string): Promise<{ yillik: number; yurtdisi: number }> {
   const aralik = { gte: new Date(Date.UTC(yil, 0, 1)), lt: new Date(Date.UTC(yil + 1, 0, 1)) };
-  const kosul = { doctorId, cancelledAt: null, congress: { startDate: aralik } };
+  const etkinlik = haric ? { startDate: aralik, id: { not: haric } } : { startDate: aralik };
+  const kosul = { doctorId, cancelledAt: null, congress: etkinlik };
   const [yillik, yurtdisi] = await Promise.all([
     tx.congressAttendance.count({ where: kosul }),
-    tx.congressAttendance.count({ where: { ...kosul, congress: { startDate: aralik, isAbroad: true } } }),
+    tx.congressAttendance.count({ where: { ...kosul, congress: { ...etkinlik, isAbroad: true } } }),
   ]);
   return { yillik, yurtdisi };
 }
@@ -43,11 +47,45 @@ export async function etkinlikAc(v: EtkinlikVerisi, aktor: KongreAktoru, tx: Tx)
   return c.id;
 }
 
-/** Etkinlik düzenlenir, silinmez (§5.24 (m)). Kontenjan mevcut aktif katılımcının altına indirilebilir: bilgi değil kayıttır. */
-export async function etkinlikGuncelle(id: string, v: EtkinlikVerisi, aktor: KongreAktoru, tx: Tx): Promise<IslemSonucu> {
+/**
+ * Etkinlik düzenlenir, silinmez (§5.24 (m)). Kontenjan mevcut aktif katılımcının altına indirilebilir: bilgi değil kayıttır.
+ * Başlangıç yılı değişir ya da etkinlik yurt dışına alınırsa aktif katılımcıların yıllık / yurt dışı sınırı yeniden
+ * denetlenir — düzenleme, katılım eklemeyle aynı sınırı gerekçesiz aşamaz (§5.24 (j)): `OPERASYON`'a engel,
+ * `YONETICI` gerekçeyle kaydeder; gerekçe, sınırı aşan ve aşım gerekçesi boş katılım satırlarına ve denetim kaydına yazılır.
+ */
+export async function etkinlikGuncelle(id: string, v: EtkinlikVerisi, aktor: KongreAktoru, tx: Tx, asimGerekcesi = ""): Promise<IslemSonucu> {
   const once = await tx.congress.findUnique({ where: { id } });
   if (!once) return engel("KONGRE_BULUNAMADI");
+
+  const yil = etkinlikYili(v.startDate);
+  const yilDegisti = yil !== etkinlikYili(once.startDate);
+  const yurtDisinaAlindi = v.isAbroad && !once.isAbroad;
+  const asanKatilimlar: string[] = [];
+  // Aynı kural birden çok doktorda aşılırsa en yüksek sayı bildirilir (metin doktor adı taşımaz).
+  const enYuksek = new Map<string, ReturnType<typeof asilanSinirlar>[number]>();
+  if (yilDegisti || yurtDisinaAlindi) {
+    const katilimlar = await tx.congressAttendance.findMany({ where: { congressId: id, cancelledAt: null }, select: { id: true, doctorId: true } });
+    for (const k of katilimlar) {
+      const sayilar = await destekSayilari(k.doctorId, yil, tx, id);
+      const doktorun = asilanSinirlar({ yil, ...sayilar, isAbroad: v.isAbroad, aktifKatilimci: 0, quota: null })
+        // Yıl aynı kaldıysa yıllık sayı değişmemiştir; o sınır bu düzenlemenin sonucu değildir.
+        .filter((a) => yilDegisti || a.kural === "KONGRE_YURTDISI_LIMIT");
+      if (doktorun.length > 0) asanKatilimlar.push(k.id);
+      for (const a of doktorun) {
+        const onceki = enYuksek.get(a.kural);
+        if (!onceki || a.parametreler.sayi > onceki.parametreler.sayi) enYuksek.set(a.kural, a);
+      }
+    }
+  }
+  const asilan = [...enYuksek.values()];
+  const bildirimler = sinirBildirimleri(asilan, aktor.role);
+  if (asilan.length > 0 && (aktor.role !== "YONETICI" || asimGerekcesi === "")) return sonucOlustur(bildirimler);
+  const asim = asilan.length > 0 ? asimGerekcesi : null;
+
   await tx.congress.update({ where: { id }, data: v });
+  if (asim) {
+    await tx.congressAttendance.updateMany({ where: { id: { in: asanKatilimlar }, limitOverrideReason: null }, data: { limitOverrideReason: asim } });
+  }
   const onceKaydi = etkinlikKaydi({
     name: once.name,
     startDate: once.startDate,
@@ -60,10 +98,18 @@ export async function etkinlikGuncelle(id: string, v: EtkinlikVerisi, aktor: Kon
     notificationRef: once.notificationRef,
   });
   await createAuditLog(
-    { actorId: aktor.id, action: AUDIT_ACTIONS.CONGRESS_UPDATE, entityType: "Congress", entityId: id, before: onceKaydi, after: etkinlikKaydi(v) },
+    {
+      actorId: aktor.id,
+      action: AUDIT_ACTIONS.CONGRESS_UPDATE,
+      entityType: "Congress",
+      entityId: id,
+      before: onceKaydi,
+      after: { ...etkinlikKaydi(v), ...(asim ? { asilanSinirlar: asilan.map((a) => a.kural), asanKatilimlar } : {}) },
+      gerekce: asim ?? undefined,
+    },
     tx
   );
-  return basarili();
+  return asim ? { durum: "BASARILI_UYARILI", kademe: "YUMUSAK", bildirimler } : basarili();
 }
 
 /**
@@ -130,11 +176,14 @@ export async function katilimEkle(congressId: string, g: KatilimVerisi, aktor: K
   return asim ? { durum: "BASARILI_UYARILI", kademe: "YUMUSAK", bildirimler } : basarili();
 }
 
-/** Katılım silinmez; gerekçeyle iptal edilir (§5.24 (m)). İptal edilmiş katılım sayılara ve kontenjana girmez. */
-export async function katilimIptal(katilimId: string, gerekce: string, aktor: KongreAktoru, tx: Tx): Promise<IslemSonucu> {
+/**
+ * Katılım silinmez; gerekçeyle iptal edilir (§5.24 (m)). İptal edilmiş katılım sayılara ve kontenjana girmez.
+ * Katılım verilen etkinliğe ait değilse bulunamadı döner (action o etkinliğin sayfasını tazeler).
+ */
+export async function katilimIptal(katilimId: string, congressId: string, gerekce: string, aktor: KongreAktoru, tx: Tx): Promise<IslemSonucu> {
   const hata = gerekceEngeli(gerekce, "gerekce");
   if (hata) return hata;
-  const k = await tx.congressAttendance.findUnique({ where: { id: katilimId }, select: { congressId: true, doctorId: true, cancelledAt: true } });
+  const k = await tx.congressAttendance.findFirst({ where: { id: katilimId, congressId }, select: { congressId: true, doctorId: true, cancelledAt: true } });
   if (!k) return engel("KONGRE_KATILIM_BULUNAMADI");
   // Koşullu yazım: eşzamanlı ikinci iptal ikinci kez yazmaz.
   const { count } = await tx.congressAttendance.updateMany({

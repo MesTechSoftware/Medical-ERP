@@ -2,11 +2,11 @@ import Decimal from "decimal.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "@/lib/db";
-import type { KatilimVerisi } from "@/lib/kongre/form";
-import { destekSayilari, etkinlikAc, katilimEkle, katilimIptal, type KongreAktoru } from "@/lib/kongre/kongre";
+import type { EtkinlikVerisi, KatilimVerisi } from "@/lib/kongre/form";
+import { destekSayilari, etkinlikAc, etkinlikGuncelle, katilimEkle, katilimIptal, type KongreAktoru } from "@/lib/kongre/kongre";
 import { doktorBazliSayilar, etkinlikDetayi, etkinlikListesi } from "@/lib/kongre/sorgu";
 import { BOS_SUZGEC } from "@/lib/kongre/suzgec";
-import { gunCoz } from "@/lib/kongre/kural";
+import { gunCoz, gunMetni } from "@/lib/kongre/kural";
 import { yeniDoktorVerisi } from "../../../test/integration/referans";
 
 // Kongre kütüğü — KABUL_KRITERLERI K-6-2 … K-6-9 (KARARLAR §5.24).
@@ -119,7 +119,7 @@ describe("destek sayıları (K-6-3)", () => {
     for (const c of [a, b, onceki, sonraki]) await ekle(c.id, veri(d.id), yonetici);
     expect(await destekSayilari(d.id, 2026, prisma)).toEqual({ yillik: 2, yurtdisi: 1 });
     const kA = await prisma.congressAttendance.findFirstOrThrow({ where: { congressId: a.id } });
-    await prisma.$transaction((tx) => katilimIptal(kA.id, "Katılmadı", yonetici, tx));
+    await prisma.$transaction((tx) => katilimIptal(kA.id, a.id, "Katılmadı", yonetici, tx));
     expect(await destekSayilari(d.id, 2026, prisma)).toEqual({ yillik: 1, yurtdisi: 0 });
     expect(await destekSayilari(d.id, 2027, prisma)).toEqual({ yillik: 1, yurtdisi: 0 });
   });
@@ -167,8 +167,60 @@ describe("sınırlar (K-6-4) — onay bloğu açılmaz (§5.24 (j))", () => {
     await ekle(c.id, veri(a.id), operasyon);
     expect(kodlar(await ekle(c.id, veri(b.id), operasyon))).toEqual(["KONGRE_KONTENJAN"]);
     const kA = await prisma.congressAttendance.findFirstOrThrow({ where: { doctorId: a.id } });
-    await prisma.$transaction((tx) => katilimIptal(kA.id, "Vazgeçti", operasyon, tx));
+    await prisma.$transaction((tx) => katilimIptal(kA.id, c.id, "Vazgeçti", operasyon, tx));
     expect((await ekle(c.id, veri(b.id), operasyon)).durum).toBe("BASARILI");
+  });
+});
+
+describe("düzenleme sınırı aşamaz (K-6-4) — yıl ya da yurt dışı değişince aktif katılımcılar yeniden denetlenir", () => {
+  const duzenle = (c: { id: string; name: string; startDate: Date; endDate: Date; location: string; isAbroad: boolean; quota: number | null }, ek: Partial<EtkinlikVerisi>, a: KongreAktoru, gerekce = "") =>
+    prisma.$transaction((tx) =>
+      etkinlikGuncelle(
+        c.id,
+        { name: c.name, startDate: c.startDate, endDate: c.endDate, location: c.location, isAbroad: c.isAbroad, specialty: null, quota: c.quota, notificationDate: null, notificationRef: null, ...ek },
+        a,
+        tx,
+        gerekce
+      )
+    );
+
+  it("yıl değişince 3. yıllık destek olur: OPERASYON engellenir, YONETICI gerekçesiz diyalog, gerekçeyle kaydeder — gerekçe satırda ve denetimde", async () => {
+    const d = await doktor();
+    await ikiDestek(d.id);
+    const c = await etkinlik({ baslangic: "2027-02-10" });
+    expect((await ekle(c.id, veri(d.id), operasyon)).durum).toBe("BASARILI");
+    const yeniTarih = { startDate: gunCoz("2026-11-10")!, endDate: gunCoz("2026-11-10")! };
+
+    const op = await duzenle(c, yeniTarih, operasyon);
+    expect(op.durum).toBe("ENGELLENDI");
+    expect(op.bildirimler).toEqual([
+      { kademe: "SERT", kural_kodu: "KONGRE_YILLIK_LIMIT", parametreler: { yil: 2026, sayi: 2, sinir: 2, yoneticiGerekir: 1 } },
+    ]);
+    expect((await duzenle(c, yeniTarih, yonetici)).durum).toBe("ONAY_GEREKLI");
+    expect(gunMetni((await prisma.congress.findUniqueOrThrow({ where: { id: c.id } })).startDate)).toBe("2027-02-10");
+
+    const kabul = await duzenle(c, yeniTarih, yonetici, "Tarih organizatörce öne alındı");
+    expect(kabul.durum).toBe("BASARILI_UYARILI");
+    expect(gunMetni((await prisma.congress.findUniqueOrThrow({ where: { id: c.id } })).startDate)).toBe("2026-11-10");
+    const k = await prisma.congressAttendance.findFirstOrThrow({ where: { congressId: c.id } });
+    expect(k.limitOverrideReason).toBe("Tarih organizatörce öne alındı");
+    const log = await prisma.auditLog.findFirstOrThrow({ where: { action: "CONGRESS_UPDATE", entityId: c.id } });
+    expect(log.reason).toBe("Tarih organizatörce öne alındı");
+    expect(JSON.parse(log.afterData!)).toMatchObject({ asilanSinirlar: ["KONGRE_YILLIK_LIMIT"], asanKatilimlar: [k.id] });
+  });
+
+  it("yurt dışına alma 3. yurt dışı desteği olursa engellenir; aynı yılda yıllık sınır yeniden sayılmaz; iptal edilmiş katılım denetlenmez", async () => {
+    const d = await doktor();
+    await ikiDestek(d.id, true);
+    // Yıllık sınır kayıtta gerekçeyle aşılmıştı; yurt dışına almak yalnız yurt dışı sınırını aşar.
+    const c = await etkinlik({ baslangic: "2026-10-10" });
+    expect((await ekle(c.id, veri(d.id, { asimGerekcesi: "Konuşmacı" }), yonetici)).durum).toBe("BASARILI_UYARILI");
+    expect(kodlar(await duzenle(c, { isAbroad: true }, operasyon))).toEqual(["KONGRE_YURTDISI_LIMIT"]);
+    // Sınırla ilgisiz düzenleme (ad, kontenjan) engellenmez.
+    expect((await duzenle(c, { name: "Yeni ad", quota: 1 }, operasyon)).durum).toBe("BASARILI");
+    const k = await prisma.congressAttendance.findFirstOrThrow({ where: { congressId: c.id } });
+    await prisma.$transaction((tx) => katilimIptal(k.id, c.id, "Gitmedi", yonetici, tx));
+    expect((await duzenle(c, { isAbroad: true }, operasyon)).durum).toBe("BASARILI");
   });
 });
 
@@ -184,14 +236,23 @@ describe("tek aktif kayıt ve iptal (K-6-5)", () => {
       })
     ).rejects.toMatchObject({ code: "P2002" });
     const k = await prisma.congressAttendance.findFirstOrThrow({ where: { congressId: c.id } });
-    expect(kodlar(await prisma.$transaction((tx) => katilimIptal(k.id, "", yonetici, tx)))).toEqual(["GEREKCE_ZORUNLU"]);
-    expect((await prisma.$transaction((tx) => katilimIptal(k.id, "Yanlış doktor", yonetici, tx))).durum).toBe("BASARILI");
-    expect(kodlar(await prisma.$transaction((tx) => katilimIptal(k.id, "Tekrar", yonetici, tx)))).toEqual(["KONGRE_KATILIM_ZATEN_IPTAL"]);
+    expect(kodlar(await prisma.$transaction((tx) => katilimIptal(k.id, c.id, "", yonetici, tx)))).toEqual(["GEREKCE_ZORUNLU"]);
+    expect((await prisma.$transaction((tx) => katilimIptal(k.id, c.id, "Yanlış doktor", yonetici, tx))).durum).toBe("BASARILI");
+    expect(kodlar(await prisma.$transaction((tx) => katilimIptal(k.id, c.id, "Tekrar", yonetici, tx)))).toEqual(["KONGRE_KATILIM_ZATEN_IPTAL"]);
     expect((await ekle(c.id, veri(d.id), yonetici)).durum).toBe("BASARILI");
     // Silme yok: iki satır kalır, biri iptal.
     expect(await prisma.congressAttendance.count({ where: { congressId: c.id } })).toBe(2);
     const iptal = await prisma.auditLog.findFirstOrThrow({ where: { action: "CONGRESS_ATTENDANCE_CANCEL" } });
     expect([iptal.actionType, iptal.reason]).toEqual(["GUNCELLEME", "Yanlış doktor"]);
+  });
+
+  it("başka etkinliğin kimliğiyle gelen iptal bulunamadı döner; katılım iptal edilmez", async () => {
+    const [c, baska] = [await etkinlik({ baslangic: "2026-12-10" }), await etkinlik({ baslangic: "2026-12-11" })];
+    const d = await doktor();
+    await ekle(c.id, veri(d.id), yonetici);
+    const k = await prisma.congressAttendance.findFirstOrThrow({ where: { congressId: c.id } });
+    expect(kodlar(await prisma.$transaction((tx) => katilimIptal(k.id, baska.id, "Yanlış sayfa", yonetici, tx)))).toEqual(["KONGRE_KATILIM_BULUNAMADI"]);
+    expect((await prisma.congressAttendance.findUniqueOrThrow({ where: { id: k.id } })).cancelledAt).toBeNull();
   });
 });
 
@@ -212,7 +273,7 @@ describe("bildirim rozeti ve liste (K-6-6)", () => {
     await ekle(c.id, veri(a.id), yonetici);
     await ekle(c.id, veri(b.id, { transportFee: new Decimal("99.50") }), yonetici);
     const kA = await prisma.congressAttendance.findFirstOrThrow({ where: { doctorId: a.id } });
-    await prisma.$transaction((tx) => katilimIptal(kA.id, "Gitmedi", yonetici, tx));
+    await prisma.$transaction((tx) => katilimIptal(kA.id, c.id, "Gitmedi", yonetici, tx));
     const satir = (await etkinlikListesi(BOS_SUZGEC, { skip: 0, take: 50 })).satirlar.find((s) => s.id === c.id)!;
     expect([satir.aktifKatilimci, satir.toplamMasraf.toFixed(2)]).toEqual([1, "1600.00"]);
     const detay = (await etkinlikDetayi(c.id))!;

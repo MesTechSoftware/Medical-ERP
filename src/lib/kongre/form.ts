@@ -91,9 +91,9 @@ export function katilimFormu(fd: FormData): { veri: KatilimVerisi | null; hatala
   if (!doctorId) hatalar.push(sert("ALAN_ZORUNLU", {}, "doctorId"));
   const tutarlar = MASRAFLAR.map((ad) => {
     const m = metin(fd, ad);
-    // Boş kalem sıfırdır; para kolonları iki ondalıklıdır.
+    // Boş kalem sıfırdır; para kolonları DECIMAL(18,2): en çok 16 tam basamak, iki ondalık.
     const d = paraOku(m === "" ? "0" : m);
-    if (d === null || d.decimalPlaces() > 2) {
+    if (d === null || d.decimalPlaces() > 2 || d.precision(true) - d.decimalPlaces() > 16) {
       hatalar.push(sert("GECERSIZ_TUTAR", {}, ad));
       return null;
     }

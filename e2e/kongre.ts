@@ -2,7 +2,8 @@ import { expect, type Page } from "@playwright/test";
 
 /** Kongre e2e'lerinin ortak adımları (yönetici ve operasyon spec'leri) — KARARLAR §5.24. */
 
-const bugun = () => new Date().toISOString().slice(0, 10);
+// İstanbul günü: seed ve sınır denetimi etkinlik yılını İstanbul takviminden okur (UTC 00–03 arası bir gün geride kalırdı).
+const bugun = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
 
 export async function etkinlikAc(page: Page, ad: string) {
   await page.goto("/congress/new");
