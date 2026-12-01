@@ -8,6 +8,7 @@ import { BRUT } from "@/lib/taban";
 import type { TahsilatPaneli as Veri } from "@/lib/tahsilat-listesi/sorgu";
 import { TIP_ADI } from "@/lib/tahsilat-listesi/suzgec";
 import { bakiyeEtiketi } from "@/components/doktor/bakiye";
+import { cariYolu } from "@/lib/doktor-listesi/suzgec";
 import { IptalFormu } from "./IptalFormu";
 import { DurumRozeti } from "./TahsilatTablosu";
 
@@ -26,7 +27,7 @@ export function TahsilatPaneli({ veri: p, kapatAdresi }: { veri: Veri; kapatAdre
       <Bolum baslik="Tahsilat">
         <dl className="divide-y divide-slate-100">
           <Satir ad="Cari">
-            <Link href={`/doctors/${p.doktorId}`} className={BAGLANTI}>
+            <Link href={cariYolu(p.doktorId, p.sinif)} className={BAGLANTI}>
               {p.doktor}
             </Link>
           </Satir>
@@ -64,7 +65,7 @@ export function TahsilatPaneli({ veri: p, kapatAdresi }: { veri: Veri; kapatAdre
             <span className="block text-xs text-slate-500">{bakiyeEtiketi(p.bakiye.yon, p.sinif)}</span>
           </Satir>
         </dl>
-        <Link href={`/doctors/${p.doktorId}`} className={`mt-1 inline-block text-sm ${BAGLANTI}`}>
+        <Link href={cariYolu(p.doktorId, p.sinif)} className={`mt-1 inline-block text-sm ${BAGLANTI}`}>
           Cari hareketleri
         </Link>
       </Bolum>

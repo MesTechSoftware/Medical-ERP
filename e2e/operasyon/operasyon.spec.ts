@@ -64,7 +64,7 @@ test("dashboard: sayfa şeridi yalnız OPERASYON'un sayfaları (8); aktivite ak�
   await expect(page.getByRole("heading", { name: "Kritik stok" })).toBeVisible();
 });
 
-for (const yol of ["/reports", "/audit-logs", "/exports", "/approvals", "/price-lists", "/doctors/new", "/imports", "/products/new", "/users/new"]) {
+for (const yol of ["/reports", "/audit-logs", "/exports", "/approvals", "/price-lists", "/doctors/new", "/dealers/new", "/imports", "/products/new", "/users/new"]) {
   test(`${yol} OPERASYON'u Dashboard'a yönlendirir`, async ({ page }) => {
     await page.goto(yol);
     await expect(page).toHaveURL(/\/dashboard$/);

@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { cariEkranlariniTazele } from "@/lib/cari-tazele";
+import { cariYolu } from "@/lib/doktor-listesi/suzgec";
 import { cariAc, cariDuzelt } from "@/lib/cari";
 import { tersKayitYaz, vadeFarkiYaz } from "@/lib/cari-hareket";
 import { AUDIT_ACTIONS, createAuditLog } from "@/lib/audit";
@@ -84,8 +86,9 @@ export async function createCari(_prev: unknown, formData: FormData): Promise<Is
     if (benzersizIhlali(e)) return engel("TELEFON_KAYITLI", { telefon: String(formData.get("phone") ?? ""), portfoyunuzde: 0 }, "phone");
     throw e;
   }
-  revalidatePath("/doctors");
-  redirect(`/doctors/${id}`);
+  cariEkranlariniTazele();
+  // Kayıt sınıfın ekranına döner (§5.25 (e)); `cariAc` sınıfı doğruladı.
+  redirect(cariYolu(id, sinif === "BAYI" ? "BAYI" : "DOKTOR"));
 }
 
 /** Cari düzeltme (X-16 §(9), A-13 §(7)): yalnız `YONETICI`; hesap sınıfı ve sahip burada değişmez. */
@@ -105,9 +108,10 @@ export async function updateCari(id: string, _prev: unknown, formData: FormData)
     if (benzersizIhlali(e)) return engel("TELEFON_KAYITLI", { telefon: String(formData.get("phone") ?? ""), portfoyunuzde: 0 }, "phone");
     throw e;
   }
-  revalidatePath("/doctors");
-  revalidatePath(`/doctors/${id}`);
-  redirect(`/doctors/${id}`);
+  cariEkranlariniTazele(id);
+  // Hesap sınıfı düzeltmede değişmez (X-17 §(2)); kayıt sınıfın ekranına döner (§5.25 (e)).
+  const { accountClass } = await prisma.doctor.findUniqueOrThrow({ where: { id }, select: { accountClass: true } });
+  redirect(cariYolu(id, accountClass));
 }
 
 /** `YYYY-AA-GG` → `date` kolonu (UTC gece yarısı, E-1 §(1)); geçersizse `null`. */
@@ -151,7 +155,7 @@ export async function addVadeFarki(doctorId: string, _prev: unknown, formData: F
     );
     return h;
   });
-  revalidatePath(`/doctors/${doctorId}`);
+  cariEkranlariniTazele(doctorId);
   return basarili({ documentNo: h.documentNo });
 }
 
@@ -187,6 +191,6 @@ export async function reverseLedgerEntry(entryId: string, _prev: unknown, formDa
     if (benzersizIhlali(e)) return engel("TERS_KAYIT_VAR");
     throw e;
   }
-  revalidatePath(`/doctors/${h.doctorId}`);
+  cariEkranlariniTazele(h.doctorId);
   return basarili();
 }

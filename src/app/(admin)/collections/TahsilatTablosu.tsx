@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cariYolu } from "@/lib/doktor-listesi/suzgec";
 import { Card, StatusChip } from "@/components/ui";
 import { Ikon } from "@/components/Ikon";
 import { BosDurum } from "@/components/liste/BosDurum";
@@ -92,7 +93,7 @@ export function TahsilatTablosu({
                   <td className="whitespace-nowrap text-slate-500">{formatDate(p.paidAt)}</td>
                   <td className="whitespace-nowrap font-medium text-slate-900">{p.documentNo}</td>
                   <td>
-                    <Link href={`/doctors/${p.doktorId}`} className={BAGLANTI}>
+                    <Link href={cariYolu(p.doktorId, p.sinif)} className={BAGLANTI}>
                       {p.doktor}
                     </Link>
                   </td>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cariListeYolu } from "@/lib/doktor-listesi/suzgec";
 import { Panel, PanelBolumu as Bolum, PanelSatiri } from "@/components/panel/Panel";
 import { LinkButton, StatusChip } from "@/components/ui";
 import type { ListePaneli as ListePaneliVerisi } from "@/lib/fiyat-listesi-listesi/sorgu";
@@ -59,7 +60,7 @@ export function ListePaneli({ veri, kapatAdresi }: { veri: ListePaneliVerisi; ka
           <ul className="divide-y divide-slate-100">
             {veri.cariler.map((c) => (
               <li key={c.id} className="flex items-center justify-between gap-2 py-1.5 text-sm">
-                <Link href={`/doctors?detay=${c.id}`} className={BAGLANTI}>
+                <Link href={`${cariListeYolu(c.sinif)}?detay=${c.id}`} className={BAGLANTI}>
                   {c.fullName}
                 </Link>
                 {c.pasif && <StatusChip ton="notr">Pasif</StatusChip>}

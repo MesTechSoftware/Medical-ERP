@@ -143,6 +143,11 @@ export function cariListeYolu(sinif: HesapSinifi): CariYolu {
   return sinif === "BAYI" ? "/dealers" : "/doctors";
 }
 
+/** Carinin detay adresi kendi sınıfının ekranında (§5.25 (e), X-8-14). */
+export function cariYolu(id: string, sinif: HesapSinifi): string {
+  return `${cariListeYolu(sinif)}/${id}`;
+}
+
 /** Ekranın uyguladığı süzgeç: sınıf sayfadan gelir (adresteki düşer); bayide satıcı süzgeci yoktur. */
 export function sayfaSuzgeci(s: DoktorSuzgeci, yol: CariYolu): DoktorSuzgeci {
   return { ...s, sinif: null, ...(CARI_SAYFALARI[yol].sahiplik ? {} : { satici: null }) };

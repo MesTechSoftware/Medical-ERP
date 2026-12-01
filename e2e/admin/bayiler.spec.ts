@@ -113,3 +113,45 @@ test("dashboard: Bayiler kutusu aktif bayi sayar; eksik fatura uyarısı sınıf
   }
   await expect(dikkat.getByText("carinin fatura bilgisi eksik")).toHaveCount(0);
 });
+
+/** X-8-14 — bayi paneli ve detayı: sahiplik izi yok, bağlantılar Bayiler'e; yanlış sınıfın adresi karşı ekrana gider. */
+
+test("bayi paneli: Klinik, Sorumlu satıcı, Devir geçmişi yok; bağlantılar /dealers'a", async ({ page }) => {
+  const [b] = await sorgu<{ id: string; fullName: string }>(`SELECT id, "fullName" FROM "Doctor" WHERE "accountClass" = 'BAYI' ORDER BY "fullName" LIMIT 1`);
+  await page.goto("/dealers");
+  await page.locator(`a[data-kayit="${b.id}"]`).click();
+  const panel = page.getByRole("dialog", { name: new RegExp(b.fullName) });
+  await expect(panel).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/dealers\\?detay=${b.id}$`));
+  for (const bolum of ["Kimlik ve iletişim", "Cari özeti", "Son siparişler", "Son cari hareketler"]) {
+    await expect(panel.getByRole("region", { name: bolum })).toBeVisible();
+  }
+  await expect(panel.getByRole("region", { name: "Devir geçmişi" })).toHaveCount(0);
+  await expect(panel.getByText("Sorumlu satıcı")).toHaveCount(0);
+  await expect(panel.getByText("Klinik", { exact: true })).toHaveCount(0);
+  await expect(panel.getByText(/^(Bayi borçlu|Bayi alacaklı|Bakiye kapalı)$/)).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Tam detaya git" })).toHaveAttribute("href", `/dealers/${b.id}`);
+  await expect(panel.getByRole("link", { name: "Düzenle" })).toHaveAttribute("href", `/dealers/${b.id}/edit`);
+});
+
+test("bayi detayı: sorumlu satıcı yok, geri bağlantı Bayiler; yanlış sınıfın adresi karşı ekrana gider", async ({ page }) => {
+  const [b] = await sorgu<{ id: string; fullName: string }>(`SELECT id, "fullName" FROM "Doctor" WHERE "accountClass" = 'BAYI' ORDER BY "fullName" LIMIT 1`);
+  const [d] = await sorgu<{ id: string; fullName: string }>(`SELECT id, "fullName" FROM "Doctor" WHERE "accountClass" = 'DOKTOR' ORDER BY "fullName" LIMIT 1`);
+
+  await page.goto(`/doctors/${b.id}`);
+  await expect(page).toHaveURL(new RegExp(`/dealers/${b.id}$`));
+  await expect(page.getByRole("heading", { level: 1, name: b.fullName })).toBeVisible();
+  await expect(page.getByText("Sorumlu satıcı")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Bayi listesi" })).toHaveAttribute("href", "/dealers");
+  await expect(page.getByRole("link", { name: "Düzenle" })).toHaveAttribute("href", `/dealers/${b.id}/edit`);
+
+  await page.goto(`/doctors/${b.id}/edit`);
+  await expect(page).toHaveURL(new RegExp(`/dealers/${b.id}/edit$`));
+  await expect(page.getByRole("link", { name: "İptal" })).toHaveAttribute("href", `/dealers/${b.id}`);
+
+  await page.goto(`/dealers/${d.id}`);
+  await expect(page).toHaveURL(new RegExp(`/doctors/${d.id}$`));
+  await expect(page.getByRole("heading", { level: 1, name: new RegExp(d.fullName) })).toBeVisible();
+  await page.goto(`/dealers/${d.id}/edit`);
+  await expect(page).toHaveURL(new RegExp(`/doctors/${d.id}/edit$`));
+});

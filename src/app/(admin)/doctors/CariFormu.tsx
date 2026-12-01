@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState } from "react";
 import { Field, SelectField, SubmitButton } from "@/components/form";
 import { SonucGosterimi, type SonucDurumu } from "@/components/Sonuc";
 import type { IslemSonucu } from "@/lib/sonuc";
@@ -10,7 +10,7 @@ import { buton } from "@/components/stil";
 import { Ikon } from "@/components/Ikon";
 
 type Secenek = { value: string; label: string };
-export type CariDegerleri = Partial<Record<string, string>> & { accountClass?: "DOKTOR" | "BAYI" };
+export type CariDegerleri = Partial<Record<string, string>>;
 
 const ALANLAR = [
   "accountClass", "ownerSellerId", "fullName", "title", "specialty", "clinic", "region", "city", "email", "phone",
@@ -19,12 +19,14 @@ const ALANLAR = [
 ] as const;
 
 /**
- * Tek cari formu (X-8 §(5), A-13 §(9)): *Genel* ve katlanmış *Fatura bilgileri*. Açılışta hesap sınıfı
- * seçili gelmez (X-16 §(8)); sınıf açıldıktan sonra değişmez (X-17 §(2)). Sorumlu satıcı yalnız
- * açılışta ve yalnız `DOKTOR`'da (X-17 §(7)); sonraki değişiklik devirdir.
+ * Tek cari formu (X-8 §(5), A-13 §(9)): *Genel* ve katlanmış *Fatura bilgileri*. Hesap sınıfı rotadan gelir
+ * (`/doctors/new`, `/dealers/new` — KARARLAR §5.25 (c)); formda seçim yoktur, açılışta gizli alanla gönderilir ve
+ * sunucu yine doğrular. Sınıf açıldıktan sonra değişmez (X-17 §(2)). Sorumlu satıcı yalnız açılışta ve yalnız
+ * `DOKTOR`'da (X-17 §(7)); sonraki değişiklik devirdir.
  */
 export default function CariFormu({
   action,
+  sinif,
   degerler = {},
   saticilar,
   listeler,
@@ -32,6 +34,7 @@ export default function CariFormu({
   iptalHref,
 }: {
   action: (prev: SonucDurumu, formData: FormData) => Promise<IslemSonucu>;
+  sinif: "DOKTOR" | "BAYI";
   degerler?: CariDegerleri;
   saticilar: Secenek[];
   listeler: Secenek[];
@@ -39,7 +42,6 @@ export default function CariFormu({
   iptalHref: string;
 }) {
   const [sonuc, formAction, gonderiliyor] = useActionState<SonucDurumu, FormData>(action, null);
-  const [sinif, setSinif] = useState<"DOKTOR" | "BAYI" | undefined>(degerler.accountClass);
   const d = (a: string) => degerler[a] ?? undefined;
 
   return (
@@ -53,19 +55,7 @@ export default function CariFormu({
     >
       <section className="space-y-4">
         <h2 className="text-sm font-semibold text-slate-900">Genel</h2>
-        {acilis && (
-          <fieldset>
-            <legend className="mb-1 text-sm font-medium text-slate-700">Hesap sınıfı</legend>
-            <div className="flex gap-4 text-sm">
-              {(["DOKTOR", "BAYI"] as const).map((s) => (
-                <label key={s} className="flex items-center gap-2 dokunmatik:min-h-11">
-                  <input type="radio" name="accountClass" value={s} checked={sinif === s} onChange={() => setSinif(s)} />
-                  {s === "DOKTOR" ? "Doktor" : "Bayi"}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        )}
+        {acilis && <input type="hidden" name="accountClass" value={sinif} />}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={sinif === "BAYI" ? "Ünvan / Ad" : "Ad Soyad"} name="fullName" defaultValue={d("fullName")} required sonuc={sonuc} />
           {sinif !== "BAYI" && <Field label="Unvan (Prof. Dr. …)" name="title" defaultValue={d("title")} sonuc={sonuc} />}

@@ -159,8 +159,7 @@ test("kabul senaryosu (F-11)", async ({ page, browser }) => {
   await page.getByRole("button", { name: "Kaydet" }).click();
   await expect(page.getByText("Satır kaydedildi.")).toBeVisible();
 
-  await page.goto("/doctors/new");
-  await page.getByLabel("Bayi").check();
+  await page.goto("/dealers/new");
   await page.getByLabel("Ünvan / Ad").fill(bayiAdi);
   await page.getByLabel("Telefon", { exact: true }).fill(`0216${ek}`);
   await page.getByLabel("Fiyat listesi (boş: varsayılan)").selectOption({ label: `${listeKodu} — Kabul bayi` });
@@ -182,8 +181,8 @@ test("kabul senaryosu (F-11)", async ({ page, browser }) => {
   expect((await sorgu<{ c: string | null }>(`SELECT si."commissionRate"::text AS c FROM "ShipmentItem" si JOIN "Shipment" s ON s.id = si."shipmentId" JOIN "Order" o ON o.id = s."orderId" WHERE o."doctorId" = $1`, [bayiId]))[0].c).toBeNull();
 
   await tahsil(bayiAdi, "20000");
-  await page.goto(`/doctors/${bayiId}`);
-  await expect(page.getByText("Doktor borçlu")).toBeVisible();
+  await page.goto(`/dealers/${bayiId}`);
+  await expect(page.getByText("Bayi borçlu")).toBeVisible();
   await expect(page.getByText("₺16.000,00").first()).toBeVisible();
   expect(await stok()).toBe("350"); // 1000 − 700 + 100 iade − 50
 

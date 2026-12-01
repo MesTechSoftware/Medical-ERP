@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cariEkranlariniTazele } from "@/lib/cari-tazele";
 import type { ImportDataType } from "@/generated/prisma/enums";
 import { requireAdmin } from "@/lib/session";
 import { calistirIceAktarim, partiGeriAl, sablonUret, TANIMLAR, type IceAktarimSonucu } from "@/lib/ice-aktarim";
@@ -25,7 +26,7 @@ export async function iceAktar(_prev: unknown, formData: FormData): Promise<IceA
   const sonuc = await calistirIceAktarim(t, { ad: dosya.name, icerik: Buffer.from(await dosya.arrayBuffer()) }, asama, session.user.id);
   if (sonuc.partiNo) {
     revalidatePath("/imports");
-    revalidatePath("/doctors");
+    cariEkranlariniTazele();
     revalidatePath("/products");
     revalidatePath("/price-lists");
     revalidatePath("/stock");
@@ -54,7 +55,7 @@ export async function partiyiGeriAl(partiId: string, _prev: unknown, formData: F
   if (gerekceSonucu) return gerekceSonucu;
   const sonuc = await partiGeriAl(partiId, session.user.id, gerekce);
   revalidatePath("/imports");
-  revalidatePath("/doctors");
+  cariEkranlariniTazele();
   // Ürün ve fiyat listesi partisinin geri alınması o ekranların kayıtlarını siler (Ü-30).
   revalidatePath("/products");
   revalidatePath("/price-lists");

@@ -84,6 +84,15 @@ describe("degistirDoktorSahibi (X-17)", () => {
     expect((await prisma.doctor.findUniqueOrThrow({ where: { id: doktor.id } })).ownerSellerId).toBeNull();
   });
 
+  it("tek bayilik devir isteği de reddedilir; hiçbir satır, iz ve denetim kaydı yazılmaz (X-8-14)", async () => {
+    const bayi = await prisma.doctor.create({ data: { ...yeniDoktorVerisi("Bayi"), accountClass: "BAYI" } });
+    const once = await prisma.auditLog.count();
+    expect(await degistir([bayi.id], ali, yonetici)).toEqual({ durum: "HATA", kuralKodu: "BAYI_SAHIP_ATANAMAZ" });
+    expect((await prisma.doctor.findUniqueOrThrow({ where: { id: bayi.id } })).ownerSellerId).toBeNull();
+    expect(await prisma.doctorAssignment.count({ where: { doctorId: bayi.id } })).toBe(0);
+    expect(await prisma.auditLog.count()).toBe(once);
+  });
+
   it("denetim kaydı her değişen doktor için aynı transaction'da yazılır (X-17-1)", async () => {
     const d1 = await prisma.doctor.create({ data: yeniDoktorVerisi("A") });
     const d2 = await prisma.doctor.create({ data: yeniDoktorVerisi("B") });

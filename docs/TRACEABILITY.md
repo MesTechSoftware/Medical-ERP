@@ -6,7 +6,7 @@
 > Kod yeri, kriter metninde anılan fonksiyonun tanımlandığı dosyadır. Eski PRD matrisi (8 Ağustos 2026)
 > `docs/arsiv/TRACEABILITY_PRD_V2.md`'dedir.
 
-**Özet:** 221 KANITLI · 9 TESTSIZ · 0 YOK · 13 KAPSAM DIŞI — **TESTSIZ oranı %3.9** (Faz 1 çıkış sınırı %15; YOL_HARITASI §3).
+**Özet:** 223 KANITLI · 7 TESTSIZ · 0 YOK · 13 KAPSAM DIŞI — **TESTSIZ oranı %3.0** (Faz 1 çıkış sınırı %15; YOL_HARITASI §3).
 
 | Kriter | Karar | Durum | Kod yeri | Test | Kriter metni |
 |---|---|---|---|---|---|
@@ -204,8 +204,8 @@
 | X-8-11 | X-8 | KANITLI | — | `src/lib/doktor-listesi/suzgec.test.ts`<br>`src/lib/doktor-listesi/sorgu.itest.ts`<br>`e2e/admin/doktorlar.spec.ts` | `/doctors` yalnız `DOKTOR` carilerini listeler. Sekmeleri Tümü · Sahipsiz · Eksik fatura bilgisi'dir; süzgeç panelinde hesap sınıfı alanı… |
 | X-8-12 | X-8 | KANITLI | — | `src/lib/doktor-listesi/suzgec.test.ts`<br>`src/lib/doktor-listesi/sorgu.itest.ts`<br>`src/lib/liste/sutun-listeleri.test.ts`<br>`e2e/admin/bayiler.spec.ts`<br>`e2e/operasyon/operasyon.spec.ts` | `/dealers` yalnız `BAYI` carilerini listeler; liste, panel, KPI ve süzgeç bileşenleri Doktorlar'la ortaktır. Sütunlar: Ünvan · Şehir/Bölg… |
 | X-8-13 | X-8 | KANITLI | — | `src/components/doktor/rozetler.test.ts`<br>`e2e/admin/bayiler.spec.ts` | Bakiye metni carinin sınıfından tek yardımcıyla türer: `BAYI`'de "Bayi borçlu" / "Bayi alacaklı", `DOKTOR`'da "Doktor borçlu" / "Doktor a… |
-| X-8-14 | X-8 | TESTSIZ | `src/app/(admin)/doctors/actions.ts`<br>`src/lib/sahiplik.ts` | — | Bayinin yan panelinde ve `/dealers/[id]` detayında Klinik, Sorumlu satıcı ve Devir geçmişi bölümleri ve devir eylemi yoktur; "Tam detaya… |
-| X-8-15 | X-8 | TESTSIZ | `src/app/(admin)/doctors/actions.ts`<br>`src/lib/cari.ts` | — | `/doctors/new` cariyi `DOKTOR`, `/dealers/new` `BAYI` olarak açar; ikisi de yalnız `YONETICI`'dedir. Cari formunda hesap sınıfı seçimi yo… |
+| X-8-14 | X-8 | KANITLI | `src/app/(admin)/doctors/actions.ts`<br>`src/lib/sahiplik.ts` | `src/lib/sahiplik.itest.ts`<br>`e2e/admin/bayiler.spec.ts`<br>`e2e/admin/cari.spec.ts` | Bayinin yan panelinde ve `/dealers/[id]` detayında Klinik, Sorumlu satıcı ve Devir geçmişi bölümleri ve devir eylemi yoktur; "Tam detaya… |
+| X-8-15 | X-8 | KANITLI | `src/app/(admin)/doctors/actions.ts`<br>`src/lib/cari.ts` | `src/lib/yetki.test.ts`<br>`src/lib/cari.itest.ts`<br>`e2e/admin/cari.spec.ts`<br>`e2e/operasyon/operasyon.spec.ts` | `/doctors/new` cariyi `DOKTOR`, `/dealers/new` `BAYI` olarak açar; ikisi de yalnız `YONETICI`'dedir. Cari formunda hesap sınıfı seçimi yo… |
 | X-8-16 | X-8 | TESTSIZ | — | — | Personelin yeni sipariş ekranında (`/orders/new`) cari alanının etiketi "Cari"dir ve bayi seçeneği adının önünde metin öneki değil "Bayi"… |
 | X-8-17 | X-8 | TESTSIZ | — | — | Raporlar'da hesap sınıfı sayfanın üstündeki sekmelerle seçilir: Tümü · Doktorlar · Bayiler (`?sinif=` — eski adresler aynı sonucu verir;… |
 | X-8-18 | X-8 | TESTSIZ | — | — | Raporlar'ın Doktorlar ve Bayiler sekmesinde Dönem Cirosu, Dönem Tahsilatı ve Dönem İadesi yalnız o sınıfın carilerinden hesaplanır. Ciro… |
