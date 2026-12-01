@@ -11,16 +11,20 @@ export function PageHeader({
   title,
   description,
   action,
+  rozet,
 }: {
   title: string;
   description?: string;
   action?: React.ReactNode;
+  /** Başlığın yanındaki durum rozeti (ör. kongre durumu). */
+  rozet?: React.ReactNode;
 }) {
   return (
     <div className="mb-6 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 md:flex md:items-start md:justify-between md:gap-4">
       <div className="contents md:block md:min-w-0">
         <h1 className="flex min-h-(--control-h) items-center text-xl font-semibold text-slate-900 md:block md:min-h-0">
           {title}
+          {rozet && <span className="ml-2 inline-flex align-middle">{rozet}</span>}
         </h1>
         {description && (
           <p className="col-span-2 mt-1 text-sm text-slate-500">{description}</p>

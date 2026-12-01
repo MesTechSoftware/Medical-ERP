@@ -2,6 +2,8 @@ import type Decimal from "decimal.js";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { destekSayilari } from "@/lib/kongre/kongre";
+import { gunMetni, kongreDurumu, type KongreDurumu } from "@/lib/kongre/kural";
+import { bugun, simdi } from "@/lib/zaman";
 import type { KongreSuzgeci } from "@/lib/kongre/suzgec";
 
 /**
@@ -35,6 +37,7 @@ export type EtkinlikSatiri = {
   aktifKatilimci: number;
   /** Aktif katılımların kayıt + konaklama + ulaşım toplamı (kongre bazında). */
   toplamMasraf: Decimal;
+  durum: KongreDurumu;
 };
 
 /** Etkinliklerin aktif katılımcı sayısı ve masraf toplamı — tek gruplu sorgu. */
@@ -49,21 +52,51 @@ async function etkinlikToplamlari(idler: string[]): Promise<Map<string, { adet: 
   return new Map(satirlar.map((s) => [s.congressId, { adet: s.adet, masraf: s.masraf }]));
 }
 
+/** Listenin koşulu (ham SQL): yıl, yurt içi/dışı ve durum — durum `gun` ile tarih karşılaştırmasıdır (K-6-10). */
+function listeKosulu(s: KongreSuzgeci, gun: Prisma.Sql): Prisma.Sql {
+  const ve: Prisma.Sql[] = [];
+  if (s.yil !== null) {
+    const a = yilAraligi(s.yil);
+    ve.push(Prisma.sql`"startDate" >= ${a.gte} AND "startDate" < ${a.lt}`);
+  }
+  if (s.yurt) ve.push(Prisma.sql`"isAbroad" = ${s.yurt === "disi"}`);
+  if (s.durum === "yaklasan") ve.push(Prisma.sql`"startDate" > ${gun}`);
+  if (s.durum === "devam") ve.push(Prisma.sql`"startDate" <= ${gun} AND "endDate" >= ${gun}`);
+  if (s.durum === "tamamlandi") ve.push(Prisma.sql`"endDate" < ${gun}`);
+  return ve.length > 0 ? Prisma.sql`WHERE ${Prisma.join(ve, " AND ")}` : Prisma.empty;
+}
+
+/**
+ * Kongre listesi. Varsayılan sıra (K-6-10): önce yaklaşan ve devam edenler başlangıca göre artan, sonra tamamlananlar
+ * başlangıca göre azalan, eşitlikte kimlik. Bu sıra Prisma `orderBy` ile ifade edilmez: sayfanın kimlikleri ham SQL ile
+ * alınır, satırlar ardından okunur. `gun`: İstanbul günü (`bugun()`); durum saklanmaz.
+ */
 export async function etkinlikListesi(
   s: KongreSuzgeci,
-  sayfa: { skip: number; take: number }
+  sayfa: { skip: number; take: number },
+  gun: Date = bugun(simdi())
 ): Promise<{ satirlar: EtkinlikSatiri[]; toplam: number }> {
-  const ve: Prisma.CongressWhereInput[] = [];
-  if (s.yil !== null) ve.push({ startDate: yilAraligi(s.yil) });
-  if (s.yurt) ve.push({ isAbroad: s.yurt === "disi" });
-  const where: Prisma.CongressWhereInput = ve.length > 0 ? { AND: ve } : {};
-  const [hamlar, toplam] = await Promise.all([
-    prisma.congress.findMany({ where, orderBy: [{ startDate: "desc" }, { id: "asc" }], skip: sayfa.skip, take: sayfa.take, select: KONGRE_SECIMI }),
-    prisma.congress.count({ where }),
+  // `date` kolonu gün metniyle karşılaştırılır: oturumun saat dilimi sonucu kaydırmaz (E-1).
+  const g = Prisma.sql`${gunMetni(gun)}::date`;
+  const kosul = listeKosulu(s, g);
+  const [idler, [{ toplam }]] = await Promise.all([
+    prisma.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "Congress" ${kosul}
+      ORDER BY ("endDate" < ${g}),
+               CASE WHEN "endDate" >= ${g} THEN "startDate" END ASC,
+               "startDate" DESC, id ASC
+      OFFSET ${sayfa.skip} LIMIT ${sayfa.take}`,
+    prisma.$queryRaw<{ toplam: number }[]>`SELECT COUNT(*)::int AS toplam FROM "Congress" ${kosul}`,
   ]);
-  const toplamlar = await etkinlikToplamlari(hamlar.map((c) => c.id));
+  const sira = idler.map((x) => x.id);
+  const [hamlar, toplamlar] = await Promise.all([
+    prisma.congress.findMany({ where: { id: { in: sira } }, select: KONGRE_SECIMI }),
+    etkinlikToplamlari(sira),
+  ]);
+  const satir = new Map(hamlar.map((c) => [c.id, c]));
   return {
-    satirlar: hamlar.map((c) => {
+    satirlar: sira.map((id) => {
+      const c = satir.get(id)!;
       const t = toplamlar.get(c.id);
       return {
         id: c.id,
@@ -75,6 +108,7 @@ export async function etkinlikListesi(
         quota: c.quota,
         aktifKatilimci: t?.adet ?? 0,
         toplamMasraf: t?.masraf ?? new Prisma.Decimal(0),
+        durum: kongreDurumu(c, gun),
       };
     }),
     toplam,

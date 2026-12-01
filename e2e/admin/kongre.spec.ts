@@ -135,3 +135,36 @@ test("tek adımlı seçici: 'Seç' yok; kayıtlı doktor seçicide yok; ?doktor=
   await expect(page.locator("[data-destek-kutusu]")).toContainText("Elif Yıldız");
   await expect(page.getByRole("button", { name: "Katılımcıyı Kaydet" })).toBeVisible();
 });
+
+/** K-6-10 — durum saklanmaz: rozet, Durum süzgeci, varsayılan sıra; tamamlanmış kongreye kayıt engellenmez. */
+test("durum: tamamlanmış kongrede bilgi notu ve kayıt; listede rozet, ?durum= süzgeci ve sıra (K-6-10)", async ({ page }) => {
+  const zaman = Date.now();
+  const gecmis = `E2E Geçmiş ${zaman}`;
+  const bugunku = `E2E Bugün ${zaman}`;
+  await etkinlikAc(page, bugunku);
+  await expect(page.getByRole("heading", { level: 1 }).getByText("Devam ediyor")).toBeVisible();
+  await expect(page.locator("[data-geriye-donuk]")).toHaveCount(0);
+
+  await etkinlikAc(page, gecmis, { gun: "2020-01-10" });
+  await expect(page.getByRole("heading", { level: 1 }).getByText("Tamamlandı")).toBeVisible();
+  await expect(page.locator("[data-geriye-donuk]")).toHaveText("Bu kongre tamamlandı; geriye dönük kayıt giriyorsunuz.");
+  await doktorSec(page, "Burak Şahin");
+  await katilimFormuDoldur(page);
+  await page.getByRole("button", { name: "Katılımcıyı Kaydet" }).click();
+  await expect(page.getByText("Katılımcı eklendi.")).toBeVisible();
+
+  const tablo = page.getByRole("table", { name: "Kongreler" });
+  await page.goto("/congress?per=100");
+  await expect(tablo.getByRole("row", { name: new RegExp(gecmis) })).toContainText("Tamamlandı");
+  await expect(tablo.getByRole("row", { name: new RegExp(bugunku) })).toContainText("Devam ediyor");
+  // Devam eden, tamamlanandan önce gelir.
+  const adlar = await tablo.locator("tbody tr td:first-child").allInnerTexts();
+  expect(adlar.indexOf(bugunku)).toBeLessThan(adlar.indexOf(gecmis));
+
+  await page.goto("/congress?durum=tamamlandi&per=100");
+  await expect(page.getByRole("list", { name: "Etkin süzgeçler" }).getByText("Durum: Tamamlandı")).toBeVisible();
+  await expect(tablo.getByRole("row", { name: new RegExp(gecmis) })).toBeVisible();
+  await expect(tablo.getByRole("row", { name: new RegExp(bugunku) })).toHaveCount(0);
+  await page.goto("/congress?durum=gecersiz");
+  await expect(page.getByRole("list", { name: "Etkin süzgeçler" })).toHaveCount(0);
+});

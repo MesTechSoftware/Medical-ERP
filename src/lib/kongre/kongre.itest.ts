@@ -278,6 +278,48 @@ describe("bildirim yok (K-6-6) — kolonlar şemada durur, uygulama yazmaz ve ok
   });
 });
 
+describe("durum (K-6-10) — saklanmaz; süzgeç ve varsayılan sıra", () => {
+  const BUGUN = gunCoz("2026-12-10")!;
+  const kongre = async (bas: string, bit: string) => {
+    no += 1;
+    return prisma.congress.create({
+      data: { name: `D${no}`, startDate: gunCoz(bas)!, endDate: gunCoz(bit)!, location: "X", isAbroad: false, createdById: yonetici.id },
+    });
+  };
+
+  it("varsayılan sıra: yaklaşan ve devam edenler başlangıca göre artan, sonra tamamlananlar başlangıca göre azalan; satırda durum", async () => {
+    const eskiBitmis = await kongre("2026-01-05", "2026-01-06");
+    const yakinBitmis = await kongre("2026-11-20", "2026-11-22");
+    const devam = await kongre("2026-12-09", "2026-12-11");
+    const bugunBasliyor = await kongre("2026-12-10", "2026-12-10");
+    const ileride = await kongre("2027-02-01", "2027-02-03");
+    const l = await etkinlikListesi(BOS_SUZGEC, { skip: 0, take: 50 }, BUGUN);
+    expect(l.satirlar.map((x) => x.id)).toEqual([devam.id, bugunBasliyor.id, ileride.id, yakinBitmis.id, eskiBitmis.id]);
+    expect(l.satirlar.map((x) => x.durum)).toEqual(["devam", "devam", "yaklasan", "tamamlandi", "tamamlandi"]);
+    // Sayfalama aynı sırayı böler.
+    expect((await etkinlikListesi(BOS_SUZGEC, { skip: 2, take: 2 }, BUGUN)).satirlar.map((x) => x.id)).toEqual([ileride.id, yakinBitmis.id]);
+  });
+
+  it("?durum= süzgeci tarih karşılaştırmasıdır; yıl ve yurt süzgeciyle birleşir", async () => {
+    const bitmis = await kongre("2026-11-20", "2026-11-22");
+    const devam = await kongre("2026-12-09", "2026-12-11");
+    const ileride = await kongre("2027-02-01", "2027-02-03");
+    const idler = async (durum: "yaklasan" | "devam" | "tamamlandi", ek = {}) =>
+      (await etkinlikListesi({ ...BOS_SUZGEC, durum, ...ek }, { skip: 0, take: 50 }, BUGUN)).satirlar.map((x) => x.id);
+    expect(await idler("tamamlandi")).toEqual([bitmis.id]);
+    expect(await idler("devam")).toEqual([devam.id]);
+    expect(await idler("yaklasan")).toEqual([ileride.id]);
+    expect(await idler("yaklasan", { yil: 2026 })).toEqual([]);
+    expect((await etkinlikListesi({ ...BOS_SUZGEC, durum: "devam" }, { skip: 0, take: 50 }, BUGUN)).toplam).toBe(1);
+  });
+
+  it("tamamlanmış kongreye katılım engellenmez", async () => {
+    const c = await etkinlik({ baslangic: "2020-03-01" });
+    const d = await doktor();
+    expect((await ekle(c.id, veri(d.id), operasyon)).durum).toBe("BASARILI");
+  });
+});
+
 describe("katılımcı seçicisi (K-6-11)", () => {
   it("o kongrede aktif katılımı olan doktor listelenmez; iptal edilen yeniden listelenir; başka kongre etkilenmez", async () => {
     const [c, baska] = [await etkinlik({ baslangic: "2026-12-10" }), await etkinlik({ baslangic: "2026-12-11" })];

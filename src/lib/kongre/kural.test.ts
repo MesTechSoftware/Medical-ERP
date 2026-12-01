@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { asilanSinirlar, buYil, etkinlikYili, gunCoz, gunMetni, sinirBildirimleri } from "./kural";
+import { asilanSinirlar, buYil, DURUM_METNI, etkinlikYili, gunCoz, gunMetni, kongreDurumu, sinirBildirimleri } from "./kural";
+import { bugun } from "@/lib/zaman";
 
 // Kongrelerin saf kuralları — KABUL_KRITERLERI K-6-3, K-6-4 (KARARLAR §5.24, §5.25).
 
@@ -41,5 +42,34 @@ describe("yalnız kontenjan (K-6-4, §5.25 (l))", () => {
     const a = asilanSinirlar({ aktifKatilimci: 1, quota: 1 });
     expect(sinirBildirimleri(a, "OPERASYON")).toEqual([{ kademe: "SERT", kural_kodu: "KONGRE_KONTENJAN", parametreler: { kontenjan: 1, yoneticiGerekir: 1 } }]);
     expect(sinirBildirimleri(a, "YONETICI")).toEqual([{ kademe: "YUMUSAK", kural_kodu: "KONGRE_KONTENJAN", parametreler: { kontenjan: 1 } }]);
+  });
+});
+
+describe("kongre durumu (K-6-10) — saklanmaz, İstanbul gününden", () => {
+  const k = (bas: string, bit: string) => ({ startDate: gun(bas), endDate: gun(bit) });
+
+  it("başlangıçtan önce Yaklaşan; başlangıç ve bitiş günü dahil Devam ediyor; bitişin ertesi günü Tamamlandı", () => {
+    const c = k("2026-12-10", "2026-12-12");
+    expect(kongreDurumu(c, gun("2026-12-09"))).toBe("yaklasan");
+    expect(kongreDurumu(c, gun("2026-12-10"))).toBe("devam");
+    expect(kongreDurumu(c, gun("2026-12-11"))).toBe("devam");
+    expect(kongreDurumu(c, gun("2026-12-12"))).toBe("devam");
+    expect(kongreDurumu(c, gun("2026-12-13"))).toBe("tamamlandi");
+  });
+
+  it("tek günlük kongre o gün devam eder", () => {
+    const c = k("2026-12-10", "2026-12-10");
+    expect([gun("2026-12-09"), gun("2026-12-10"), gun("2026-12-11")].map((g) => kongreDurumu(c, g))).toEqual(["yaklasan", "devam", "tamamlandi"]);
+  });
+
+  it("İstanbul gece yarısı sınırı: 9 Aralık 21:00 UTC (10 Aralık 00:00 İstanbul) başlangıç günüdür", () => {
+    const c = k("2026-12-10", "2026-12-10");
+    expect(kongreDurumu(c, bugun(new Date("2026-12-09T20:59:59Z")))).toBe("yaklasan");
+    expect(kongreDurumu(c, bugun(new Date("2026-12-09T21:00:00Z")))).toBe("devam");
+    expect(kongreDurumu(c, bugun(new Date("2026-12-10T21:00:00Z")))).toBe("tamamlandi");
+  });
+
+  it("rozet metinleri", () => {
+    expect(DURUM_METNI).toEqual({ yaklasan: "Yaklaşan", devam: "Devam ediyor", tamamlandi: "Tamamlandı" });
   });
 });

@@ -1,4 +1,5 @@
 import { ilk, kimlik, secenek, type Parametreler } from "@/lib/liste/parametreler";
+import { DURUM_METNI, type KongreDurumu } from "@/lib/kongre/kural";
 
 /**
  * Kongreler ekranının süzgeci (KARARLAR §5.24, §5.25; spec 2026-11-30 §2.4); adres çubuğunda durur, geçersiz değer
@@ -12,9 +13,11 @@ export type KongreSuzgeci = {
   /** Kongre başlangıç yılı. */
   yil: number | null;
   yurt: "ici" | "disi" | null;
+  /** Türetilmiş durum (K-6-10); saklanmaz, sorguda tarih karşılaştırmasıdır. */
+  durum: KongreDurumu | null;
 };
 
-export const BOS_SUZGEC: KongreSuzgeci = { gorunum: "etkinlik", yil: null, yurt: null };
+export const BOS_SUZGEC: KongreSuzgeci = { gorunum: "etkinlik", yil: null, yurt: null, durum: null };
 
 export type { Parametreler };
 
@@ -26,8 +29,9 @@ export function suzgecCoz(p: Parametreler): { suzgec: KongreSuzgeci; doktor: str
     suzgec: {
       gorunum,
       yil: yil !== null && yil >= 2000 && yil <= 2100 ? yil : null,
-      // Yurt içi/dışı süzgeci kongre görünümünündür.
+      // Yurt içi/dışı ve durum süzgeci kongre görünümünündür.
       yurt: gorunum === "etkinlik" ? secenek(ilk(p, "yurt"), ["ici", "disi"] as const) : null,
+      durum: gorunum === "etkinlik" ? secenek(ilk(p, "durum"), ["yaklasan", "devam", "tamamlandi"] as const) : null,
     },
     doktor: kimlik(ilk(p, "doktor")),
   };
@@ -38,6 +42,7 @@ export function kongreAdresi(s: KongreSuzgeci, ek: { page?: number; per?: number
   if (s.gorunum === "doktor") p.set("gorunum", "doktor");
   if (s.yil !== null) p.set("yil", String(s.yil));
   if (s.yurt) p.set("yurt", s.yurt);
+  if (s.durum) p.set("durum", s.durum);
   if (ek.page !== undefined && ek.page > 1) p.set("page", String(ek.page));
   if (ek.per !== undefined) p.set("per", String(ek.per));
   const q = p.toString();
@@ -48,9 +53,10 @@ export function etkinSuzgecler(s: KongreSuzgeci): { anahtar: string; etiket: str
   const liste: { anahtar: string; etiket: string; kaldirAdresi: string }[] = [];
   if (s.yil !== null && s.gorunum === "etkinlik") liste.push({ anahtar: "yil", etiket: `Yıl: ${s.yil}`, kaldirAdresi: kongreAdresi({ ...s, yil: null }) });
   if (s.yurt) liste.push({ anahtar: "yurt", etiket: s.yurt === "disi" ? "Yurt dışı" : "Yurt içi", kaldirAdresi: kongreAdresi({ ...s, yurt: null }) });
+  if (s.durum) liste.push({ anahtar: "durum", etiket: `Durum: ${DURUM_METNI[s.durum]}`, kaldirAdresi: kongreAdresi({ ...s, durum: null }) });
   return liste;
 }
 
 export function bosDurum(s: KongreSuzgeci): "hic-kayit" | "suzgecli" {
-  return s.yil !== null || s.yurt ? "suzgecli" : "hic-kayit";
+  return s.yil !== null || s.yurt || s.durum ? "suzgecli" : "hic-kayit";
 }

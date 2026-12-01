@@ -5,11 +5,11 @@ import { expect, type Page } from "@playwright/test";
 // İstanbul günü: seed ve kongre yılı İstanbul takviminden okunur (UTC 00–03 arası bir gün geride kalırdı).
 const bugun = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
 
-export async function etkinlikAc(page: Page, ad: string, o: { kontenjan?: number } = {}) {
+export async function etkinlikAc(page: Page, ad: string, o: { kontenjan?: number; gun?: string } = {}) {
   await page.goto("/congress/new");
   await page.getByLabel("Ad", { exact: true }).fill(ad);
-  await page.getByLabel("Başlangıç").fill(bugun());
-  await page.getByLabel("Bitiş").fill(bugun());
+  await page.getByLabel("Başlangıç").fill(o.gun ?? bugun());
+  await page.getByLabel("Bitiş").fill(o.gun ?? bugun());
   await page.getByLabel("Yer").fill("Ankara");
   await page.getByLabel("Yurt içi / dışı").selectOption("0");
   if (o.kontenjan !== undefined) await page.getByLabel("Kontenjan (isteğe bağlı)").fill(String(o.kontenjan));

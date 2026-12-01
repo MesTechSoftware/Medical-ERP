@@ -9,7 +9,8 @@ import { SUZGEC_ETIKETI } from "@/components/liste/SuzgecAlani";
 import { KONTROL_COK_SATIR, KONTROL_TEK_SATIR, buton } from "@/components/stil";
 import { formatDateTime, formatGun, formatSayi } from "@/lib/format";
 import { kongreOturumu } from "@/lib/kongre/erisim";
-import { etkinlikYili } from "@/lib/kongre/kural";
+import { etkinlikYili, kongreDurumu } from "@/lib/kongre/kural";
+import { DurumRozeti } from "../DurumRozeti";
 import { etkinlikDetayi, katilimciSecenekleri, secilenDoktorBilgisi } from "@/lib/kongre/sorgu";
 import { ilk, kimlik, type Parametreler } from "@/lib/liste/parametreler";
 import { GEREKCE_AZAMI } from "@/lib/sonuc";
@@ -41,11 +42,14 @@ export default async function KongreDetayPage({ params, searchParams }: { params
   const [secenekler, secilen] = await Promise.all([katilimciSecenekleri(c.id), doktorId ? secilenDoktorBilgisi(doktorId, yil, c.id) : null]);
   const yonetici = session.user.role === "YONETICI";
   const kontenjanDolu = c.quota !== null && detay.aktifKatilimci >= c.quota;
+  // Durum saklanmaz, İstanbul gününden türetilir (K-6-10).
+  const durum = kongreDurumu(c);
 
   return (
     <div className="space-y-4">
       <PageHeader
         title={c.name}
+        rozet={<DurumRozeti durum={durum} />}
         description={`${formatGun(c.startDate)}${c.endDate.getTime() !== c.startDate.getTime() ? ` – ${formatGun(c.endDate)}` : ""} · ${c.location} · ${c.isAbroad ? "Yurt dışı" : "Yurt içi"}`}
         action={
           <Link href="/congress" className={buton("metin")}>
@@ -88,6 +92,12 @@ export default async function KongreDetayPage({ params, searchParams }: { params
 
       <Card>
         <h2 className="mb-3 text-sm font-semibold text-slate-900">Katılımcı Ekle</h2>
+        {/* Tamamlanmış kongreye kayıt engellenmez; yalnız bilgidir (§5.25 (o)). */}
+        {durum === "tamamlandi" && (
+          <p data-geriye-donuk className="mb-3 rounded-lg bg-information-bg px-3 py-2 text-sm text-information">
+            Bu kongre tamamlandı; geriye dönük kayıt giriyorsunuz.
+          </p>
+        )}
         <KatilimciSecici
           congressId={c.id}
           deger={secilen && !secilen.kayitli ? secilen.id : ""}

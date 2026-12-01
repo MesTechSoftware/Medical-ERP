@@ -13,7 +13,8 @@ import { SuzgecFormu } from "@/components/liste/SuzgecFormu";
 import { BAGLANTI, KONTROL_TEK_SATIR, buton } from "@/components/stil";
 import { formatGun, formatSayi } from "@/lib/format";
 import { kongreOturumu } from "@/lib/kongre/erisim";
-import { buYil } from "@/lib/kongre/kural";
+import { buYil, DURUM_METNI, type KongreDurumu } from "@/lib/kongre/kural";
+import { DurumRozeti } from "./DurumRozeti";
 import { doktorBazliSayilar, etkinlikListesi } from "@/lib/kongre/sorgu";
 import { BOS_SUZGEC, bosDurum, etkinSuzgecler, kongreAdresi, suzgecCoz, type Parametreler } from "@/lib/kongre/suzgec";
 import { sayfaCoz, sayfaDisi } from "@/lib/liste/sayfa";
@@ -77,13 +78,25 @@ export default async function KongrePage({ searchParams }: { searchParams: Promi
               />
             </SuzgecAlani>
             {!doktorGorunumu && (
-              <SuzgecAlani id="kongre-yurt" etiket="Yurt içi / dışı">
-                <select id="kongre-yurt" name="yurt" defaultValue={suzgec.yurt ?? ""} className={KONTROL_TEK_SATIR}>
-                  <option value="">Tümü</option>
-                  <option value="ici">Yurt içi</option>
-                  <option value="disi">Yurt dışı</option>
-                </select>
-              </SuzgecAlani>
+              <>
+                <SuzgecAlani id="kongre-yurt" etiket="Yurt içi / dışı">
+                  <select id="kongre-yurt" name="yurt" defaultValue={suzgec.yurt ?? ""} className={KONTROL_TEK_SATIR}>
+                    <option value="">Tümü</option>
+                    <option value="ici">Yurt içi</option>
+                    <option value="disi">Yurt dışı</option>
+                  </select>
+                </SuzgecAlani>
+                <SuzgecAlani id="kongre-durum" etiket="Durum">
+                  <select id="kongre-durum" name="durum" defaultValue={suzgec.durum ?? ""} className={KONTROL_TEK_SATIR}>
+                    <option value="">Tümü</option>
+                    {(Object.keys(DURUM_METNI) as KongreDurumu[]).map((d) => (
+                      <option key={d} value={d}>
+                        {DURUM_METNI[d]}
+                      </option>
+                    ))}
+                  </select>
+                </SuzgecAlani>
+              </>
             )}
             <button type="submit" className={buton("ikincil")}>
               <Ikon ad="filtrele" />
@@ -121,12 +134,13 @@ function EtkinlikTablosu({ satirlar, temizle }: { satirlar: EtkinlikSatirlari; t
             <th>Yurt içi / dışı</th>
             <th className="sayi">Katılımcı</th>
             <th className="sayi">{tabanli("Toplam masraf", BRUT)}</th>
+            <th>Durum</th>
           </tr>
         </thead>
         <tbody>
           {satirlar.length === 0 && (
             <BosDurum
-              colSpan={6}
+              colSpan={7}
               ikon={temizle ? "filtrele" : "yeni"}
               baslik={temizle ? "Bu süzgeçlere uyan kongre yok." : "Henüz kongre kaydı yok."}
               temizleAdresi={temizle}
@@ -151,6 +165,9 @@ function EtkinlikTablosu({ satirlar, temizle }: { satirlar: EtkinlikSatirlari; t
               </td>
               <td className="sayi">
                 <Tutar deger={c.toplamMasraf} taban={BRUT} baslikta />
+              </td>
+              <td>
+                <DurumRozeti durum={c.durum} />
               </td>
             </tr>
           ))}

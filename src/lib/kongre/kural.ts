@@ -1,6 +1,6 @@
 import type { Role } from "@/generated/prisma/enums";
 import { sert, yumusak, type Bildirim, type KuralKodu } from "@/lib/sonuc";
-import { takvimYili, yerelGunAraligi } from "@/lib/zaman";
+import { bugun, simdi, takvimYili, yerelGunAraligi } from "@/lib/zaman";
 
 /**
  * Kongrelerin saf kuralları (K-6 §(6); KARARLAR §5.24, §5.25 (l)). Veritabanına dokunmaz: sayılar `kongre.ts`'ten
@@ -31,6 +31,19 @@ export function gunCoz(metin: string): Date | null {
 /** `date` kolonu → `YYYY-AA-GG` (form değeri). */
 export function gunMetni(gun: Date): string {
   return gun.toISOString().slice(0, 10);
+}
+
+export type KongreDurumu = "yaklasan" | "devam" | "tamamlandi";
+
+export const DURUM_METNI: Record<KongreDurumu, string> = { yaklasan: "Yaklaşan", devam: "Devam ediyor", tamamlandi: "Tamamlandı" };
+
+/**
+ * Kongrenin durumu (KARARLAR §5.25 (o), K-6-10): saklanmaz, İstanbul gününden türetilir. `date` kolonları ve `bugun()`
+ * aynı biçimdedir (UTC gece yarısı): başlangıç ve bitiş günü dahil "devam".
+ */
+export function kongreDurumu(c: { startDate: Date; endDate: Date }, gun: Date = bugun(simdi())): KongreDurumu {
+  if (gun < c.startDate) return "yaklasan";
+  return gun > c.endDate ? "tamamlandi" : "devam";
 }
 
 /** Yeni katılımın kontenjana etkisi: kongrenin aktif katılımcısı ve kontenjanı (boş: sınırsız). */
