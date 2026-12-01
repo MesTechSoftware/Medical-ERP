@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "@/lib/db";
 import type { EtkinlikVerisi, KatilimVerisi } from "@/lib/kongre/form";
 import { destekSayilari, etkinlikAc, etkinlikGuncelle, katilimEkle, katilimIptal, type KongreAktoru } from "@/lib/kongre/kongre";
-import { doktorBazliSayilar, etkinlikDetayi, etkinlikListesi, katilimciSecenekleri, secilenDoktorBilgisi } from "@/lib/kongre/sorgu";
+import { doktorBazliOzet, doktorKatilimlari, doktorKongrePaneli, etkinlikDetayi, etkinlikListesi, katilimciSecenekleri, secilenDoktorBilgisi } from "@/lib/kongre/sorgu";
 import { BOS_SUZGEC, suzgecCoz } from "@/lib/kongre/suzgec";
 import { gunCoz, gunMetni } from "@/lib/kongre/kural";
 import { yeniDoktorVerisi } from "../../../test/integration/referans";
@@ -350,6 +350,58 @@ describe("katılımcı seçicisi (K-6-11)", () => {
   });
 });
 
+describe("doktor bazlı görünüm (K-6-12)", () => {
+  it("katılım sayısı ve toplam masraf; iptal sayılmaz; yıl kongrenin başlangıç yılı; satır toplamı = paneldeki aktif masraf", async () => {
+    const d = await doktor();
+    const [a, b, iptalEdilen, gelecekYil] = [
+      await etkinlik({ baslangic: "2026-03-10", yurtDisi: true }),
+      await etkinlik({ baslangic: "2026-12-31" }),
+      await etkinlik({ baslangic: "2026-06-10" }),
+      await etkinlik({ baslangic: "2027-01-01" }),
+    ];
+    await ekle(a.id, veri(d.id, { registrationFee: new Decimal("100"), accommodationFee: new Decimal("20.25"), transportFee: new Decimal("0") }), yonetici);
+    await ekle(b.id, veri(d.id, { registrationFee: new Decimal("50"), accommodationFee: new Decimal("0"), transportFee: new Decimal("9.75") }), yonetici);
+    await ekle(iptalEdilen.id, veri(d.id, { registrationFee: new Decimal("999") }), yonetici);
+    await ekle(gelecekYil.id, veri(d.id, { registrationFee: new Decimal("777") }), yonetici);
+    const k = await prisma.congressAttendance.findFirstOrThrow({ where: { congressId: iptalEdilen.id } });
+    await prisma.$transaction((tx) => katilimIptal(k.id, iptalEdilen.id, "Gitmedi", yonetici, tx));
+
+    const [satir] = (await doktorBazliOzet(2026, { skip: 0, take: 50 })).satirlar;
+    expect([satir.yillik, satir.yurtdisi, satir.masraf.toFixed(2)]).toEqual([2, 1, "180.00"]);
+    const panel = await doktorKatilimlari(d.id, 2026);
+    // Panel iptal edileni de listeler (durumuyla); 2027 kongresi yoktur.
+    expect(panel.map((x) => [x.congressId, x.iptal])).toEqual([
+      [a.id, false],
+      [iptalEdilen.id, true],
+      [b.id, false],
+    ]);
+    const aktifToplam = panel.filter((x) => !x.iptal).reduce((t, x) => t.plus(x.masraf), new Decimal(0));
+    expect(aktifToplam.toFixed(2)).toBe(satir.masraf.toFixed(2));
+    expect((await doktorBazliOzet(2027, { skip: 0, take: 50 })).satirlar[0].masraf.toFixed(2)).toBe("1277.50");
+    // Panelin toplamı satırla aynı koşuldan (aktif katılımlar).
+    const p = (await doktorKongrePaneli(d.id, 2026))!;
+    expect([p.aktif, p.toplamMasraf.toFixed(2)]).toEqual([satir.yillik, satir.masraf.toFixed(2)]);
+    expect(await doktorKongrePaneli((await doktor({ accountClass: "BAYI" })).id, 2026)).toBeNull();
+  });
+
+  it("sıra: masraf azalan, eşitlikte katılım sayısı azalan, sonra ad", async () => {
+    const pahali = await prisma.doctor.create({ data: yeniDoktorVerisi("Zeki Pahalı") });
+    const ikiKez = await prisma.doctor.create({ data: yeniDoktorVerisi("Ayla İki") });
+    const birKez = await prisma.doctor.create({ data: yeniDoktorVerisi("Ahmet Bir") });
+    const ayniBirKez = await prisma.doctor.create({ data: yeniDoktorVerisi("Ahmet Ayni") });
+    const [c1, c2] = [await etkinlik({ baslangic: "2026-04-01" }), await etkinlik({ baslangic: "2026-05-01" })];
+    const tutar = (t: string) => ({ registrationFee: new Decimal(t), accommodationFee: new Decimal("0"), transportFee: new Decimal("0") });
+    await ekle(c1.id, veri(pahali.id, tutar("5000")), yonetici);
+    await ekle(c1.id, veri(ikiKez.id, tutar("500")), yonetici);
+    await ekle(c2.id, veri(ikiKez.id, tutar("500")), yonetici);
+    await ekle(c1.id, veri(birKez.id, tutar("1000")), yonetici);
+    await ekle(c2.id, veri(ayniBirKez.id, tutar("1000")), yonetici);
+    const r = await doktorBazliOzet(2026, { skip: 0, take: 50 });
+    expect(r.satirlar.map((x) => x.fullName)).toEqual(["Zeki Pahalı", "Ayla İki", "Ahmet Ayni", "Ahmet Bir"]);
+    expect((await doktorBazliOzet(2026, { skip: 1, take: 2 })).satirlar.map((x) => x.fullName)).toEqual(["Ayla İki", "Ahmet Ayni"]);
+  });
+});
+
 describe("denetim kaydı aynı transaction'da (K-6-7)", () => {
   it("denetim kaydı yazılamazsa katılım da yazılmaz", async () => {
     const c = await etkinlik({ baslangic: "2026-12-10" });
@@ -402,12 +454,14 @@ describe("koruma (K-6-9)", () => {
     expect(yasak).toEqual([]);
   });
 
-  it("doktor bazlı görünüm yalnız sayıları okur — tutar alanı yoktur", async () => {
+  it("doktor bazlı görünüm ciro, alım ve bakiye okumaz: satır ve panel alanları yalnız katılım ve masraftır", async () => {
     const d = await doktor();
     await ikiDestek(d.id, true);
-    const r = await doktorBazliSayilar(2026, { skip: 0, take: 50 });
+    const r = await doktorBazliOzet(2026, { skip: 0, take: 50 });
     expect(r.toplam).toBe(1);
-    expect(Object.keys(r.satirlar[0]).sort()).toEqual(["clinic", "doctorId", "fullName", "yillik", "yurtdisi"]);
+    expect(Object.keys(r.satirlar[0]).sort()).toEqual(["clinic", "doctorId", "fullName", "masraf", "yillik", "yurtdisi"]);
     expect(r.satirlar[0]).toMatchObject({ doctorId: d.id, yillik: 2, yurtdisi: 2 });
+    const k = await doktorKatilimlari(d.id, 2026);
+    expect(Object.keys(k[0]).sort()).toEqual(["congressId", "endDate", "id", "iptal", "isAbroad", "kongre", "masraf", "reason", "startDate"]);
   });
 });

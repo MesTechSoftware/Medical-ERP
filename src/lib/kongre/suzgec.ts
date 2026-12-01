@@ -21,7 +21,7 @@ export const BOS_SUZGEC: KongreSuzgeci = { gorunum: "etkinlik", yil: null, yurt:
 
 export type { Parametreler };
 
-export function suzgecCoz(p: Parametreler): { suzgec: KongreSuzgeci; doktor: string | null } {
+export function suzgecCoz(p: Parametreler): { suzgec: KongreSuzgeci; doktor: string | null; detay: string | null } {
   const y = ilk(p, "yil");
   const yil = y !== null && /^\d{4}$/.test(y) ? parseInt(y, 10) : null;
   const gorunum = ilk(p, "gorunum") === "doktor" ? "doktor" : "etkinlik";
@@ -34,10 +34,12 @@ export function suzgecCoz(p: Parametreler): { suzgec: KongreSuzgeci; doktor: str
       durum: gorunum === "etkinlik" ? secenek(ilk(p, "durum"), ["yaklasan", "devam", "tamamlandi"] as const) : null,
     },
     doktor: kimlik(ilk(p, "doktor")),
+    // Doktor bazlı görünümün yan paneli (K-6-12).
+    detay: gorunum === "doktor" ? kimlik(ilk(p, "detay")) : null,
   };
 }
 
-export function kongreAdresi(s: KongreSuzgeci, ek: { page?: number; per?: number } = {}): string {
+export function kongreAdresi(s: KongreSuzgeci, ek: { page?: number; per?: number; detay?: string } = {}): string {
   const p = new URLSearchParams();
   if (s.gorunum === "doktor") p.set("gorunum", "doktor");
   if (s.yil !== null) p.set("yil", String(s.yil));
@@ -45,6 +47,7 @@ export function kongreAdresi(s: KongreSuzgeci, ek: { page?: number; per?: number
   if (s.durum) p.set("durum", s.durum);
   if (ek.page !== undefined && ek.page > 1) p.set("page", String(ek.page));
   if (ek.per !== undefined) p.set("per", String(ek.per));
+  if (ek.detay !== undefined) p.set("detay", ek.detay);
   const q = p.toString();
   return q ? `/congress?${q}` : "/congress";
 }

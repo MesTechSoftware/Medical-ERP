@@ -6,7 +6,7 @@
 > Kod yeri, kriter metninde anılan fonksiyonun tanımlandığı dosyadır. Eski PRD matrisi (8 Ağustos 2026)
 > `docs/arsiv/TRACEABILITY_PRD_V2.md`'dedir.
 
-**Özet:** 229 KANITLI · 1 TESTSIZ · 0 YOK · 13 KAPSAM DIŞI — **TESTSIZ oranı %0.4** (Faz 1 çıkış sınırı %15; YOL_HARITASI §3).
+**Özet:** 230 KANITLI · 0 TESTSIZ · 0 YOK · 13 KAPSAM DIŞI — **TESTSIZ oranı %0.0** (Faz 1 çıkış sınırı %15; YOL_HARITASI §3).
 
 | Kriter | Karar | Durum | Kod yeri | Test | Kriter metni |
 |---|---|---|---|---|---|
@@ -37,7 +37,7 @@
 | K-6-9 | K-6 | KANITLI | — | `src/lib/kongre/kongre.itest.ts`<br>`e2e/admin/kongre.spec.ts` | Kongre ekranlarında ciro, alım ve bakiye gösterilmez; ~~doktor bazlı görünüm yalnız destek sayılarını gösterir ve sorgusu tutar alanı seç… |
 | K-6-10 | K-6 | KANITLI | — | `src/lib/kongre/kural.test.ts`<br>`src/lib/kongre/suzgec.test.ts`<br>`src/lib/kongre/kongre.itest.ts`<br>`e2e/admin/kongre.spec.ts` | Kongre durumu saklanmaz, İstanbul gününden (`bugun(simdi())`) türetilir: bugün başlangıçtan önceyse "Yaklaşan", başlangıç ≤ bugün ≤ bitiş… |
 | K-6-11 | K-6 | KANITLI | `src/lib/kongre/kongre.ts` | `src/lib/kongre/kongre.itest.ts`<br>`e2e/admin/kongre.spec.ts` | Katılımcı seçicisi (`katilimciSecenekleri(congressId)`) o kongrede iptal edilmemiş katılımı olan doktoru listelemez; katılımı iptal edilm… |
-| K-6-12 | K-6 | TESTSIZ | — | — | Doktor bazlı görünüm (`?gorunum=doktor`, seçili yıl; varsayılan İstanbul gününün yılı) her doktor için Doktor, Klinik, seçili yılın katıl… |
+| K-6-12 | K-6 | KANITLI | — | `src/lib/kongre/kongre.itest.ts`<br>`e2e/admin/kongre.spec.ts` | Doktor bazlı görünüm (`?gorunum=doktor`, seçili yıl; varsayılan İstanbul gününün yılı) her doktor için Doktor, Klinik, seçili yılın katıl… |
 | K-6-13 | K-6 | KANITLI | — | `src/lib/sozluk.test.ts`<br>`src/components/menu.test.ts`<br>`e2e/admin/kongre.spec.ts`<br>`e2e/operasyon/kongre.spec.ts`<br>`e2e/seller/kongre.spec.ts` | Kongre ekranlarının başlığı, sayfa adı (metadata), geri bağlantısı, tablo adları ve düğmeleri "Kongreler" / "Kongre" / "Yeni Kongre" der;… |
 | K-7-1 | K-7 | KANITLI | — | `src/lib/ice-aktarim/ice-aktarim.itest.ts`<br>`src/lib/ice-aktarim/urun-fiyat.itest.ts`<br>`src/lib/ice-aktarim/acilis.itest.ts` | Geçiş şablonları sistemden üretilir (ekranda ve `npm run sablon:uret`); ürün şablonu KDV oranını **kodla** taşır, ÜTS sütununu okumaz; aç… |
 | K-8-1 | K-8 | KAPSAM DIŞI | — | — | — |

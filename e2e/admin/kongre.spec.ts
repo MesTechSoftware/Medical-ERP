@@ -168,3 +168,29 @@ test("durum: tamamlanmış kongrede bilgi notu ve kayıt; listede rozet, ?durum=
   await page.goto("/congress?durum=gecersiz");
   await expect(page.getByRole("list", { name: "Etkin süzgeçler" })).toHaveCount(0);
 });
+
+/** K-6-12 — doktor bazlı görünüm: katılım ve toplam masraf; satır paneli açar, panel toplamı satıra eşittir. */
+test("doktor bazlı: masraf sütunu, sıra masrafa göre; ad paneli açar, panel katılımları ve aynı toplamı gösterir (K-6-12)", async ({ page }) => {
+  await page.goto("/congress?gorunum=doktor");
+  const tablo = page.getByRole("table", { name: "Doktor bazlı katılım" });
+  await expect(tablo.getByRole("columnheader", { name: /Toplam kongre masrafı/ })).toBeVisible();
+  const satir = tablo.getByRole("row", { name: /Kaan Öz/ });
+  await expect(satir).toContainText("yurt dışı 2");
+  const satirToplami = (await satir.locator("td").last().innerText()).trim();
+  expect(satirToplami).toMatch(/^₺[\d.]+,\d{2}$/);
+  // Sıra masrafa göre azalan.
+  const tutarlar = (await tablo.locator("tbody tr td:last-child").allInnerTexts()).map((t) => parseInt(t.replace(/[^\d]/g, ""), 10));
+  expect([...tutarlar].sort((a, b) => b - a)).toEqual(tutarlar);
+
+  await satir.getByRole("link", { name: /Kaan Öz/ }).click();
+  await expect(page).toHaveURL(/gorunum=doktor.*detay=/);
+  const panel = page.getByRole("dialog", { name: /Kaan Öz/ });
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Uluslararası Estetik Tıp Sempozyumu" })).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Akdeniz Plastik Cerrahi Toplantısı" })).toBeVisible();
+  await expect(panel.getByRole("region", { name: /özeti/ })).toContainText(satirToplami);
+  await expect(panel).not.toContainText(/ciro|bakiye/i);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).not.toHaveURL(/detay=/);
+});

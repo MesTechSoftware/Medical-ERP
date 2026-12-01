@@ -115,22 +115,29 @@ export async function etkinlikListesi(
   };
 }
 
-/** Doktor bazlı satır: katılım sayıları (K-6-3). */
-export type DoktorDestekSatiri = { doctorId: string; fullName: string; clinic: string | null; yillik: number; yurtdisi: number };
+/**
+ * Doktor bazlı satır (K-6-12): seçili yılın katılım sayısı, yurt dışı sayısı ve toplam kongre masrafı (brüt). Bu geçmiş
+ * harcamanın toplamıdır — hak, bakiye ya da hedef değildir (§5.25 (m)); ciro, alım ve bakiye okunmaz (§5.25 (n)).
+ */
+export type DoktorOzetSatiri = { doctorId: string; fullName: string; clinic: string | null; yillik: number; yurtdisi: number; masraf: Decimal };
 
-/** Seçili yılda desteği olan doktorlar, çok destek alan önce; iptal edilmiş katılım sayılmaz. */
-export async function doktorBazliSayilar(yil: number, sayfa: { skip: number; take: number }): Promise<{ satirlar: DoktorDestekSatiri[]; toplam: number }> {
+/**
+ * Seçili yılda katılımı olan doktorlar; sıra masraf azalan, katılım sayısı azalan, ad, kimlik. İptal edilmiş katılım
+ * sayıya ve masrafa girmez; yıl kongrenin başlangıç yılıdır. Yalnız katılım, kongre ve cari tablosu okunur (K-6-9).
+ */
+export async function doktorBazliOzet(yil: number, sayfa: { skip: number; take: number }): Promise<{ satirlar: DoktorOzetSatiri[]; toplam: number }> {
   const a = yilAraligi(yil);
   const [satirlar, [{ toplam }]] = await Promise.all([
-    prisma.$queryRaw<DoktorDestekSatiri[]>`
+    prisma.$queryRaw<DoktorOzetSatiri[]>`
       SELECT d.id AS "doctorId", d."fullName", d.clinic,
-             COUNT(*)::int AS yillik, COUNT(*) FILTER (WHERE c."isAbroad")::int AS yurtdisi
+             COUNT(*)::int AS yillik, COUNT(*) FILTER (WHERE c."isAbroad")::int AS yurtdisi,
+             COALESCE(SUM(k."registrationFee" + k."accommodationFee" + k."transportFee"), 0) AS masraf
       FROM "CongressAttendance" k
       JOIN "Congress" c ON c.id = k."congressId"
       JOIN "Doctor" d ON d.id = k."doctorId"
       WHERE k."cancelledAt" IS NULL AND c."startDate" >= ${a.gte} AND c."startDate" < ${a.lt}
       GROUP BY d.id, d."fullName", d.clinic
-      ORDER BY yillik DESC, d."fullName" ASC, d.id ASC
+      ORDER BY masraf DESC, yillik DESC, d."fullName" ASC, d.id ASC
       OFFSET ${sayfa.skip} LIMIT ${sayfa.take}`,
     prisma.$queryRaw<{ toplam: number }[]>`
       SELECT COUNT(DISTINCT k."doctorId")::int AS toplam
@@ -138,6 +145,48 @@ export async function doktorBazliSayilar(yil: number, sayfa: { skip: number; tak
       WHERE k."cancelledAt" IS NULL AND c."startDate" >= ${a.gte} AND c."startDate" < ${a.lt}`,
   ]);
   return { satirlar, toplam };
+}
+
+export type DoktorKatilimi = {
+  id: string;
+  congressId: string;
+  kongre: string;
+  startDate: Date;
+  endDate: Date;
+  isAbroad: boolean;
+  reason: string;
+  masraf: Decimal;
+  iptal: boolean;
+};
+
+/** Doktor panelinin listesi (K-6-12): seçili yılın katılımları, iptal edilenler dahil (durumuyla), kongre tarihine göre. */
+export async function doktorKatilimlari(doctorId: string, yil: number): Promise<DoktorKatilimi[]> {
+  const a = yilAraligi(yil);
+  return prisma.$queryRaw<DoktorKatilimi[]>`
+    SELECT k.id, k."congressId", c.name AS kongre, c."startDate", c."endDate", c."isAbroad", k.reason,
+           (k."registrationFee" + k."accommodationFee" + k."transportFee") AS masraf,
+           (k."cancelledAt" IS NOT NULL) AS iptal
+    FROM "CongressAttendance" k JOIN "Congress" c ON c.id = k."congressId"
+    WHERE k."doctorId" = ${doctorId} AND c."startDate" >= ${a.gte} AND c."startDate" < ${a.lt}
+    ORDER BY c."startDate" ASC, k."createdAt" ASC, k.id ASC`;
+}
+
+/**
+ * Doktor paneli: carinin adı ve kliniği, seçili yılın katılımları ve aktif katılımların masraf toplamı (veritabanında
+ * `SUM` — satırdaki toplamla aynı koşul, X-5 §(4)); kimlik bir `DOKTOR` değilse `null`.
+ */
+export async function doktorKongrePaneli(doctorId: string, yil: number) {
+  const doktor = await prisma.doctor.findFirst({ where: { id: doctorId, accountClass: "DOKTOR" }, select: { id: true, fullName: true, clinic: true } });
+  if (!doktor) return null;
+  const a = yilAraligi(yil);
+  const [katilimlar, [{ adet, masraf }]] = await Promise.all([
+    doktorKatilimlari(doctorId, yil),
+    prisma.$queryRaw<{ adet: number; masraf: Decimal }[]>`
+      SELECT COUNT(*)::int AS adet, COALESCE(SUM(k."registrationFee" + k."accommodationFee" + k."transportFee"), 0) AS masraf
+      FROM "CongressAttendance" k JOIN "Congress" c ON c.id = k."congressId"
+      WHERE k."doctorId" = ${doctorId} AND k."cancelledAt" IS NULL AND c."startDate" >= ${a.gte} AND c."startDate" < ${a.lt}`,
+  ]);
+  return { doktor, katilimlar, aktif: adet, toplamMasraf: masraf };
 }
 
 export type KatilimSatiri = {
