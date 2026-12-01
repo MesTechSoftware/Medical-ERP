@@ -46,6 +46,8 @@ export type DoctorOption = {
   fullName: string;
   clinic: string | null;
   title: string | null;
+  /** Personel ekranında bayi satırı rozetle ayrılır (KARARLAR §5.25 (f)). */
+  bayi?: boolean;
 };
 
 export default function OrderForm({
@@ -55,6 +57,7 @@ export default function OrderForm({
   fiyatOnizle,
   riskOnizle,
   iptalHref = "/my-orders",
+  cariEtiketi = "Doktor",
 }: {
   products: Product[];
   doctors: DoctorOption[];
@@ -65,6 +68,8 @@ export default function OrderForm({
   /** Seçili carinin limit ve vade bilgisi (A-12-8); yalnız bilgi şeridi, gönderimi engellemez. */
   riskOnizle?: (doctorId: string) => Promise<IslemSonucu>;
   iptalHref?: string;
+  /** Cari alanının etiketi: satıcıda "Doktor", personelde "Cari" (X-8-16). */
+  cariEtiketi?: string;
 }) {
   const [state, formAction, gonderiliyor] = useActionState<SonucDurumu, FormData>(action, null);
   const [rows, setRows] = useState<Row[]>([{ key: 1, ...YENI_SATIR }]);
@@ -77,6 +82,7 @@ export default function OrderForm({
       doctors.map((d) => ({
         id: d.id,
         etiket: `${d.title ? `${d.title} ` : ""}${d.fullName}${d.clinic ? ` — ${d.clinic}` : ""}`,
+        rozet: d.bayi ? "Bayi" : undefined,
       })),
     [doctors]
   );
@@ -222,7 +228,7 @@ export default function OrderForm({
           <AramaliSecim
             id="doctorId"
             name="doctorId"
-            etiket="Doktor"
+            etiket={cariEtiketi}
             secenekler={doktorSecenekleri}
             deger={doctorId}
             onSec={doktorSec}

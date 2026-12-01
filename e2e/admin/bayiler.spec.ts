@@ -155,3 +155,18 @@ test("bayi detayı: sorumlu satıcı yok, geri bağlantı Bayiler; yanlış sın
   await page.goto(`/dealers/${d.id}/edit`);
   await expect(page).toHaveURL(new RegExp(`/doctors/${d.id}/edit$`));
 });
+
+/** X-8-16 — personelin sipariş formunda alan "Cari"; bayi seçeneği "Bayi" rozetiyle, metin öneki yok. */
+
+test("yeni siparişte cari alanı 'Cari'; bayi seçeneği rozetli, [Bayi] öneki yok", async ({ page }) => {
+  const [b] = await sorgu<{ fullName: string }>(`SELECT "fullName" FROM "Doctor" WHERE "accountClass" = 'BAYI' AND status = 'AKTIF' ORDER BY "fullName" LIMIT 1`);
+  await page.goto("/orders/new");
+  await expect(page.getByRole("combobox", { name: "Doktor", exact: true })).toHaveCount(0);
+  const kutu = page.getByRole("combobox", { name: "Cari", exact: true });
+  await kutu.click();
+  await kutu.fill(b.fullName);
+  const secenek = page.getByRole("option").filter({ hasText: b.fullName }).first();
+  await expect(secenek.locator("span").first()).toHaveText(b.fullName);
+  await expect(secenek.getByText("Bayi", { exact: true })).toBeVisible();
+  await expect(page.getByRole("option").filter({ hasText: "[Bayi]" })).toHaveCount(0);
+});

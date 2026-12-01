@@ -205,7 +205,7 @@ test("bayiye sipariş girer; sipariş satıcısız açılır (X-8-3, D-2 §(1))"
     [`e2e-bayi-${ek}`, ad, `+90537${ek}`]
   );
   await page.goto("/orders/new");
-  await aramaliSec(page, "Doktor", ad);
+  await aramaliSec(page, "Cari", ad);
   await aramaliSec(page, "Ürün");
   await page.getByRole("button", { name: "Siparişi Oluştur" }).click();
   await expect(page).toHaveURL(/\/orders\/(?!new$)[^/]+$/);

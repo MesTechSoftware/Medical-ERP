@@ -168,7 +168,7 @@ test("kabul senaryosu (F-11)", async ({ page, browser }) => {
   const [{ id: bayiId }] = await sorgu<{ id: string }>(`SELECT id FROM "Doctor" WHERE "fullName" = $1`, [bayiAdi]);
 
   await page.goto("/orders/new");
-  await aramaliSec(page, "Doktor", bayiAdi);
+  await aramaliSec(page, "Cari", bayiAdi);
   await aramaliSec(page, "Ürün", urunKodu);
   await page.getByLabel("Miktar").fill("50");
   await page.getByRole("button", { name: "Siparişi Oluştur" }).click();
