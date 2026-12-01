@@ -68,7 +68,8 @@ describe("demoGecmisUret — servislerden yazılır, geçmişe kayar, tutarlıd�
 
   it("kaydırılan belgenin yılı değişirse numara o yılın sayacından; cari harekette aynı numara", async () => {
     await demoTabani();
-    const o = await demoGecmisUret({ ay: 11, tohum: 3, yogunluk: 0.12 });
+    // 12 ay: başlangıç her takvim ayında önceki yıla düşer (11 ay Aralık'ta aynı yılın Ocak'ında kalıyordu).
+    const o = await demoGecmisUret({ ay: 12, tohum: 3, yogunluk: 0.12 });
     expect(o.yenidenNumaralanan).toBeGreaterThan(0);
 
     for (const s of await prisma.order.findMany({ select: { documentNo: true, orderDate: true } })) {
@@ -109,6 +110,15 @@ describe("tutarlilikDenetle — bozulmayı yakalar", () => {
     expect(ihlaller.some((i) => i.startsWith("AuditLog.createdAt"))).toBe(true);
     expect(ihlaller.some((i) => i.includes("cari bakiye"))).toBe(true);
   }, 120_000);
+
+  it("ileride olan bilimsel toplantı (başlangıç, bitiş, bildirim tarihi) ihlal sayılmaz — demo tohumu bunları yazar (§5.24)", async () => {
+    const { yonetici } = await demoTabani();
+    const ileri = new Date(Date.now() + 30 * 86_400_000);
+    await prisma.congress.create({
+      data: { name: "İleri kongre", startDate: ileri, endDate: ileri, notificationDate: ileri, location: "Ankara", isAbroad: false, createdById: yonetici.id },
+    });
+    expect(await tutarlilikDenetle(prisma, simdi())).toEqual([]);
+  });
 });
 
 describe("demoGecmisUret — korumalar ve geri alma", () => {

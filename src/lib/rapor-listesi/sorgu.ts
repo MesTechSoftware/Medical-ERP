@@ -7,6 +7,8 @@ import { SAHIPSIZ, type RaporSuzgeci } from "@/lib/rapor-listesi/suzgec";
  * Raporlar'ın doktor ciro sıralaması (spec Ü-27 §4, X-1-2). Servis dönemin bütün carilerini hesaplar;
  * cirosu sıfır olan düşer, sıra ve lidere oran bu tam dönem listesinden çıkar, süzgeç ve sayfa sonra uygulanır —
  * süzülmüş listede de carinin kapsam içindeki yeri okunur (Raporlar'da şirket, Raporum'da satıcının kendi listesi).
+ * İstisna (KARARLAR §5.24 (c)): sınıf seçiliyse tam dönem listesi o sınıfınkidir — sıra ve oran sınıf içindedir,
+ * satıcı ve metin süzgeci yine sonra uygulanır.
  */
 export type SiraSatiri = DoctorReport & { sira: number; oran: number | null };
 
@@ -15,6 +17,9 @@ export type SiraSatiri = DoctorReport & { sira: number; oran: number | null };
  * "ismail" aramasında bulunur (öbür ekranların `metinVaryantlari` genişliğiyle aynı).
  */
 const kucuk = (m: string) => m.toLocaleLowerCase("tr").replace(/ı/g, "i");
+
+/** "Sahipsiz" = sahibi boş `DOKTOR`; `BAYI`'nin sahibi olmaz, sahipsiz sayılmaz (KARARLAR §5.24 (d), X-17-5). */
+const sahipsizMi = (d: DoctorReport) => d.sellerId === null && d.accountClass === "DOKTOR";
 
 /**
  * Doktor ciro sıralaması. `kapsam` zorunludur: Raporlar şirket geneli, Raporum (Ü-33) satıcının kendi cirosu
@@ -28,12 +33,12 @@ export async function doktorSiralamasi(
   kapsam: KpiKapsami,
   okuma?: PaylasilanOkuma
 ): Promise<{ satirlar: SiraSatiri[]; toplam: number }> {
-  const cirolu = await ciroluDoktorRaporlari(aralik, kapsam, okuma);
+  const cirolu = (await ciroluDoktorRaporlari(aralik, kapsam, okuma)).filter((d) => (s.sinif ? d.accountClass === s.sinif : true));
   const oranlar = cubukOranlari(cirolu.map((d) => d.ciro));
   const q = s.q ? kucuk(s.q) : null;
   const suzulmus = cirolu
     .map((d, i) => ({ ...d, sira: i + 1, oran: oranlar[i] }))
-    .filter((d) => (s.satici === SAHIPSIZ ? d.sellerId === null : s.satici ? d.sellerId === s.satici : true))
+    .filter((d) => (s.satici === SAHIPSIZ ? sahipsizMi(d) : s.satici ? d.sellerId === s.satici : true))
     .filter((d) => (q ? kucuk(d.fullName).includes(q) : true));
   return { satirlar: suzulmus.slice(sayfa.skip, sayfa.skip + sayfa.take), toplam: suzulmus.length };
 }

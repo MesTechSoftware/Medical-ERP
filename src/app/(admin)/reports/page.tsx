@@ -28,6 +28,9 @@ import { PageHeader, Card } from "@/components/ui";
 import { KovaOzeti } from "@/components/kpi/KovaOzeti";
 import { KpiCard } from "@/components/kpi/KpiCard";
 import { KpiSatiri } from "@/components/kpi/KpiSatiri";
+import { Tutar } from "@/components/Tutar";
+import { payYuzdesi } from "@/lib/kpi/olcek";
+import { formatla, type ParaDegeri } from "@/lib/money";
 
 /**
  * FR-62/FR-63/FR-60: Raporlar. KDV toggle'ı C6'da söküldü (GÇ-9, Ü-3 §(3)):
@@ -37,6 +40,23 @@ import { KpiSatiri } from "@/components/kpi/KpiSatiri";
  * Doktor ciro sıralaması dönemin bütün cirolu carileridir; süzgeç ve sütun seçici (spec Ü-27, X-1-2).
  */
 export const metadata: Metadata = { title: "Raporlar" };
+
+/** Dönem cirosunun hesap sınıfı kırılımı (KARARLAR §5.24 (e)): "Doktor ₺…" / "Bayi ₺… · %…"; parçalar ciroyla aynı okumadan. */
+function CiroKirilimi({ k, ciro }: { k: Record<"DOKTOR" | "BAYI", ParaDegeri>; ciro: ParaDegeri }) {
+  const pay = payYuzdesi(k.BAYI, ciro);
+  return (
+    // İki satır: dar kartta (dört kart yan yana) tek satıra sığmaz; satır sayısı veriye bağlı olmasın (iskelet).
+    <span data-kirilim>
+      <span className="block">
+        Doktor <Tutar deger={k.DOKTOR} taban={MATRAH} />
+      </span>
+      <span className="block">
+        Bayi <Tutar deger={k.BAYI} taban={MATRAH} />
+        {pay !== null && ` · ${formatla(pay, "oran")}`}
+      </span>
+    </span>
+  );
+}
 
 export default async function ReportsPage({
   searchParams,
@@ -57,9 +77,11 @@ export default async function ReportsPage({
   const { perPage, skip, take, yer } = sayfa;
   const gizli = await gizliSutunlar("/reports");
 
-  // Seçeneklerde olmayan satıcı (eski yer imi, elle yazılmış kimlik) ağır sorgulardan önce adresten düşer.
+  // Seçeneklerde olmayan satıcı (eski yer imi, elle yazılmış kimlik) ağır sorgulardan önce adresten düşer; Bayiler'le
+  // gelen satıcı da (bayinin sahibi olmaz — KARARLAR §5.24 (b)): adres uygulanan süzgeci gösterir.
   const saticilar = await saticiSecenekleri();
-  if (suzgec.satici && suzgec.satici !== SAHIPSIZ && !saticilar.some((u) => u.id === suzgec.satici)) {
+  const bayideSatici = suzgec.sinif === "BAYI" && ilk(params, "satici") !== null;
+  if (bayideSatici || (suzgec.satici && suzgec.satici !== SAHIPSIZ && !saticilar.some((u) => u.id === suzgec.satici))) {
     redirect(raporAdresi({ ...suzgec, satici: null }, yer));
   }
 
@@ -102,6 +124,7 @@ export default async function ReportsPage({
           bosDavranisi="sifir"
           tutar={ozet.tamam ? ozet.deger.simdi.ciro : null}
           taban={MATRAH}
+          ikincilMetrik={ozet.tamam ? <CiroKirilimi k={ozet.deger.kirilim} ciro={ozet.deger.simdi.ciro} /> : undefined}
           karsilastirma={ozet.tamam ? karsilastir(ozet.deger.onceki?.ciro) : undefined}
           trend={
             ozet.tamam

@@ -3,10 +3,11 @@ import { describe, expect, it } from "vitest";
 import Decimal from "decimal.js";
 import { prisma } from "@/lib/db";
 import { degistirDoktorSahibi } from "@/lib/sahiplik";
-import { ciroluDoktorRaporlari, getCiroTotal, getSellerReports, saticiDonemTahsilatlari, saticiOrtalamaIskontosu, saticiTahsilatOzeti } from "@/lib/reports-service";
+import { ciroOzeti, ciroluDoktorRaporlari, getCiroTotal, getSellerReports, saticiDonemTahsilatlari, saticiOrtalamaIskontosu, saticiTahsilatOzeti } from "@/lib/reports-service";
 import { sayilanBelgeler } from "@/lib/sayilan-belgeler";
 import { SIPARIS_SATIRI, siparisToplami } from "@/lib/siparis";
 import { TUM_ZAMANLAR } from "@/lib/zaman";
+import { sonAylar } from "@/lib/donem";
 import { referansVeri, yeniDoktorVerisi } from "../../test/integration/referans";
 
 // X-1-1 · X-14-1 · D-4-1. Satıcı raporu dönem zorunlu, yarı açık aralık alır ve satıcı
@@ -193,6 +194,41 @@ describe("satıcı raporu — dönem cirosu ve hakedişi (X-1-1 · X-14-1)", () 
     expect(r.ciro.toFixed(2)).toBe("0.00");
     expect(r.hakedis.toFixed(2)).toBe("0.00");
     expect(r.ortalamaIskonto).toBeNull();
+  });
+});
+
+describe("Dönem Cirosu kırılımı — Doktor / Bayi (X-8-9)", () => {
+  it("parçalar aynı okumadan; Doktor + Bayi = KPI cirosu; iade carinin sınıfına düşer; dönem dışı girmez", async () => {
+    const { depo } = await referansVeri();
+    const ali = await kullanici("Ali", "ali-k@medikal.local");
+    const d = await doktor("Dr. Kırılım", ali.id);
+    const b = await doktor("Bayi Kırılım", null, "BAYI");
+    const ekim = new Date("2026-10-10T09:00:00Z");
+    await sevkliSiparis(ali.id, d.id, ekim, [{ unitPrice: "10.01", quantity: 3 }, { unitPrice: "0.33", quantity: 7, primOrani: "5" }]);
+    const bayiSiparisi = await sevkliSiparis(null, b.id, ekim, [{ unitPrice: "250.50", quantity: 2 }, { unitPrice: "7.77", quantity: 3 }]);
+    // Bayi iadesi Ekim'de: 1 × 250,50 düşer.
+    no += 1;
+    await prisma.returnNote.create({
+      data: {
+        documentNo: `IAD-K-${no}`,
+        doctorId: b.id,
+        locationId: depo.id,
+        reason: "test",
+        createdById: ali.id,
+        createdAt: new Date("2026-10-20T09:00:00Z"),
+        items: { create: [{ orderItemId: bayiSiparisi.items[0].id, quantity: 1, vatRate: "20" }] },
+      },
+    });
+    // Kasım sevki seçili dönemin kırılımına girmez.
+    await sevkliSiparis(null, b.id, new Date("2026-11-05T09:00:00Z"), [{ unitPrice: "1000", quantity: 1 }]);
+
+    const AN = new Date("2026-11-15T09:00:00Z");
+    const g = { kovalar: sonAylar(2, { yil: 2026, ay: 11 }, AN), simdi: EKIM, onceki: null };
+    const o = await ciroOzeti(g, { tur: "sirket" }, undefined);
+    expect(o.kirilim.DOKTOR.toFixed(2)).toBe("32.34"); // 30,03 + 2,31
+    expect(o.kirilim.BAYI.toFixed(2)).toBe("273.81"); // 501 + 23,31 − 250,50
+    expect(o.simdi.ciro.toFixed(2)).toBe("306.15");
+    expect(o.kirilim.DOKTOR.plus(o.kirilim.BAYI).toFixed(2)).toBe(o.simdi.ciro.toFixed(2));
   });
 });
 

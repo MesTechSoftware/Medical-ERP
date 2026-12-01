@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
   MEDYAN_EN_AZ_ORNEK,
   cubukOranlari,
+  payYuzdesi,
   degisimYuzdesi,
   medyanGun,
   olcekle,
@@ -102,6 +103,19 @@ describe("olcekle — SVG geometrisi (X-5-2)", () => {
   it("çok büyük tutarda oran doğru kalır", () => {
     const { noktalar } = olcekle(["1000000000000000.00", "500000000000000.00"], alan);
     expect(noktalar.map((n) => n!.y)).toEqual([0, 10]);
+  });
+});
+
+describe("payYuzdesi — parçanın toplamdaki payı (X-8-9)", () => {
+  it("yüzde, 1 ondalık, yarım yukarı; toplam sıfır ya da negatifse yok; değer eksikse yok", () => {
+    expect(payYuzdesi("25", "100")).toBe(25);
+    expect(payYuzdesi("1", "3")).toBe(33.3);
+    expect(payYuzdesi("1", "8")).toBe(12.5);
+    expect(payYuzdesi("0.0005", "1")).toBe(0.1);
+    expect(payYuzdesi("0", "100")).toBe(0);
+    expect(payYuzdesi("10", "0")).toBeNull();
+    expect(payYuzdesi("10", "-5")).toBeNull();
+    expect(payYuzdesi(null, "5")).toBeNull();
   });
 });
 

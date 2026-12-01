@@ -16,6 +16,7 @@ import {
   type DoktorSuzgeci,
 } from "@/lib/doktor-listesi/suzgec";
 import { SuzgecAlani } from "@/components/liste/SuzgecAlani";
+import { SinifSecici } from "@/components/liste/SinifSecici";
 
 /**
  * Cari listesinin süzgeç çubuğu (spec Ü-18 §3.2): hızlı sekmeler, Filtrele paneli (GET formu; `next/form`
@@ -54,13 +55,7 @@ export function SuzgecCubugu({
               aria-label="Cari süzgeci"
               className="absolute right-0 z-20 mt-2 grid w-[min(56rem,calc(100vw-2rem))] gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-lg sm:grid-cols-2 lg:grid-cols-4"
             >
-              <SuzgecAlani id="suzgec-sinif" etiket="Hesap sınıfı">
-                <select id="suzgec-sinif" name="sinif" defaultValue={suzgec.sinif ?? ""} className={KONTROL_TEK_SATIR}>
-                  <option value="">Tümü</option>
-                  <option value="DOKTOR">Doktor</option>
-                  <option value="BAYI">Bayi</option>
-                </select>
-              </SuzgecAlani>
+              <SinifSecici id="suzgec-sinif" deger={suzgec.sinif} />
               <SuzgecAlani id="suzgec-bolge" etiket="Bölge">
                 <select id="suzgec-bolge" name="bolge" defaultValue={suzgec.bolge ?? ""} className={KONTROL_TEK_SATIR}>
                   <option value="">Tümü</option>

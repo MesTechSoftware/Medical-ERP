@@ -19,6 +19,10 @@ export const OZET_FIILLERI: Record<AuditAction, Fiil> = {
   AUTH_LOGOUT: "çıkış yaptı",
   PASSWORD_CHANGE: "parolasını değiştirdi",
   USER_PASSWORD_RESET: "kullanıcı parolasını sıfırladı",
+  CONGRESS_CREATE: "bilimsel toplantı açtı",
+  CONGRESS_UPDATE: "bilimsel toplantıyı güncelledi",
+  CONGRESS_ATTENDANCE_CREATE: (v) => (v.limitOverrideReason ? "katılımcı ekledi (sınır aşımı gerekçeli)" : "katılımcı ekledi"),
+  CONGRESS_ATTENDANCE_CANCEL: "katılımı iptal etti",
 };
 
 const buyukHarfle = (metin: string) => metin.charAt(0).toLocaleUpperCase("tr-TR") + metin.slice(1);
@@ -142,6 +146,7 @@ export function degerMetni(yol: string, deger: Yaprak): string {
 
 const VARLIK_ETIKETLERI: Record<string, string> = {
   Auth: "Oturum",
+  Congress: "Bilimsel toplantı",
   Doctor: "Cari",
   DoctorPayment: "Tahsilat",
   ImportBatch: "İçe aktarım partisi",

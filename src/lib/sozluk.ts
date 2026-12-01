@@ -139,7 +139,24 @@ export const KURAL_METNI: Record<KuralKodu, (p: Parametreler) => string> = {
   ONAY_BEKLIYOR: () => "Bu sipariş yönetici onayı bekliyor; karar verilmeden sevk edilemez.",
   ONAY_REDDEDILDI: () => "Bu siparişin onay talebi reddedildi; sevk edilemez.",
   ONAY_KARARI_VERILMIS: () => "Bu onay talebine zaten karar verilmiş.",
+
+  KONGRE_BULUNAMADI: () => "Bilimsel toplantı bulunamadı.",
+  KONGRE_KATILIM_BULUNAMADI: () => "Katılım kaydı bulunamadı.",
+  KONGRE_KATILIM_ZATEN_IPTAL: () => "Bu katılım zaten iptal edilmiş.",
+  KONGRE_YALNIZ_DOKTOR: () => "Bilimsel toplantı katılımcısı yalnız doktor carisi olabilir.",
+  KONGRE_UZMANLIK_BEYANI: () => "Toplantının katılımcının uzmanlık veya görev alanıyla ilgili olduğu işaretlenmeden kayıt yapılamaz.",
+  KONGRE_AYNI_DOKTOR: () => "Bu doktor bu toplantıya zaten kayıtlı.",
+  KONGRE_KONTENJAN: (p) => `Toplantının kontenjanı (${p.kontenjan}) dolu.${yoneticiNotu(p)}`,
+  KONGRE_YILLIK_LIMIT: (p) =>
+    `Doktor ${p.yil} yılında firmanızdan ${p.sayi} destek almış; bu kayıtla yönetmelikteki yıllık ${p.sinir} sınırı aşılır.${yoneticiNotu(p)}`,
+  KONGRE_YURTDISI_LIMIT: (p) =>
+    `Doktor ${p.yil} yılında ${p.sayi} yurt dışı destek almış; bu kayıtla yönetmelikteki yurt dışı ${p.sinir} sınırı aşılır.${yoneticiNotu(p)}`,
 };
+
+/** Kongre sınırlarında `OPERASYON`'a: kaydı yalnız yönetici gerekçeyle yapar (KARARLAR §5.24 (j)). */
+function yoneticiNotu(p: Parametreler): string {
+  return p.yoneticiGerekir === 1 ? " Bu kaydı yalnız yönetici gerekçeyle yapabilir." : "";
+}
 
 /** Onay bekleyenler ekranında bloğun kural adı (A-8); blok parametre saklamaz. */
 export const BLOK_KURAL_ADI: Record<BlokKuralKodu, string> = {

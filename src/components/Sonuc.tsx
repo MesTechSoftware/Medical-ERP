@@ -254,7 +254,7 @@ export function IslemFormu({
   const [sonuc, formAction] = useActionState<SonucDurumu, FormData>(action, null);
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    if (basariMetni && sonuc?.durum === "BASARILI") form.current?.reset();
+    if (basariMetni && (sonuc?.durum === "BASARILI" || sonuc?.durum === "BASARILI_UYARILI")) form.current?.reset();
   }, [sonuc, basariMetni]);
   return (
     <form

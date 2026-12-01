@@ -150,6 +150,7 @@ export const CARI_TANIMI: IceAktarimTanimi<DenetlenmisCari> = {
           { returns: { some: {} } },
           { consignments: { some: {} } },
           { konsinyeKonumu: { isNot: null } },
+          { congressAttendances: { some: {} } },
         ],
       },
     });

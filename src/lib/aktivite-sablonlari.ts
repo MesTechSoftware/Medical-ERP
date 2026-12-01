@@ -50,13 +50,21 @@ export const SABLONLAR = {
   USER_UPDATE: "kullanıcı hesabını güncelledi",
 } satisfies Partial<Record<AuditAction, Fiil>>;
 
-/** Akışa girmeyen olaylar: oturum ve parola olayları operasyon hareketi değildir. */
+/**
+ * Akışa girmeyen olaylar: oturum ve parola olayları operasyon hareketi değildir. Kongre kütüğü olayları dashboard'a
+ * girmez (ilk sürüm — KARARLAR §5.24; kongre ekranları dışında kongre bilgisi gösterilmez, §5.24 (n)); denetim
+ * ekranında görünürler.
+ */
 export const AKIS_DISI = [
   "AUTH_LOGIN_SUCCESS",
   "AUTH_LOGIN_FAILURE",
   "AUTH_LOGOUT",
   "PASSWORD_CHANGE",
   "USER_PASSWORD_RESET",
+  "CONGRESS_CREATE",
+  "CONGRESS_UPDATE",
+  "CONGRESS_ATTENDANCE_CREATE",
+  "CONGRESS_ATTENDANCE_CANCEL",
 ] as const satisfies readonly AuditAction[];
 
 type SablonluOlay = keyof typeof SABLONLAR;

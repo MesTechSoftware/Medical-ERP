@@ -1,4 +1,5 @@
 import { aralikEtiketi, gun, ilk, kimlik, secenek, type Parametreler } from "@/lib/liste/parametreler";
+import { sinifCoz, sinifEtiketi, type HesapSinifi } from "@/lib/liste/sinif";
 
 /**
  * Cari listesinin süzgeci (KARARLAR X-8 §(5), A-13 §(5); spec Ü-18 §3.2); adres çubuğunda durur.
@@ -11,7 +12,7 @@ export const SAHIPSIZ = "yok";
 export type Sessiz = "30" | "60" | "90" | "180" | "hic";
 
 export type DoktorSuzgeci = {
-  sinif: "DOKTOR" | "BAYI" | null;
+  sinif: HesapSinifi | null;
   bolge: string | null;
   /** Kullanıcı kimliği ya da `SAHIPSIZ`. */
   satici: string | null;
@@ -61,7 +62,7 @@ export function suzgecCoz(p: Parametreler): { suzgec: DoktorSuzgeci; detay: stri
   const aralik = sonBas !== null || sonBit !== null;
   return {
     suzgec: {
-      sinif: secenek(ilk(p, "sinif"), ["DOKTOR", "BAYI"] as const),
+      sinif: sinifCoz(p),
       bolge: bolge.length > 0 && bolge.length <= BOLGE_AZAMI ? bolge : null,
       satici,
       durum: secenek(ilk(p, "durum"), ["AKTIF", "PASIF"] as const),
@@ -116,7 +117,7 @@ export function etkinSuzgecler(
   const ekle = (anahtar: keyof DoktorSuzgeci, etiket: string | undefined) =>
     liste.push({ anahtar, etiket, kalan: { ...s, [anahtar]: null } });
 
-  if (s.sinif) ekle("sinif", `Sınıf: ${s.sinif === "DOKTOR" ? "Doktor" : "Bayi"}`);
+  if (s.sinif) ekle("sinif", sinifEtiketi(s.sinif));
   if (s.bolge) ekle("bolge", `Bölge: ${s.bolge}`);
   if (s.satici) {
     const ad = s.satici === SAHIPSIZ ? "Sahipsiz" : saticiAdi(s.satici);

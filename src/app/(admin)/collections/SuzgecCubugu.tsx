@@ -17,6 +17,7 @@ import {
   type TahsilatSuzgeci,
 } from "@/lib/tahsilat-listesi/suzgec";
 import { SuzgecAlani } from "@/components/liste/SuzgecAlani";
+import { SinifSecici } from "@/components/liste/SinifSecici";
 
 /**
  * Tahsilat ekranının süzgeç çubuğu (spec Ü-26 §3.3): tarih kısayolları, Filtrele paneli (GET formu; tarih,
@@ -76,6 +77,7 @@ export function SuzgecCubugu({
                   ))}
                 </select>
               </SuzgecAlani>
+              <SinifSecici id="tahsilat-sinif" deger={suzgec.sinif} />
               <div className="sm:col-span-2">
                 <SuzgecAlani id="tahsilat-q" etiket="Ara">
                   <input

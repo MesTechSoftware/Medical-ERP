@@ -1,12 +1,13 @@
 import type { OrderStatus } from "@/generated/prisma/enums";
 import { aralikEtiketi, gun, ilk, kimlik, secenek, type Parametreler } from "@/lib/liste/parametreler";
+import { sinifCoz, sinifEtiketi, type HesapSinifi } from "@/lib/liste/sinif";
 import { yerelGunMetni } from "@/lib/zaman";
 
 /**
  * Sipariş listesinin süzgeci (spec Ü-23 §3.3); adres çubuğunda durur. Geçersiz değer yok sayılır.
  * `durum` onaylı siparişin durumudur; `TEKLIF` aşamadır (A-5). Eski `status` adresi `durum` gibi
  * okunur (dashboard bağlantısı, yer imleri). Günler İstanbul günüdür; aralığa çevirme `sorgu.ts`'te.
- * Saf modül.
+ * Hesap sınıfı süzgeci Cariler'le ortaktır (`liste/sinif.ts`, KARARLAR §5.24 (a)). Saf modül.
  */
 
 export type SiparisDurumu = OrderStatus | "TEKLIF";
@@ -15,14 +16,20 @@ export type SiparisSuzgeci = {
   durum: SiparisDurumu | null;
   baslangic: string | null;
   bitis: string | null;
-  /** Kullanıcı kimliği ya da `SATICISIZ` (bayi siparişi). */
+  /** Carinin hesap sınıfı (X-8). `BAYI` iken satıcı süzgeci uygulanmaz — bayi siparişi satıcısızdır (X-8-3). */
+  sinif: HesapSinifi | null;
+  /** Siparişin satıcısının kimliği. */
   satici: string | null;
   q: string | null;
 };
 
-export const BOS_SUZGEC: SiparisSuzgeci = { durum: null, baslangic: null, bitis: null, satici: null, q: null };
+export const BOS_SUZGEC: SiparisSuzgeci = { durum: null, baslangic: null, bitis: null, sinif: null, satici: null, q: null };
 
-export const SATICISIZ = "yok";
+/**
+ * Eski "Satıcısız (bayi)" seçeneğinin adres değeri: `?satici=yok` Bayiler süzgeci olarak çözülür (KARARLAR §5.24 (b)).
+ * Doktor siparişi daima satıcılı olduğundan (X-8-3) iki süzgeç aynı satırları verir.
+ */
+const ESKI_SATICISIZ = "yok";
 
 const METIN_SINIRI = 100;
 
@@ -61,12 +68,15 @@ export function suzgecCoz(p: Parametreler): { suzgec: SiparisSuzgeci; detay: str
   let bitis = gun(ilk(p, "bitis"));
   if (baslangic !== null && bitis !== null && bitis < baslangic) [baslangic, bitis] = [bitis, baslangic];
   const q = (ilk(p, "q") ?? "").trim().slice(0, METIN_SINIRI);
+  const ham = ilk(p, "satici");
+  const sinif = ham === ESKI_SATICISIZ ? "BAYI" : sinifCoz(p);
   return {
     suzgec: {
       durum: secenek(ilk(p, "durum") ?? ilk(p, "status"), DURUM_KODLARI),
       baslangic,
       bitis,
-      satici: kimlik(ilk(p, "satici")),
+      sinif,
+      satici: sinif === "BAYI" || ham === ESKI_SATICISIZ ? null : kimlik(ham),
       q: q === "" ? null : q,
     },
     detay: kimlik(ilk(p, "detay")),
@@ -83,6 +93,7 @@ export function siparisAdresi(
   if (s.durum) p.set("durum", s.durum);
   if (s.baslangic) p.set("baslangic", s.baslangic);
   if (s.bitis) p.set("bitis", s.bitis);
+  if (s.sinif) p.set("sinif", s.sinif);
   if (s.satici) p.set("satici", s.satici);
   if (s.q) p.set("q", s.q);
   if (ek.page !== undefined && ek.page > 1) p.set("page", String(ek.page));
@@ -131,7 +142,7 @@ export function dagilimAdresi(durum: OrderStatus, aralik: { baslangic: Date; bit
   return kartAdresi(durum, { baslangic: yerelGunMetni(aralik.baslangic), bitis: yerelGunMetni(son) });
 }
 
-type Anahtar = "durum" | "tarih" | "satici" | "q";
+type Anahtar = "durum" | "tarih" | "sinif" | "satici" | "q";
 
 /** Etkin süzgeçlerin etiketleri, her biri o alanı düşüren adresle; adı bilinmeyen satıcı etiketlenmez. */
 export function etkinSuzgecler(
@@ -152,7 +163,8 @@ export function etkinSuzgecler(
       kaldirAdresi: adres({ ...s, baslangic: null, bitis: null }),
     });
   }
-  const ad = s.satici === SATICISIZ ? "Satıcısız (bayi)" : s.satici ? saticiAdi(s.satici) : undefined;
+  if (s.sinif) liste.push({ anahtar: "sinif", etiket: sinifEtiketi(s.sinif), kaldirAdresi: adres({ ...s, sinif: null }) });
+  const ad = s.satici ? saticiAdi(s.satici) : undefined;
   if (ad !== undefined) {
     liste.push({ anahtar: "satici", etiket: `Satıcı: ${ad}`, kaldirAdresi: adres({ ...s, satici: null }) });
   }
@@ -162,5 +174,5 @@ export function etkinSuzgecler(
 
 /** Sonuç boşken gösterilecek açıklamanın türü. */
 export function bosDurum(s: SiparisSuzgeci): "hic-kayit" | "suzgecli" {
-  return s.durum || s.baslangic || s.bitis || s.satici || s.q ? "suzgecli" : "hic-kayit";
+  return s.durum || s.baslangic || s.bitis || s.sinif || s.satici || s.q ? "suzgecli" : "hic-kayit";
 }

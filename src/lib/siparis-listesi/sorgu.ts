@@ -10,7 +10,7 @@ import type { BelgeTutari } from "@/lib/satir-tutarlari";
 import { kalemMiktarlari, SIPARIS_SATIRI, sevkMiktari, siparisToplami, siparisTutarlari } from "@/lib/siparis";
 import { metinVaryantlari } from "@/lib/liste/metin";
 import { gunleriAraliga } from "@/lib/liste/parametreler";
-import { DURUMLAR, kapsamKosulu, SATICISIZ, type SekmeSayilari, type SiparisKapsami, type SiparisSuzgeci } from "@/lib/siparis-listesi/suzgec";
+import { DURUMLAR, kapsamKosulu, type SekmeSayilari, type SiparisKapsami, type SiparisSuzgeci } from "@/lib/siparis-listesi/suzgec";
 
 /**
  * Siparişler ekranı sorguları (spec Ü-23 §4). Süzgeç tek `where` üreticisindedir; durum kartı ile
@@ -30,8 +30,8 @@ export function siparisKosulu(s: SiparisSuzgeci, kapsam: SiparisKapsami): Prisma
     const a = gunleriAraliga(s);
     ve.push({ orderDate: { gte: a.baslangic, lt: a.bitis } });
   }
-  if (s.satici === SATICISIZ) ve.push({ sellerId: null });
-  else if (s.satici) ve.push({ sellerId: s.satici });
+  if (s.sinif) ve.push({ doctor: { accountClass: s.sinif } });
+  if (s.satici) ve.push({ sellerId: s.satici });
   if (s.q) {
     // Türkçe I/ı varyantları (`metinVaryantlari`): veritabanı yereli ı'yı katlamaz.
     ve.push({

@@ -19,7 +19,7 @@ describe("sipariş süzgeci (spec Ü-23 §3.3)", () => {
   it("çözme ve adres gidiş-dönüş; ilk sayfa yazılmaz", () => {
     const p = { durum: "KARGOLANDI", baslangic: "2026-10-01", bitis: "2026-10-15", satici: "u-1", q: "SIP-1", detay: "o-1" };
     const { suzgec, detay } = suzgecCoz(p);
-    expect(suzgec).toEqual({ durum: "KARGOLANDI", baslangic: "2026-10-01", bitis: "2026-10-15", satici: "u-1", q: "SIP-1" });
+    expect(suzgec).toEqual({ durum: "KARGOLANDI", baslangic: "2026-10-01", bitis: "2026-10-15", sinif: null, satici: "u-1", q: "SIP-1" });
     expect(detay).toBe("o-1");
     expect(siparisAdresi(suzgec, { page: 2, per: 50, detay: "o-1" })).toBe(
       "/orders?durum=KARGOLANDI&baslangic=2026-10-01&bitis=2026-10-15&satici=u-1&q=SIP-1&page=2&per=50&detay=o-1"
@@ -45,9 +45,24 @@ describe("sipariş süzgeci (spec Ü-23 §3.3)", () => {
     expect(suzgecCoz({ q: "   " }).suzgec.q).toBeNull();
   });
 
-  it("satıcı: kimlik ya da `yok`; başka biçim yok sayılır", () => {
-    expect(suzgecCoz({ satici: "yok" }).suzgec.satici).toBe("yok");
+  it("satıcı: kimlik; başka biçim yok sayılır", () => {
+    expect(suzgecCoz({ satici: "u-1" }).suzgec.satici).toBe("u-1");
     expect(suzgecCoz({ satici: "a b" }).suzgec.satici).toBeNull();
+  });
+
+  it("hesap sınıfı: DOKTOR / BAYI çözülür, geçersiz değer yok sayılır; adres yazar (X-8-5)", () => {
+    expect(suzgecCoz({ sinif: "DOKTOR" }).suzgec.sinif).toBe("DOKTOR");
+    expect(suzgecCoz({ sinif: "BAYI" }).suzgec.sinif).toBe("BAYI");
+    expect(suzgecCoz({ sinif: "kurum" }).suzgec.sinif).toBeNull();
+    expect(siparisAdresi(S({ durum: "BEKLIYOR", sinif: "DOKTOR", satici: "u-1" }))).toBe("/orders?durum=BEKLIYOR&sinif=DOKTOR&satici=u-1");
+  });
+
+  it("eski `?satici=yok` Bayiler süzgecidir; Bayiler seçiliyken satıcı süzgeci düşer (X-8-6)", () => {
+    expect(suzgecCoz({ satici: "yok" }).suzgec).toMatchObject({ sinif: "BAYI", satici: null });
+    expect(suzgecCoz({ satici: "yok", sinif: "DOKTOR" }).suzgec).toMatchObject({ sinif: "BAYI", satici: null });
+    expect(suzgecCoz({ sinif: "BAYI", satici: "u-1" }).suzgec).toMatchObject({ sinif: "BAYI", satici: null });
+    expect(suzgecCoz({ sinif: "DOKTOR", satici: "u-1" }).suzgec).toMatchObject({ sinif: "DOKTOR", satici: "u-1" });
+    expect(siparisAdresi(suzgecCoz({ durum: "BEKLIYOR", satici: "yok" }).suzgec)).toBe("/orders?durum=BEKLIYOR&sinif=BAYI");
   });
 
   it("sekmeler yalnız durumu yazar, öbür süzgeçleri korur, sayfa düşer", () => {
@@ -113,12 +128,13 @@ describe("KPI aralığı ve kart adresi (A-5-8)", () => {
 
 describe("etkin süzgeç etiketleri ve boş durum", () => {
   it("etiketler, her biri kendi alanını düşüren adresle", () => {
-    const s = S({ durum: "KARGOLANDI", baslangic: "2026-10-01", bitis: "2026-10-15", satici: "yok", q: "SIP-1" });
-    expect(etkinSuzgecler(s, () => undefined)).toEqual([
-      { anahtar: "durum", etiket: "Durum: Kargolandı", kaldirAdresi: "/orders?baslangic=2026-10-01&bitis=2026-10-15&satici=yok&q=SIP-1" },
-      { anahtar: "tarih", etiket: "Tarih: 01.10.2026 – 15.10.2026", kaldirAdresi: "/orders?durum=KARGOLANDI&satici=yok&q=SIP-1" },
-      { anahtar: "satici", etiket: "Satıcı: Satıcısız (bayi)", kaldirAdresi: "/orders?durum=KARGOLANDI&baslangic=2026-10-01&bitis=2026-10-15&q=SIP-1" },
-      { anahtar: "q", etiket: "Ara: SIP-1", kaldirAdresi: "/orders?durum=KARGOLANDI&baslangic=2026-10-01&bitis=2026-10-15&satici=yok" },
+    const s = S({ durum: "KARGOLANDI", baslangic: "2026-10-01", bitis: "2026-10-15", sinif: "DOKTOR", satici: "u-1", q: "SIP-1" });
+    expect(etkinSuzgecler(s, () => "Ayşe")).toEqual([
+      { anahtar: "durum", etiket: "Durum: Kargolandı", kaldirAdresi: "/orders?baslangic=2026-10-01&bitis=2026-10-15&sinif=DOKTOR&satici=u-1&q=SIP-1" },
+      { anahtar: "tarih", etiket: "Tarih: 01.10.2026 – 15.10.2026", kaldirAdresi: "/orders?durum=KARGOLANDI&sinif=DOKTOR&satici=u-1&q=SIP-1" },
+      { anahtar: "sinif", etiket: "Sınıf: Doktor", kaldirAdresi: "/orders?durum=KARGOLANDI&baslangic=2026-10-01&bitis=2026-10-15&satici=u-1&q=SIP-1" },
+      { anahtar: "satici", etiket: "Satıcı: Ayşe", kaldirAdresi: "/orders?durum=KARGOLANDI&baslangic=2026-10-01&bitis=2026-10-15&sinif=DOKTOR&q=SIP-1" },
+      { anahtar: "q", etiket: "Ara: SIP-1", kaldirAdresi: "/orders?durum=KARGOLANDI&baslangic=2026-10-01&bitis=2026-10-15&sinif=DOKTOR&satici=u-1" },
     ]);
   });
 
@@ -130,6 +146,11 @@ describe("etkin süzgeç etiketleri ve boş durum", () => {
   it("boş durum türü", () => {
     expect(bosDurum(BOS_SUZGEC)).toBe("hic-kayit");
     expect(bosDurum(S({ q: "x" }))).toBe("suzgecli");
+    expect(bosDurum(S({ sinif: "BAYI" }))).toBe("suzgecli");
+  });
+
+  it("sekmeler sınıf süzgecini korur", () => {
+    expect(hizliSekmeler(S({ sinif: "BAYI" })).map((t) => t.adres)[1]).toBe("/orders?durum=BEKLIYOR&sinif=BAYI");
   });
 });
 

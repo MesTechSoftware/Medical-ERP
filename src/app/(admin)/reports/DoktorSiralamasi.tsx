@@ -13,11 +13,13 @@ import type { SiraSatiri } from "@/lib/rapor-listesi/sorgu";
 import type { RaporSutunu } from "@/lib/rapor-listesi/sutunlar";
 import { SAHIPSIZ, bosDurum, etkinSuzgecler, raporAdresi, type RaporSuzgeci } from "@/lib/rapor-listesi/suzgec";
 import { SUZGEC_ETIKETI } from "@/components/liste/SuzgecAlani";
+import { SinifSecici } from "@/components/liste/SinifSecici";
 
 /**
  * Doktor ciro sıralaması (spec Ü-27 §3.2–3.3, X-1-2): dönemde cirolu bütün cariler, sayfalı. Sıra ve lidere göre
- * oran dönem sırasıdır; süzgeç (satıcı — carinin bugünkü sahibi —, metin) Filtrele panelindedir, dönem gizli alanla
- * korunur. Gizli sütun çizilmez.
+ * oran dönem sırasıdır — sınıf seçiliyse sınıf içindeki sıra (KARARLAR §5.24 (c)); süzgeç (hesap sınıfı, satıcı —
+ * carinin bugünkü sahibi —, metin) Filtrele panelindedir, dönem gizli alanla korunur. Bayiler seçiliyken satıcı alanı
+ * pasiftir. Gizli sütun çizilmez.
  */
 export function DoktorSiralamasi({
   satirlar,
@@ -37,7 +39,7 @@ export function DoktorSiralamasi({
   const etiketler = etkinSuzgecler(suzgec, (id) => saticilar.find((u) => u.id === id)?.name);
   const acik = (k: RaporSutunu) => !gizli.has(k);
   const tur = bosDurum(suzgec);
-  const temizle = raporAdresi({ ...suzgec, satici: null, q: null });
+  const temizle = raporAdresi({ ...suzgec, sinif: null, satici: null, q: null });
   return (
     <Card>
       <div className="mb-4 space-y-3">
@@ -57,11 +59,19 @@ export function DoktorSiralamasi({
               >
                 {suzgec.donem && <input type="hidden" name="donem" value={suzgec.donem} />}
                 {per !== undefined && <input type="hidden" name="per" value={per} />}
+                <SinifSecici id="rapor-sinif" deger={suzgec.sinif} />
                 <div className="text-sm">
                   <label htmlFor="rapor-satici" className={SUZGEC_ETIKETI}>
                     Satıcı (carinin sahibi)
                   </label>
-                  <select id="rapor-satici" name="satici" defaultValue={suzgec.satici ?? ""} className={KONTROL_TEK_SATIR}>
+                  <select
+                    id="rapor-satici"
+                    name="satici"
+                    defaultValue={suzgec.satici ?? ""}
+                    disabled={suzgec.sinif === "BAYI"}
+                    title={suzgec.sinif === "BAYI" ? "Bayinin satıcısı olmaz" : undefined}
+                    className={KONTROL_TEK_SATIR}
+                  >
                     <option value="">Tümü</option>
                     {saticilar.map((u) => (
                       <option key={u.id} value={u.id}>

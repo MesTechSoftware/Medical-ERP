@@ -27,7 +27,7 @@ export type Imlec = { yon: "once" | "sonra"; seq: number } | null;
 
 export const BOS_SUZGEC: DenetimSuzgeci = { baslangic: null, bitis: null, kullanici: null, modul: null, tur: null, olay: null };
 
-const MODULLER: readonly AuditModule[] = ["SATIS", "STOK", "FINANS", "CARI", "URUN_FIYAT", "ICE_AKTARIM", "KULLANICI"];
+const MODULLER: readonly AuditModule[] = ["SATIS", "STOK", "FINANS", "CARI", "URUN_FIYAT", "ICE_AKTARIM", "KULLANICI", "KONGRE"];
 const TURLER: readonly AuditActionType[] = ["EKLEME", "GUNCELLEME", "SILME", "OTURUM"];
 
 /** `seq` kolonu 32 bit tamsayıdır; aralık dışı imleç yok sayılır. */

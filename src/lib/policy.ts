@@ -63,8 +63,12 @@ export const policy = {
     enabled: false,
   },
   modules: {
-    /** #16 — Kongre modülü kapalı teslim (K-6). */
-    congress: false,
+    /**
+     * #16 — Kongre modülü (K-6). K-6 varsayılan revizyonu — KARARLAR §5.24 (g): açık teslim edilir; değer kodda olduğu
+     * için canlı dahil her kurulumda açıktır. Canlıda müşterinin hukuk danışmanının yazılı görüşü yoksa `false` yapılır
+     * (YOL_HARITASI §5.2 kontrol listesi).
+     */
+    congress: true,
   },
   zaman: {
     /** #17 — Dilim adı, ofset değil (E-1). */

@@ -199,6 +199,6 @@ Enum **adları** İngilizce, **değerleri** Türkçe ASCII ve normatiftir.
 
 ### Kaldırılanlar *(anti-şema listesinde değil — yalnız iz için)*
 
-`CommissionPeriod` · `CommissionAdjustment` (GÇ-16) · `Congress*` (GÇ-4) · `SystemSetting` (GÇ-11) ·
+`CommissionPeriod` · `CommissionAdjustment` (GÇ-16) · `Congress*` (GÇ-4; *30.11.2026: ad yeni kütük modeli `Congress` / `CongressAttendance` için yeniden kullanıldı — KARARLAR §5.24; eski alımdan-bütçe yapısıyla ilgisi yoktur*) · `SystemSetting` (GÇ-11) ·
 `Product.netMinPrice` (GÇ-8) · `vatAmount` · `lineNetTotal` · `lineGrossTotal` · `netTotal` · `vatTotal` ·
 `grossTotal` (GÇ-18) · `Order.dueDate` (GÇ-19) · `DoctorAssignment.fromDate`/`toDate` (X-17).

@@ -19,7 +19,7 @@ describe("tahsilat süzgeci (spec Ü-26 §3.3)", () => {
     expect(BOS_SUZGEC.durum).toBe("aktif");
     expect(tahsilatAdresi(BOS_SUZGEC, { page: 1 })).toBe("/collections");
     const { suzgec, detay } = suzgecCoz({ baslangic: "2026-11-01", bitis: "2026-11-04", durum: "IPTAL", tip: "POS", q: "THS-1", detay: "p-1" });
-    expect(suzgec).toEqual({ baslangic: "2026-11-01", bitis: "2026-11-04", durum: "IPTAL", tip: "POS", q: "THS-1" });
+    expect(suzgec).toEqual({ baslangic: "2026-11-01", bitis: "2026-11-04", durum: "IPTAL", tip: "POS", sinif: null, q: "THS-1" });
     expect(detay).toBe("p-1");
     expect(tahsilatAdresi(suzgec, { page: 2, per: 50, detay: "p-1" })).toBe(
       "/collections?baslangic=2026-11-01&bitis=2026-11-04&durum=IPTAL&tip=POS&q=THS-1&page=2&per=50&detay=p-1"
@@ -30,6 +30,17 @@ describe("tahsilat süzgeci (spec Ü-26 §3.3)", () => {
     expect(suzgecCoz({ durum: "x", tip: "KART", q: "  " }).suzgec).toEqual(BOS_SUZGEC);
     expect(suzgecCoz({ baslangic: "2026-11-04", bitis: "2026-11-01" }).suzgec).toMatchObject({ baslangic: "2026-11-01", bitis: "2026-11-04" });
     expect(suzgecCoz({ q: "x".repeat(150) }).suzgec.q).toHaveLength(100);
+  });
+
+  it("hesap sınıfı süzgeci: çözülür, adres ve sekme korur, etiketi Cariler'le aynı, boş durum süzgeçli (X-8-5)", () => {
+    expect(suzgecCoz({ sinif: "BAYI" }).suzgec.sinif).toBe("BAYI");
+    expect(suzgecCoz({ sinif: "x" }).suzgec.sinif).toBeNull();
+    const s = S({ tip: "POS", sinif: "BAYI" });
+    expect(tahsilatAdresi(s)).toBe("/collections?tip=POS&sinif=BAYI");
+    expect(sekmeAdresi(s, { baslangic: "2026-11-04", bitis: "2026-11-04" })).toBe("/collections?baslangic=2026-11-04&bitis=2026-11-04&tip=POS&sinif=BAYI");
+    const etiket = etkinSuzgecler(s).find((e) => e.anahtar === "sinif");
+    expect(etiket).toEqual({ anahtar: "sinif", etiket: "Sınıf: Bayi", kaldirAdresi: "/collections?tip=POS" });
+    expect(bosDurum(S({ sinif: "DOKTOR" }))).toBe("suzgecli");
   });
 
   it("tarih sekmesi yalnız tarihi yazar, öbür süzgeçleri korur", () => {
