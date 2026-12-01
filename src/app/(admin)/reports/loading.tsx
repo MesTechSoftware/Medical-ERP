@@ -1,5 +1,5 @@
 import { donemAciklamasi } from "@/components/DonemSecici";
-import { DonemSeciciIskeleti, KpiSatiriIskeleti, SayfaBasligiIskeleti, TabloIskeleti } from "@/components/Iskelet";
+import { DonemSeciciIskeleti, KpiSatiriIskeleti, SayfaBasligiIskeleti, SuzgecCubuguIskeleti, TabloIskeleti } from "@/components/Iskelet";
 import { kpiAltNotu } from "@/components/kpi/KpiCard";
 import { donemCoz, karsilastirmaNotu } from "@/lib/donem";
 import { MATRAH, TABAN_ETIKETI } from "@/lib/taban";
@@ -17,6 +17,8 @@ export default function Loading() {
     <div role="status">
       <span className="sr-only">Yükleniyor…</span>
       <SayfaBasligiIskeleti />
+      {/* Sınıf sekmeleri (KARARLAR §5.25 (h)); iskelet Tümü sekmesinin yerleşimidir. */}
+      <SuzgecCubuguIskeleti sekmeler={["Tümü", "Doktorlar", "Bayiler"]} dugmeler={[]} />
       <DonemSeciciIskeleti aciklama={donemAciklamasi(donemCoz(undefined).anahtar)} />
       <KpiSatiriIskeleti
         kartlar={[

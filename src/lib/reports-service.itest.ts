@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import Decimal from "decimal.js";
 import { prisma } from "@/lib/db";
 import { degistirDoktorSahibi } from "@/lib/sahiplik";
-import { ciroOzeti, ciroluDoktorRaporlari, getCiroTotal, getSellerReports, saticiDonemTahsilatlari, saticiOrtalamaIskontosu, saticiTahsilatOzeti } from "@/lib/reports-service";
+import { ciroOku, ciroOzeti, ciroOzetiAraligi, kapsayanAralik, ciroluDoktorRaporlari, getCiroTotal, getSellerReports, saticiDonemTahsilatlari, saticiOrtalamaIskontosu, saticiTahsilatOzeti } from "@/lib/reports-service";
 import { sayilanBelgeler } from "@/lib/sayilan-belgeler";
 import { SIPARIS_SATIRI, siparisToplami } from "@/lib/siparis";
 import { TUM_ZAMANLAR } from "@/lib/zaman";
@@ -229,6 +229,20 @@ describe("Dönem Cirosu kırılımı — Doktor / Bayi (X-8-9)", () => {
     expect(o.kirilim.BAYI.toFixed(2)).toBe("273.81"); // 501 + 23,31 − 250,50
     expect(o.simdi.ciro.toFixed(2)).toBe("306.15");
     expect(o.kirilim.DOKTOR.plus(o.kirilim.BAYI).toFixed(2)).toBe(o.simdi.ciro.toFixed(2));
+
+    // Sınıf sekmesi (X-8-18): aynı okuma sınıf koşuluyla — ciro kırılımın parçasıdır, iade sınıfınkidir.
+    const okuma = ciroOku(kapsayanAralik([ciroOzetiAraligi(g)]), { tur: "sirket" });
+    const doktorlar = await ciroOzeti(g, { tur: "sirket", sinif: "DOKTOR" }, okuma);
+    const bayiler = await ciroOzeti(g, { tur: "sirket", sinif: "BAYI" }, okuma);
+    expect(doktorlar.simdi.ciro.toFixed(2)).toBe(o.kirilim.DOKTOR.toFixed(2));
+    expect(bayiler.simdi.ciro.toFixed(2)).toBe(o.kirilim.BAYI.toFixed(2));
+    expect(doktorlar.simdi.iade.toFixed(2)).toBe("0.00");
+    expect(bayiler.simdi.iade.toFixed(2)).toBe("250.50");
+    expect(doktorlar.simdi.iade.plus(bayiler.simdi.iade).toFixed(2)).toBe(o.simdi.iade.toFixed(2));
+    // Hakediş yalnız doktorda (bayi siparişi satıcısızdır).
+    expect(bayiler.simdi.hakedis.toFixed(2)).toBe("0.00");
+    // Seri de sınıfın: iki sınıfın ayları Tümü'nün aylarına eşittir.
+    expect(doktorlar.seri.map((x, i) => x.plus(bayiler.seri[i]).toFixed(2))).toEqual(o.seri.map((x) => x.toFixed(2)));
   });
 });
 

@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { BOS_SUZGEC, SAHIPSIZ, bosDurum, etkinSuzgecler, korunanlar, raporAdresi, saticiAdresi, suzgecCoz, type RaporSuzgeci } from "./suzgec";
+import {
+  BOS_SUZGEC,
+  SAHIPSIZ,
+  SINIF_SEKMELERI,
+  bosDurum,
+  etkinSuzgecler,
+  korunanlar,
+  raporAdresi,
+  saticiAdresi,
+  sekmeAdresi,
+  siralamaBasligi,
+  suzgecCoz,
+  type RaporSuzgeci,
+} from "./suzgec";
 
 const S = (ek: Partial<RaporSuzgeci>): RaporSuzgeci => ({ ...BOS_SUZGEC, ...ek });
 
@@ -28,8 +41,9 @@ describe("rapor süzgeci (spec Ü-27 §3.3)", () => {
     const s = S({ donem: "2026-10", sinif: "DOKTOR", q: "x" });
     expect(raporAdresi(s)).toBe("/reports?donem=2026-10&sinif=DOKTOR&q=x");
     expect(korunanlar(s)).toEqual({ sinif: "DOKTOR", q: "x" });
-    expect(etkinSuzgecler(s, () => undefined)[0]).toEqual({ anahtar: "sinif", etiket: "Sınıf: Doktor", kaldirAdresi: "/reports?donem=2026-10&q=x" });
-    expect(bosDurum(S({ sinif: "BAYI" }))).toBe("suzgecli");
+    // Sınıf sekmededir: etkin süzgeç çipi ve boş durum onu süzgeç saymaz (X-8-5, X-8-17).
+    expect(etkinSuzgecler(s, () => undefined).map((e) => e.anahtar)).toEqual(["q"]);
+    expect(bosDurum(S({ sinif: "BAYI" }))).toBe("hic-kayit");
     // Satıcı Performansı'ndaki ad bağlantısı sınıfı taşımaz (satıcı + Bayiler boş liste olurdu).
     expect(saticiAdresi(S({ donem: "2026-10", sinif: "BAYI" }), "u-2")).toBe("/reports?donem=2026-10&satici=u-2");
   });
@@ -50,6 +64,28 @@ describe("rapor süzgeci (spec Ü-27 §3.3)", () => {
     expect(etkinSuzgecler(S({ satici: "u-9" }), ad)).toEqual([]);
     expect(bosDurum(S({ donem: "2026-10" }))).toBe("hic-kayit");
     expect(bosDurum(S({ q: "x" }))).toBe("suzgecli");
+  });
+});
+
+describe("sınıf sekmeleri (X-8-17)", () => {
+  it("Tümü · Doktorlar · Bayiler; başlık sekmeye göre", () => {
+    expect(SINIF_SEKMELERI.map((t) => [t.etiket, t.sinif])).toEqual([
+      ["Tümü", null],
+      ["Doktorlar", "DOKTOR"],
+      ["Bayiler", "BAYI"],
+    ]);
+    expect([null, "DOKTOR", "BAYI"].map((x) => siralamaBasligi(x as "DOKTOR" | null))).toEqual([
+      "Cari Ciro Sıralaması",
+      "Doktor Ciro Sıralaması",
+      "Bayi Ciro Sıralaması",
+    ]);
+  });
+
+  it("geçişte dönem, per ve q korunur; Bayiler'de satıcı düşer; sayfa sıfırlanır", () => {
+    const s = S({ donem: "2026-10", satici: "u-1", q: "x" });
+    expect(sekmeAdresi(s, "DOKTOR", 50)).toBe("/reports?donem=2026-10&sinif=DOKTOR&satici=u-1&q=x&per=50");
+    expect(sekmeAdresi(s, "BAYI", 50)).toBe("/reports?donem=2026-10&sinif=BAYI&q=x&per=50");
+    expect(sekmeAdresi(S({ ...s, sinif: "BAYI", satici: null }), null)).toBe("/reports?donem=2026-10&q=x");
   });
 });
 

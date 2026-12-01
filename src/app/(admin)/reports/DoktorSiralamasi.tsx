@@ -11,15 +11,15 @@ import { OranCubugu } from "@/components/grafik/BarMicro";
 import { MATRAH, tabanli } from "@/lib/taban";
 import type { SiraSatiri } from "@/lib/rapor-listesi/sorgu";
 import type { RaporSutunu } from "@/lib/rapor-listesi/sutunlar";
-import { SAHIPSIZ, bosDurum, etkinSuzgecler, raporAdresi, type RaporSuzgeci } from "@/lib/rapor-listesi/suzgec";
+import { SAHIPSIZ, bosDurum, etkinSuzgecler, raporAdresi, siralamaBasligi, type RaporSuzgeci } from "@/lib/rapor-listesi/suzgec";
+import { cariYolu } from "@/lib/doktor-listesi/suzgec";
 import { SUZGEC_ETIKETI } from "@/components/liste/SuzgecAlani";
-import { SinifSecici } from "@/components/liste/SinifSecici";
 
 /**
  * Doktor ciro sıralaması (spec Ü-27 §3.2–3.3, X-1-2): dönemde cirolu bütün cariler, sayfalı. Sıra ve lidere göre
  * oran dönem sırasıdır — sınıf seçiliyse sınıf içindeki sıra (KARARLAR §5.24 (c)); süzgeç (hesap sınıfı, satıcı —
- * carinin bugünkü sahibi —, metin) Filtrele panelindedir, dönem gizli alanla korunur. Bayiler seçiliyken satıcı alanı
- * pasiftir. Gizli sütun çizilmez.
+ * carinin bugünkü sahibi —, metin) Filtrele panelindedir, dönem ve sınıf sekmesi gizli alanla korunur (sınıf sekmesi —
+ * KARARLAR §5.25 (h)); başlık sekmeyi söyler. Bayiler seçiliyken satıcı alanı pasiftir. Gizli sütun çizilmez.
  */
 export function DoktorSiralamasi({
   satirlar,
@@ -39,12 +39,13 @@ export function DoktorSiralamasi({
   const etiketler = etkinSuzgecler(suzgec, (id) => saticilar.find((u) => u.id === id)?.name);
   const acik = (k: RaporSutunu) => !gizli.has(k);
   const tur = bosDurum(suzgec);
-  const temizle = raporAdresi({ ...suzgec, sinif: null, satici: null, q: null });
+  const temizle = raporAdresi({ ...suzgec, satici: null, q: null });
+  const baslik = siralamaBasligi(suzgec.sinif);
   return (
     <Card>
       <div className="mb-4 space-y-3">
         <div className="flex flex-wrap items-start gap-2">
-          <h2 className="text-sm font-semibold text-slate-900">Doktor Ciro Sıralaması</h2>
+          <h2 className="text-sm font-semibold text-slate-900">{baslik}</h2>
           <div className="ml-auto flex flex-wrap items-start gap-2">
             <AcilirPanel key={raporAdresi(suzgec)} className="relative">
               <summary className={`${buton("ikincil")} cursor-pointer list-none`}>
@@ -59,7 +60,7 @@ export function DoktorSiralamasi({
               >
                 {suzgec.donem && <input type="hidden" name="donem" value={suzgec.donem} />}
                 {per !== undefined && <input type="hidden" name="per" value={per} />}
-                <SinifSecici id="rapor-sinif" deger={suzgec.sinif} />
+                {suzgec.sinif && <input type="hidden" name="sinif" value={suzgec.sinif} />}
                 <div className="text-sm">
                   <label htmlFor="rapor-satici" className={SUZGEC_ETIKETI}>
                     Satıcı (carinin sahibi)
@@ -105,7 +106,7 @@ export function DoktorSiralamasi({
         <EtkinSuzgecler etiketler={etiketler} />
       </div>
       <div className="tablo-kutusu">
-        <table className="veri-tablosu" aria-label="Doktor ciro sıralaması">
+        <table className="veri-tablosu" aria-label={baslik.toLocaleLowerCase("tr").replace(/^./, (c) => c.toLocaleUpperCase("tr"))}>
           <thead>
             <tr>
               <th className="sayi">#</th>
@@ -128,7 +129,7 @@ export function DoktorSiralamasi({
               <tr key={d.doctorId}>
                 <td className="sayi text-slate-500">{d.sira}</td>
                 <td className="font-medium text-slate-900">
-                  <Link href={`/doctors/${d.doctorId}`} className={BAGLANTI}>
+                  <Link href={cariYolu(d.doctorId, d.accountClass)} className={BAGLANTI}>
                     {d.fullName}
                   </Link>
                 </td>

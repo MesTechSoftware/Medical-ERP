@@ -6,7 +6,7 @@
 > Kod yeri, kriter metninde anılan fonksiyonun tanımlandığı dosyadır. Eski PRD matrisi (8 Ağustos 2026)
 > `docs/arsiv/TRACEABILITY_PRD_V2.md`'dedir.
 
-**Özet:** 224 KANITLI · 6 TESTSIZ · 0 YOK · 13 KAPSAM DIŞI — **TESTSIZ oranı %2.6** (Faz 1 çıkış sınırı %15; YOL_HARITASI §3).
+**Özet:** 226 KANITLI · 4 TESTSIZ · 0 YOK · 13 KAPSAM DIŞI — **TESTSIZ oranı %1.7** (Faz 1 çıkış sınırı %15; YOL_HARITASI §3).
 
 | Kriter | Karar | Durum | Kod yeri | Test | Kriter metni |
 |---|---|---|---|---|---|
@@ -207,8 +207,8 @@
 | X-8-14 | X-8 | KANITLI | `src/app/(admin)/doctors/actions.ts`<br>`src/lib/sahiplik.ts` | `src/lib/sahiplik.itest.ts`<br>`e2e/admin/bayiler.spec.ts`<br>`e2e/admin/cari.spec.ts` | Bayinin yan panelinde ve `/dealers/[id]` detayında Klinik, Sorumlu satıcı ve Devir geçmişi bölümleri ve devir eylemi yoktur; "Tam detaya… |
 | X-8-15 | X-8 | KANITLI | `src/app/(admin)/doctors/actions.ts`<br>`src/lib/cari.ts` | `src/lib/yetki.test.ts`<br>`src/lib/cari.itest.ts`<br>`e2e/admin/cari.spec.ts`<br>`e2e/operasyon/operasyon.spec.ts` | `/doctors/new` cariyi `DOKTOR`, `/dealers/new` `BAYI` olarak açar; ikisi de yalnız `YONETICI`'dedir. Cari formunda hesap sınıfı seçimi yo… |
 | X-8-16 | X-8 | KANITLI | — | `e2e/admin/bayiler.spec.ts`<br>`e2e/operasyon/operasyon.spec.ts`<br>`e2e/seller/orders.spec.ts` | Personelin yeni sipariş ekranında (`/orders/new`) cari alanının etiketi "Cari"dir ve bayi seçeneği adının önünde metin öneki değil "Bayi"… |
-| X-8-17 | X-8 | TESTSIZ | — | — | Raporlar'da hesap sınıfı sayfanın üstündeki sekmelerle seçilir: Tümü · Doktorlar · Bayiler (`?sinif=` — eski adresler aynı sonucu verir;… |
-| X-8-18 | X-8 | TESTSIZ | — | — | Raporlar'ın Doktorlar ve Bayiler sekmesinde Dönem Cirosu, Dönem Tahsilatı ve Dönem İadesi yalnız o sınıfın carilerinden hesaplanır. Ciro… |
+| X-8-17 | X-8 | KANITLI | — | `src/lib/rapor-listesi/suzgec.test.ts`<br>`e2e/admin/rapor-ekrani.spec.ts`<br>`e2e/admin/reports.spec.ts` | Raporlar'da hesap sınıfı sayfanın üstündeki sekmelerle seçilir: Tümü · Doktorlar · Bayiler (`?sinif=` — eski adresler aynı sonucu verir;… |
+| X-8-18 | X-8 | KANITLI | — | `src/lib/reports-service.itest.ts`<br>`src/lib/kpi-sorgulari.itest.ts`<br>`e2e/admin/rapor-ekrani.spec.ts` | Raporlar'ın Doktorlar ve Bayiler sekmesinde Dönem Cirosu, Dönem Tahsilatı ve Dönem İadesi yalnız o sınıfın carilerinden hesaplanır. Ciro… |
 | X-8-19 | X-8 | KANITLI | — | `src/lib/istisnalar.itest.ts`<br>`e2e/admin/bayiler.spec.ts` | Dashboard'un "Dikkat gerektirenler" bölümünde eksik fatura bilgisi uyarısı sınıf başına ayrı satırdır: doktor satırı `/doctors?fatura=eks… |
 | X-9-1 | X-9 | KANITLI | — | `src/lib/rate-limit.test.ts` | Giriş denemesi sayacı bellek içidir (tablo yok): `auth.girisDenemeSiniri` (5) başarısız denemede hesap `auth.girisKilitDakika` (10) dakik… |
 | X-10-1 | X-10 | KANITLI | — | `src/lib/fiyat.itest.ts`<br>`src/app/(seller)/my-orders/orders.itest.ts` | Fiyat listesi carinin atanmış listesidir, atanmamışsa `pricing.varsayilanFiyatListesiKodu` listesidir. Atanmış listede ürünün uygun satır… |

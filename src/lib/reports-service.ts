@@ -77,8 +77,12 @@ function grupla<T>(satirlar: T[], anahtar: (s: T) => string): Map<string, T[]> {
 
 // --- Ciro okuması -----------------------------------------------------------------------------
 
-/** KPI ve rapor kapsamı — sorgu düzeyinde (X-1 §(8) deseni): şirket geneli ya da satıcının kendi siparişleri. */
-export type KpiKapsami = { tur: "sirket" } | { tur: "satici"; saticiId: string };
+/**
+ * KPI ve rapor kapsamı — sorgu düzeyinde (X-1 §(8) deseni): şirket geneli ya da satıcının kendi siparişleri. Şirket
+ * kapsamı bir hesap sınıfıyla daraltılabilir (Raporlar'ın Doktorlar / Bayiler sekmesi — KARARLAR §5.25 (i)): okuma
+ * aynıdır, sınıf koşulu satırlara uygulanır; ikinci ciro formülü yoktur.
+ */
+export type KpiKapsami = { tur: "sirket"; sinif?: AccountClass } | { tur: "satici"; saticiId: string };
 
 /** Sayılan sevk ya da iade satırı: belge anı, carisi ve siparişin satıcısı (ciro ve hakediş ona yazılır — X-13). */
 /** `sinif`: carinin hesap sınıfı — Raporlar'ın Doktor / Bayi ciro kırılımı (KARARLAR §5.24 (e)). */
@@ -166,9 +170,11 @@ async function okumaFor(aralik: Donem, kapsam: KpiKapsami, verilen: PaylasilanOk
   return okuma;
 }
 
-/** Okumanın aralıktaki (ve kapsamdaki) satırları. */
+/** Okumanın aralıktaki (ve kapsamdaki — satıcı ya da hesap sınıfı) satırları. */
 function aralikta(o: CiroOkumasi, aralik: Donem, kapsam: KpiKapsami = o.kapsam): { sevk: CiroSatiri[]; iade: CiroSatiri[] } {
-  const uygun = (r: CiroSatiri) => icinde(r.an, aralik) && (kapsam.tur === "sirket" || r.saticiId === kapsam.saticiId);
+  const kapsamda = (r: CiroSatiri) =>
+    kapsam.tur === "sirket" ? kapsam.sinif === undefined || r.sinif === kapsam.sinif : r.saticiId === kapsam.saticiId;
+  const uygun = (r: CiroSatiri) => icinde(r.an, aralik) && kapsamda(r);
   return { sevk: o.sevk.filter(uygun), iade: o.iade.filter(uygun) };
 }
 
@@ -459,19 +465,26 @@ export async function saticiCiroSerileri(aylar: readonly Ay[], saticiIdleri: str
   );
 }
 
-/** Aralık başına tahsilat toplamı (brüt, AKTIF) — tek sorgu, toplam veritabanında (X-5 §(4)). */
-export async function tahsilatToplamlari(araliklar: readonly Donem[]): Promise<Decimal[]> {
+/**
+ * Aralık başına tahsilat toplamı (brüt, AKTIF) — tek sorgu, toplam veritabanında (X-5 §(4)). `sinif` verilirse yalnız o
+ * hesap sınıfındaki carilerin tahsilatı (Raporlar sekmeleri — KARARLAR §5.25 (i)).
+ */
+export async function tahsilatToplamlari(araliklar: readonly Donem[], sinif?: AccountClass): Promise<Decimal[]> {
   if (araliklar.length === 0) return [];
   const sutunlar = araliklar.map(
     (a, i) =>
-      Prisma.sql`COALESCE(SUM(CASE WHEN "paidAt" >= ${a.baslangic} AND "paidAt" < ${a.bitis} THEN "amount" END), 0) AS ${Prisma.raw(`"a${i}"`)}`
+      Prisma.sql`COALESCE(SUM(CASE WHEN p."paidAt" >= ${a.baslangic} AND p."paidAt" < ${a.bitis} THEN p."amount" END), 0) AS ${Prisma.raw(`"a${i}"`)}`
   );
+  const sinifKosulu = sinif
+    ? Prisma.sql`AND EXISTS (SELECT 1 FROM "Doctor" d WHERE d.id = p."doctorId" AND d."accountClass"::text = ${sinif})`
+    : Prisma.empty;
   const [s] = await prisma.$queryRaw<Record<string, Decimal.Value>[]>`
     SELECT ${Prisma.join(sutunlar)}
-    FROM "DoctorPayment"
-    WHERE "status" = 'AKTIF'
-      AND "paidAt" >= ${enErken(araliklar.map((a) => a.baslangic))}
-      AND "paidAt" < ${enGec(araliklar.map((a) => a.bitis))}`;
+    FROM "DoctorPayment" p
+    WHERE p."status" = 'AKTIF'
+      AND p."paidAt" >= ${enErken(araliklar.map((a) => a.baslangic))}
+      AND p."paidAt" < ${enGec(araliklar.map((a) => a.bitis))}
+      ${sinifKosulu}`;
   return araliklar.map((_, i) => new Decimal(s[`a${i}`]));
 }
 

@@ -13,7 +13,8 @@ import { SutunSecici } from "@/components/liste/SutunSecici";
 import { gizliSutunlar } from "@/lib/liste/sutun-tercihi";
 import { sayfaCoz, sayfaDisi } from "@/lib/liste/sayfa";
 import { doktorSiralamasi, saticiSecenekleri } from "@/lib/rapor-listesi/sorgu";
-import { SAHIPSIZ, korunanlar, raporAdresi, saticiAdresi, suzgecCoz } from "@/lib/rapor-listesi/suzgec";
+import { SAHIPSIZ, SINIF_SEKMELERI, korunanlar, raporAdresi, saticiAdresi, sekmeAdresi, suzgecCoz } from "@/lib/rapor-listesi/suzgec";
+import { HizliSekmeler } from "@/components/liste/HizliSekmeler";
 import { DoktorSiralamasi } from "./DoktorSiralamasi";
 import {
   ciroOku,
@@ -38,6 +39,9 @@ import { formatla, type ParaDegeri } from "@/lib/money";
  * tutarın tabanı başlığında yazılıdır (Ü-3 §(6)/(7)).
  * KPI'lar seçili döneme bağlıdır (K-4); karşılaştırma K-1, "tüm zamanlar"da yoktur (ADR-010).
  * Doktor ciro sıralaması dönemin bütün cirolu carileridir; süzgeç ve sütun seçici (spec Ü-27, X-1-2).
+ * Hesap sınıfı sayfanın üstündeki sekmededir (Tümü · Doktorlar · Bayiler — KARARLAR §5.25 (h)–(j)): ciro, tahsilat ve
+ * iade KPI'ları sekmenin sınıfından, ciro aynı okumadan sınıf koşuluyla; kırılım yalnız Tümü'de; Bayiler'de hakediş
+ * ve satıcı performansı yoktur (bayi prime girmez).
  */
 export const metadata: Metadata = { title: "Raporlar" };
 
@@ -89,14 +93,17 @@ export default async function ReportsPage({
   // aynı okumadan hesaplanır (aynı satırlar dört kez okunmaz); her hesabın kendi sorguları okumayla aynı turdadır.
   const g = { kovalar: aylar, ...k };
   const sirket = { tur: "sirket" } as const;
+  const sinif = suzgec.sinif ?? undefined;
+  const bayiSekmesi = sinif === "BAYI";
   const okuma = ciroOku(kapsayanAralik([ciroOzetiAraligi(g), donem.aralik, ...aylar.map((a) => a.aralik)]), sirket);
   const [sellers, siralama, ozet, tahsilat] = await Promise.all([
-    getSellerReports(session.user, donem.aralik, okuma),
+    bayiSekmesi ? [] : getSellerReports(session.user, donem.aralik, okuma),
     doktorSiralamasi(donem.aralik, suzgec, { skip, take }, sirket, okuma),
-    kpiGetir(() => ciroOzeti(g, sirket, okuma), baglam),
-    kpiGetir(() => tahsilatToplamlari(k.onceki ? [k.simdi, k.onceki] : [k.simdi]), baglam),
+    // Sınıf sekmesinde aynı okuma sınıf koşuluyla süzülür (§5.25 (i)).
+    kpiGetir(() => ciroOzeti(g, { tur: "sirket", sinif }, okuma), baglam),
+    kpiGetir(() => tahsilatToplamlari(k.onceki ? [k.simdi, k.onceki] : [k.simdi], sinif), baglam),
   ]);
-  const seriler = await saticiCiroSerileri(aylar, sellers.map((s) => s.sellerId), okuma);
+  const seriler = bayiSekmesi ? new Map() : await saticiCiroSerileri(aylar, sellers.map((s) => s.sellerId), okuma);
   const karsilastir = <T,>(onceki: T | null | undefined) => (k.onceki ? { onceki: onceki ?? null, not } : undefined);
   // Sayfa dışı adres son sayfaya gider.
   const son = sayfaDisi(siralama, perPage);
@@ -112,6 +119,12 @@ export default async function ReportsPage({
         description="Ciro ve performans"
       />
 
+      <div className="mb-4">
+        <HizliSekmeler
+          sekmeler={SINIF_SEKMELERI.map((t) => ({ etiket: t.etiket, adres: sekmeAdresi(suzgec, t.sinif, yer.per), etkin: suzgec.sinif === t.sinif }))}
+        />
+      </div>
+
       {/* Dönem değişince süzgeç ve sayfa boyu korunur (Raporum gibi). */}
       <DonemSecici anahtar={donem.anahtar} yol="/reports" korunan={{ ...korunanlar(suzgec), ...(yer.per ? { per: String(yer.per) } : {}) }} />
 
@@ -124,7 +137,7 @@ export default async function ReportsPage({
           bosDavranisi="sifir"
           tutar={ozet.tamam ? ozet.deger.simdi.ciro : null}
           taban={MATRAH}
-          ikincilMetrik={ozet.tamam ? <CiroKirilimi k={ozet.deger.kirilim} ciro={ozet.deger.simdi.ciro} /> : undefined}
+          ikincilMetrik={ozet.tamam && !sinif ? <CiroKirilimi k={ozet.deger.kirilim} ciro={ozet.deger.simdi.ciro} /> : undefined}
           karsilastirma={ozet.tamam ? karsilastir(ozet.deger.onceki?.ciro) : undefined}
           trend={
             ozet.tamam
@@ -137,16 +150,18 @@ export default async function ReportsPage({
           }
           hataReferansi={ozet.tamam ? undefined : ozet.referans}
         />
-        <KpiCard
-          etiket="Dönem Hakedişi"
-          varyant="ikincil"
-          iyiYon="notr"
-          bosDavranisi="sifir"
-          tutar={ozet.tamam ? ozet.deger.simdi.hakedis : null}
-          taban={MATRAH}
-          karsilastirma={ozet.tamam ? karsilastir(ozet.deger.onceki?.hakedis) : undefined}
-          hataReferansi={ozet.tamam ? undefined : ozet.referans}
-        />
+        {!bayiSekmesi && (
+          <KpiCard
+            etiket="Dönem Hakedişi"
+            varyant="ikincil"
+            iyiYon="notr"
+            bosDavranisi="sifir"
+            tutar={ozet.tamam ? ozet.deger.simdi.hakedis : null}
+            taban={MATRAH}
+            karsilastirma={ozet.tamam ? karsilastir(ozet.deger.onceki?.hakedis) : undefined}
+            hataReferansi={ozet.tamam ? undefined : ozet.referans}
+          />
+        )}
         <KpiCard
           etiket="Dönem Tahsilatı"
           varyant="ikincil"
@@ -169,16 +184,18 @@ export default async function ReportsPage({
         />
       </KpiSatiri>
 
-      {/* FR-62: satıcı performans karşılaştırması · X-1: dönem cirosu, hakediş, tahsilat */}
-      <Card>
-        <h2 className="mb-4 text-sm font-semibold text-slate-900">
-          Satıcı Performansı
-        </h2>
-        <SaticiRaporTablosu satirlar={sellers} seriler={{ aylar, degerler: seriler }} saticiBaglantisi={(id) => saticiAdresi(suzgec, id)} />
-      </Card>
+      {/* FR-62: satıcı performans karşılaştırması · X-1: dönem cirosu, hakediş, tahsilat. Bayide yoktur (§5.25 (j)). */}
+      {!bayiSekmesi && (
+        <Card>
+          <h2 className="mb-4 text-sm font-semibold text-slate-900">
+            Satıcı Performansı
+          </h2>
+          <SaticiRaporTablosu satirlar={sellers} seriler={{ aylar, degerler: seriler }} saticiBaglantisi={(id) => saticiAdresi(suzgec, id)} />
+        </Card>
+      )}
 
       {/* FR-63: doktor ciro sıralaması (Ü-27: bütün cirolu cariler, süzgeç, sayfalama) */}
-      <div className="mt-6">
+      <div className={bayiSekmesi ? undefined : "mt-6"}>
         <DoktorSiralamasi
           satirlar={siralama.satirlar}
           suzgec={suzgec}
