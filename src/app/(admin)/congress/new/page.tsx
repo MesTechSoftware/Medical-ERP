@@ -7,25 +7,25 @@ import { kongreOturumu } from "@/lib/kongre/erisim";
 import { etkinlikAcAction } from "../actions";
 import { EtkinlikFormu } from "../EtkinlikFormu";
 
-export const metadata: Metadata = { title: "Yeni Bilimsel Toplantı" };
+export const metadata: Metadata = { title: "Yeni Kongre" };
 
-/** Yeni etkinlik (KARARLAR §5.24) — yönetici ve operasyon. Oluşturunca etkinliğin detayına (katılımcı ekleme) gider. */
+/** Yeni kongre (KARARLAR §5.24, §5.25) — yönetici ve operasyon. Oluşturunca kongrenin detayına (katılımcı ekleme) gider. */
 export default async function YeniKongrePage() {
   await kongreOturumu();
   return (
     <div>
       <PageHeader
-        title="Yeni Etkinlik"
-        description="Kongre, sempozyum ve benzeri bilimsel toplantı"
+        title="Yeni Kongre"
+        description="Kongre, sempozyum ve benzeri toplantılar"
         action={
           <Link href="/congress" className={buton("metin")}>
             <Ikon ad="geri" />
-            Bilimsel Toplantılar
+            Kongreler
           </Link>
         }
       />
       <Card>
-        <EtkinlikFormu action={etkinlikAcAction} dugme="Etkinlik Oluştur" />
+        <EtkinlikFormu action={etkinlikAcAction} dugme="Kongre Oluştur" />
       </Card>
     </div>
   );

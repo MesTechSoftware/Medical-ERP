@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { katilimFormu } from "./form";
+import { etkinlikFormu, katilimFormu } from "./form";
 
 // Katılım formunun masraf alanları — para kolonları DECIMAL(18,2) (KARARLAR §5.24; K-6 şeması).
 
@@ -9,9 +9,26 @@ const form = (registrationFee: string) => {
   fd.set("doctorId", "d1");
   fd.set("registrationFee", registrationFee);
   fd.set("reason", "Bilimsel program");
-  fd.set("specialtyDeclared", "on");
   return katilimFormu(fd);
 };
+
+describe("katilimFormu — uzmanlık beyanı yok (K-6-2, §5.25 (l))", () => {
+  it("beyan alanı olmadan veri döner; KatilimVerisi beyan taşımaz", () => {
+    const { veri, hatalar } = form("100");
+    expect(hatalar).toEqual([]);
+    expect(veri).not.toBeNull();
+    expect(Object.keys(veri!)).not.toContain("specialtyDeclared");
+  });
+});
+
+describe("etkinlikFormu — bildirim alanı yok (K-6-6)", () => {
+  it("gönderilen bildirim tarihi ve referansı veriye girmez", () => {
+    const fd = new FormData();
+    for (const [k, v] of Object.entries({ name: "K", startDate: "2026-12-01", endDate: "2026-12-02", location: "Ankara", isAbroad: "0", notificationDate: "2026-11-01", notificationRef: "BLD-1" })) fd.set(k, v);
+    const { veri } = etkinlikFormu(fd);
+    expect(Object.keys(veri!).sort()).toEqual(["endDate", "isAbroad", "location", "name", "quota", "specialty", "startDate"]);
+  });
+});
 
 describe("katilimFormu masraf alanları", () => {
   it("16 tam basamak ve iki ondalık kabul edilir", () => {

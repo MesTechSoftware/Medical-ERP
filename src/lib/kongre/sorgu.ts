@@ -1,15 +1,26 @@
 import type Decimal from "decimal.js";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { BILDIRIM_GUN, bildirimDurumu, type BildirimDurumu } from "@/lib/kongre/kural";
 import { destekSayilari } from "@/lib/kongre/kongre";
 import type { KongreSuzgeci } from "@/lib/kongre/suzgec";
 
 /**
- * Bilimsel toplantılar ekranının okumaları (KARARLAR §5.24). Kongre ekranlarında ciro, alım ve bakiye okunmaz;
- * doktor bazlı görünüm yalnız destek SAYILARINI okur — tutar ve masraf yalnız etkinlik bazındadır (§5.24 (l), (n)).
- * Toplamlar veritabanında `SUM` ile alınır (X-5 §(4)); sayılar saklanmaz, her okumada hesaplanır.
+ * Kongreler ekranının okumaları (KARARLAR §5.24, §5.25). Kongre ekranlarında ciro, alım ve bakiye okunmaz (§5.25 (n)).
+ * Toplamlar veritabanında `SUM` ile alınır (X-5 §(4)); sayılar saklanmaz, her okumada hesaplanır. Bildirim kolonları
+ * okunmaz (§5.25 (l)).
  */
+
+/** Okunan kongre alanları — bildirim kolonları seçilmez (§5.25 (l)). */
+const KONGRE_SECIMI = {
+  id: true,
+  name: true,
+  startDate: true,
+  endDate: true,
+  location: true,
+  isAbroad: true,
+  specialty: true,
+  quota: true,
+} as const satisfies Prisma.CongressSelect;
 
 const yilAraligi = (yil: number) => ({ gte: new Date(Date.UTC(yil, 0, 1)), lt: new Date(Date.UTC(yil + 1, 0, 1)) });
 
@@ -22,18 +33,9 @@ export type EtkinlikSatiri = {
   isAbroad: boolean;
   quota: number | null;
   aktifKatilimci: number;
-  /** Aktif katılımların kayıt + konaklama + ulaşım toplamı (etkinlik bazında). */
+  /** Aktif katılımların kayıt + konaklama + ulaşım toplamı (kongre bazında). */
   toplamMasraf: Decimal;
-  bildirim: BildirimDurumu;
 };
-
-/** "Bildirimi eksik": tarih boş ya da başlangıçtan 15 günden az önce girilmiş (K-6 §(7) — yalnız bilgi). */
-async function bildirimiEksikIdler(): Promise<string[]> {
-  const satirlar = await prisma.$queryRaw<{ id: string }[]>`
-    SELECT id FROM "Congress"
-    WHERE "notificationDate" IS NULL OR ("startDate" - "notificationDate") < ${BILDIRIM_GUN}`;
-  return satirlar.map((s) => s.id);
-}
 
 /** Etkinliklerin aktif katılımcı sayısı ve masraf toplamı — tek gruplu sorgu. */
 async function etkinlikToplamlari(idler: string[]): Promise<Map<string, { adet: number; masraf: Decimal }>> {
@@ -54,10 +56,9 @@ export async function etkinlikListesi(
   const ve: Prisma.CongressWhereInput[] = [];
   if (s.yil !== null) ve.push({ startDate: yilAraligi(s.yil) });
   if (s.yurt) ve.push({ isAbroad: s.yurt === "disi" });
-  if (s.bildirim === "eksik") ve.push({ id: { in: await bildirimiEksikIdler() } });
   const where: Prisma.CongressWhereInput = ve.length > 0 ? { AND: ve } : {};
   const [hamlar, toplam] = await Promise.all([
-    prisma.congress.findMany({ where, orderBy: [{ startDate: "desc" }, { id: "asc" }], skip: sayfa.skip, take: sayfa.take }),
+    prisma.congress.findMany({ where, orderBy: [{ startDate: "desc" }, { id: "asc" }], skip: sayfa.skip, take: sayfa.take, select: KONGRE_SECIMI }),
     prisma.congress.count({ where }),
   ]);
   const toplamlar = await etkinlikToplamlari(hamlar.map((c) => c.id));
@@ -74,14 +75,13 @@ export async function etkinlikListesi(
         quota: c.quota,
         aktifKatilimci: t?.adet ?? 0,
         toplamMasraf: t?.masraf ?? new Prisma.Decimal(0),
-        bildirim: bildirimDurumu(c),
       };
     }),
     toplam,
   };
 }
 
-/** Doktor bazlı satır: yalnız sayılar — tutar alanı yoktur (§5.24 (l)). */
+/** Doktor bazlı satır: katılım sayıları (K-6-3). */
 export type DoktorDestekSatiri = { doctorId: string; fullName: string; clinic: string | null; yillik: number; yurtdisi: number };
 
 /** Seçili yılda desteği olan doktorlar, çok destek alan önce; iptal edilmiş katılım sayılmaz. */
@@ -131,7 +131,7 @@ async function adlar(idler: (string | null)[]): Promise<Map<string, string>> {
 
 /** Etkinlik ve katılımcıları (aktifler önce, sonra kayıt sırası). Bulunmazsa `null`. */
 export async function etkinlikDetayi(id: string) {
-  const congress = await prisma.congress.findUnique({ where: { id } });
+  const congress = await prisma.congress.findUnique({ where: { id }, select: KONGRE_SECIMI });
   if (!congress) return null;
   const hamlar = await prisma.$queryRaw<
     (Omit<KatilimSatiri, "kaydeden" | "iptal"> & { createdById: string; cancelledAt: Date | null; cancelledById: string | null; cancelReason: string | null })[]
@@ -155,7 +155,6 @@ export async function etkinlikDetayi(id: string) {
     FROM "CongressAttendance" WHERE "congressId" = ${id} AND "cancelledAt" IS NULL`;
   return {
     congress,
-    bildirim: bildirimDurumu(congress),
     katilimcilar,
     aktifKatilimci: katilimcilar.filter((k) => k.iptal === null).length,
     toplamMasraf: masraf,

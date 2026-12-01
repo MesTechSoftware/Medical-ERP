@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { PageHeader, Card, LinkButton, StatusChip } from "@/components/ui";
+import { PageHeader, Card, LinkButton } from "@/components/ui";
 import { Ikon } from "@/components/Ikon";
 import { Tutar } from "@/components/Tutar";
 import { BosDurum } from "@/components/liste/BosDurum";
@@ -13,18 +13,17 @@ import { SuzgecFormu } from "@/components/liste/SuzgecFormu";
 import { BAGLANTI, KONTROL_TEK_SATIR, buton } from "@/components/stil";
 import { formatGun, formatSayi } from "@/lib/format";
 import { kongreOturumu } from "@/lib/kongre/erisim";
-import { BILDIRIM_METNI, buYil, YILLIK_SINIR, YURTDISI_SINIR } from "@/lib/kongre/kural";
+import { buYil } from "@/lib/kongre/kural";
 import { doktorBazliSayilar, etkinlikListesi } from "@/lib/kongre/sorgu";
 import { BOS_SUZGEC, bosDurum, etkinSuzgecler, kongreAdresi, suzgecCoz, type Parametreler } from "@/lib/kongre/suzgec";
 import { sayfaCoz, sayfaDisi } from "@/lib/liste/sayfa";
 import { BRUT, tabanli } from "@/lib/taban";
 
-export const metadata: Metadata = { title: "Bilimsel Toplantılar" };
+export const metadata: Metadata = { title: "Kongreler" };
 
 /**
- * Bilimsel toplantılar (KARARLAR §5.24; K-6 uyum kütüğü, ilk sürüm). İki görünüm: etkinlikler ve doktor bazlı destek
- * sayıları. Ciro, alım ve bakiye bu ekranda yoktur; doktor bazlı görünümde tutar yoktur (§5.24 (l), (n)). Bildirim
- * rozeti yalnız bilgidir (K-6 §(7)).
+ * Kongreler (KARARLAR §5.24, §5.25): ekibin kongre ve katılımcı yönetimi. İki görünüm: kongreler ve doktor bazlı. Ciro,
+ * alım ve bakiye bu ekranda yoktur (§5.25 (n)); bildirim ve destek sınırı yoktur (§5.25 (l)).
  */
 export default async function KongrePage({ searchParams }: { searchParams: Promise<Parametreler> }) {
   await kongreOturumu();
@@ -42,7 +41,7 @@ export default async function KongrePage({ searchParams }: { searchParams: Promi
   if (son !== null) redirect(kongreAdresi(suzgec, { ...yer, page: son }));
 
   const sekmeler = [
-    { etiket: "Etkinlikler", adres: kongreAdresi(BOS_SUZGEC), etkin: !doktorGorunumu },
+    { etiket: "Kongreler", adres: kongreAdresi(BOS_SUZGEC), etkin: !doktorGorunumu },
     { etiket: "Doktor bazlı", adres: kongreAdresi({ ...BOS_SUZGEC, gorunum: "doktor" }), etkin: doktorGorunumu },
   ];
   const etiketler = etkinSuzgecler(suzgec);
@@ -50,9 +49,9 @@ export default async function KongrePage({ searchParams }: { searchParams: Promi
   return (
     <div>
       <PageHeader
-        title="Bilimsel Toplantılar"
-        description="Kongre ve sempozyum destek kaydı"
-        action={<LinkButton href="/congress/new" ikon="yeni">Yeni Etkinlik</LinkButton>}
+        title="Kongreler"
+        description="Kongre ve katılımcı yönetimi"
+        action={<LinkButton href="/congress/new" ikon="yeni">Yeni Kongre</LinkButton>}
       />
 
       <div className="mb-4 space-y-3">
@@ -61,7 +60,7 @@ export default async function KongrePage({ searchParams }: { searchParams: Promi
           <SuzgecFormu
             action="/congress"
             anahtar={kongreAdresi(suzgec)}
-            aria-label="Toplantı süzgeci"
+            aria-label="Kongre süzgeci"
             className="ml-auto flex flex-wrap items-end gap-2"
           >
             {doktorGorunumu && <input type="hidden" name="gorunum" value="doktor" />}
@@ -78,19 +77,13 @@ export default async function KongrePage({ searchParams }: { searchParams: Promi
               />
             </SuzgecAlani>
             {!doktorGorunumu && (
-              <>
-                <SuzgecAlani id="kongre-yurt" etiket="Yurt içi / dışı">
-                  <select id="kongre-yurt" name="yurt" defaultValue={suzgec.yurt ?? ""} className={KONTROL_TEK_SATIR}>
-                    <option value="">Tümü</option>
-                    <option value="ici">Yurt içi</option>
-                    <option value="disi">Yurt dışı</option>
-                  </select>
-                </SuzgecAlani>
-                <label className="flex h-(--control-h) items-center gap-2 text-sm text-slate-700">
-                  <input type="checkbox" name="bildirim" value="eksik" defaultChecked={suzgec.bildirim === "eksik"} />
-                  Bildirimi eksik
-                </label>
-              </>
+              <SuzgecAlani id="kongre-yurt" etiket="Yurt içi / dışı">
+                <select id="kongre-yurt" name="yurt" defaultValue={suzgec.yurt ?? ""} className={KONTROL_TEK_SATIR}>
+                  <option value="">Tümü</option>
+                  <option value="ici">Yurt içi</option>
+                  <option value="disi">Yurt dışı</option>
+                </select>
+              </SuzgecAlani>
             )}
             <button type="submit" className={buton("ikincil")}>
               <Ikon ad="filtrele" />
@@ -119,7 +112,7 @@ type DoktorSatirlari = Awaited<ReturnType<typeof doktorBazliSayilar>>["satirlar"
 function EtkinlikTablosu({ satirlar, temizle }: { satirlar: EtkinlikSatirlari; temizle?: string }) {
   return (
     <div className="tablo-kutusu">
-      <table className="veri-tablosu" aria-label="Bilimsel toplantılar">
+      <table className="veri-tablosu" aria-label="Kongreler">
         <thead>
           <tr>
             <th>Ad</th>
@@ -128,15 +121,14 @@ function EtkinlikTablosu({ satirlar, temizle }: { satirlar: EtkinlikSatirlari; t
             <th>Yurt içi / dışı</th>
             <th className="sayi">Katılımcı</th>
             <th className="sayi">{tabanli("Toplam masraf", BRUT)}</th>
-            <th>Bildirim</th>
           </tr>
         </thead>
         <tbody>
           {satirlar.length === 0 && (
             <BosDurum
-              colSpan={7}
+              colSpan={6}
               ikon={temizle ? "filtrele" : "yeni"}
-              baslik={temizle ? "Bu süzgeçlere uyan toplantı yok." : "Henüz bilimsel toplantı kaydı yok."}
+              baslik={temizle ? "Bu süzgeçlere uyan kongre yok." : "Henüz kongre kaydı yok."}
               temizleAdresi={temizle}
             />
           )}
@@ -160,7 +152,6 @@ function EtkinlikTablosu({ satirlar, temizle }: { satirlar: EtkinlikSatirlari; t
               <td className="sayi">
                 <Tutar deger={c.toplamMasraf} taban={BRUT} baslikta />
               </td>
-              <td>{c.bildirim ? <StatusChip ton="uyari">{BILDIRIM_METNI[c.bildirim]}</StatusChip> : <span className="text-slate-400">—</span>}</td>
             </tr>
           ))}
         </tbody>
@@ -172,30 +163,25 @@ function EtkinlikTablosu({ satirlar, temizle }: { satirlar: EtkinlikSatirlari; t
 function DoktorTablosu({ satirlar, yil }: { satirlar: DoktorSatirlari; yil: number }) {
   return (
     <div className="tablo-kutusu">
-      <table className="veri-tablosu" aria-label="Doktor bazlı destek sayıları">
+      <table className="veri-tablosu" aria-label="Doktor bazlı katılım">
         <thead>
           <tr>
             <th>Doktor</th>
             <th className="oncelik-dusuk">Klinik</th>
-            <th className="sayi">{yil} destek sayısı</th>
+            <th className="sayi">{yil} katılım sayısı</th>
             <th className="sayi">Yurt dışı</th>
-            <th>Durum</th>
           </tr>
         </thead>
         <tbody>
-          {satirlar.length === 0 && <BosDurum colSpan={5} ikon="filtrele" baslik={`${yil} yılında destek kaydı yok.`} />}
-          {satirlar.map((d) => {
-            const asim = d.yillik > YILLIK_SINIR || d.yurtdisi > YURTDISI_SINIR;
-            return (
-              <tr key={d.doctorId}>
-                <td className="font-medium text-slate-900">{d.fullName}</td>
-                <td className="oncelik-dusuk text-slate-500">{d.clinic ?? "—"}</td>
-                <td className="sayi">{formatSayi(d.yillik)}</td>
-                <td className="sayi">{formatSayi(d.yurtdisi)}</td>
-                <td>{asim ? <StatusChip ton="uyari">Sınır aşıldı</StatusChip> : <span className="text-slate-400">—</span>}</td>
-              </tr>
-            );
-          })}
+          {satirlar.length === 0 && <BosDurum colSpan={4} ikon="filtrele" baslik={`${yil} yılında katılım kaydı yok.`} />}
+          {satirlar.map((d) => (
+            <tr key={d.doctorId}>
+              <td className="font-medium text-slate-900">{d.fullName}</td>
+              <td className="oncelik-dusuk text-slate-500">{d.clinic ?? "—"}</td>
+              <td className="sayi">{formatSayi(d.yillik)}</td>
+              <td className="sayi">{formatSayi(d.yurtdisi)}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>

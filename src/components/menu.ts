@@ -33,7 +33,6 @@ export const MENU_GRUPLARI: readonly MenuGrubu[] = [
       { href: "/shipping", label: "Kargo", icon: Truck },
       { href: "/approvals", label: "Onay Bekleyenler", icon: ClipboardCheck },
       { href: "/collections", label: "Tahsilatlar", icon: CreditCard },
-      { href: "/congress", label: "Bilimsel Toplantılar", icon: CalendarDays },
     ],
   },
   {
@@ -45,6 +44,11 @@ export const MENU_GRUPLARI: readonly MenuGrubu[] = [
       { href: "/stock", label: "Stok", icon: Layers },
       { href: "/price-lists", label: "Fiyat Listeleri", icon: Tags },
     ],
+  },
+  {
+    // KARARLAR §5.25 (k): kongreler pazarlama işidir; modül kapalıyken grup boşalır ve çizilmez.
+    baslik: "Pazarlama",
+    ogeler: [{ href: "/congress", label: "Kongreler", icon: CalendarDays }],
   },
   {
     baslik: "Yönetim & Rapor",

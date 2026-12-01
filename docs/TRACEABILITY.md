@@ -6,7 +6,7 @@
 > Kod yeri, kriter metninde anılan fonksiyonun tanımlandığı dosyadır. Eski PRD matrisi (8 Ağustos 2026)
 > `docs/arsiv/TRACEABILITY_PRD_V2.md`'dedir.
 
-**Özet:** 226 KANITLI · 4 TESTSIZ · 0 YOK · 13 KAPSAM DIŞI — **TESTSIZ oranı %1.7** (Faz 1 çıkış sınırı %15; YOL_HARITASI §3).
+**Özet:** 227 KANITLI · 3 TESTSIZ · 0 YOK · 13 KAPSAM DIŞI — **TESTSIZ oranı %1.3** (Faz 1 çıkış sınırı %15; YOL_HARITASI §3).
 
 | Kriter | Karar | Durum | Kod yeri | Test | Kriter metni |
 |---|---|---|---|---|---|
@@ -31,14 +31,14 @@
 | K-6-3 | K-6 | KANITLI | — | `src/lib/kongre/kural.test.ts`<br>`src/lib/kongre/kongre.itest.ts` | *→ 01.12.2026 (KARARLAR §5.25 (l), (m)): sayı artık bir sınırla karşılaştırılmaz; doktor bazlı görünümün "katılım sayısı"dır. Sayma kural… |
 | K-6-4 | K-6 | KANITLI | — | `src/lib/kongre/kural.test.ts`<br>`src/lib/kongre/kongre.itest.ts`<br>`e2e/admin/kongre.spec.ts`<br>`e2e/operasyon/kongre.spec.ts` | ~~Yeni kayıtla doktorun yıllık destek sayısı 2'yi aşarsa `KONGRE_YILLIK_LIMIT`, yurt dışı sayısı 2'yi aşarsa `KONGRE_YURTDISI_LIMIT`, etk… |
 | K-6-5 | K-6 | KANITLI | — | `src/lib/kongre/kongre.itest.ts`<br>`e2e/admin/kongre.spec.ts` | Aynı etkinlikte aynı doktorun ikinci aktif katılımı kaydedilmez (veritabanı tekilliği); iptal edilmiş katılımdan sonra yeniden kayıt yapı… |
-| K-6-6 | K-6 | KANITLI | `src/lib/kongre/kural.ts` | `src/lib/kongre/kongre.itest.ts`<br>`e2e/admin/kongre.spec.ts` | ~~`bildirimDurumu` bildirim tarihi boşsa "Bildirim girilmedi", etkinlik başlangıcı ile bildirim tarihi arası 15 günden azsa "Bildirim 15… |
+| K-6-6 | K-6 | KANITLI | — | `src/lib/kongre/kongre.itest.ts`<br>`src/lib/kongre/form.test.ts`<br>`e2e/admin/kongre.spec.ts` | ~~`bildirimDurumu` bildirim tarihi boşsa "Bildirim girilmedi", etkinlik başlangıcı ile bildirim tarihi arası 15 günden azsa "Bildirim 15… |
 | K-6-7 | K-6 | KANITLI | — | `src/lib/kongre/kongre.itest.ts` | Etkinlik açma ve düzenleme, katılım ekleme ve iptal kaydı ile denetim kaydı (`KONGRE` modülü) aynı transaction'dadır; denetim kaydı yazıl… |
 | K-6-8 | K-6 | KANITLI | `src/lib/kongre/erisim.ts` | `src/lib/kongre/kongre.itest.ts`<br>`src/components/menu.test.ts`<br>`e2e/operasyon/kongre.spec.ts`<br>`e2e/seller/kongre.spec.ts`<br>`src/lib/yetki.test.ts` | Kongre sayfaları ve server action'ları (`kongreOturumu`) modül kapalıyken ya da rol `YONETICI` / `OPERASYON` değilken bulunamadı döner, a… |
 | K-6-9 | K-6 | KANITLI | — | `src/lib/kongre/kongre.itest.ts`<br>`e2e/admin/kongre.spec.ts` | Kongre ekranlarında ciro, alım ve bakiye gösterilmez; ~~doktor bazlı görünüm yalnız destek sayılarını gösterir ve sorgusu tutar alanı seç… |
 | K-6-10 | K-6 | TESTSIZ | — | — | Kongre durumu saklanmaz, İstanbul gününden (`bugun(simdi())`) türetilir: bugün başlangıçtan önceyse "Yaklaşan", başlangıç ≤ bugün ≤ bitiş… |
 | K-6-11 | K-6 | TESTSIZ | `src/lib/kongre/kongre.ts` | — | Katılımcı seçicisi (`katilimciSecenekleri(congressId)`) o kongrede iptal edilmemiş katılımı olan doktoru listelemez; katılımı iptal edilm… |
 | K-6-12 | K-6 | TESTSIZ | — | — | Doktor bazlı görünüm (`?gorunum=doktor`, seçili yıl; varsayılan İstanbul gününün yılı) her doktor için Doktor, Klinik, seçili yılın katıl… |
-| K-6-13 | K-6 | TESTSIZ | — | — | Kongre ekranlarının başlığı, sayfa adı (metadata), geri bağlantısı, tablo adları ve düğmeleri "Kongreler" / "Kongre" / "Yeni Kongre" der;… |
+| K-6-13 | K-6 | KANITLI | — | `src/lib/sozluk.test.ts`<br>`src/components/menu.test.ts`<br>`e2e/admin/kongre.spec.ts`<br>`e2e/operasyon/kongre.spec.ts`<br>`e2e/seller/kongre.spec.ts` | Kongre ekranlarının başlığı, sayfa adı (metadata), geri bağlantısı, tablo adları ve düğmeleri "Kongreler" / "Kongre" / "Yeni Kongre" der;… |
 | K-7-1 | K-7 | KANITLI | — | `src/lib/ice-aktarim/ice-aktarim.itest.ts`<br>`src/lib/ice-aktarim/urun-fiyat.itest.ts`<br>`src/lib/ice-aktarim/acilis.itest.ts` | Geçiş şablonları sistemden üretilir (ekranda ve `npm run sablon:uret`); ürün şablonu KDV oranını **kodla** taşır, ÜTS sütununu okumaz; aç… |
 | K-8-1 | K-8 | KAPSAM DIŞI | — | — | — |
 | K-9-1 | K-9 | KAPSAM DIŞI | — | — | — |

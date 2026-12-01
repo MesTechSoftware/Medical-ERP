@@ -453,19 +453,18 @@ async function main() {
     });
   });
 
-  // --- Bilimsel toplantılar (K-6 kütüğü, ilk sürüm — KARARLAR §5.24) ---
-  // Selin Aksoy bu yıl iki destek almış (üçüncüsünde yıllık sınır uyarısı görünür); Kaan Öz yurt dışında iki destek
-  // almış. Bir etkinlik 10 gün sonra başlar ve bildirimi boştur; biri bildirimi geç (15 günden az) girilmiştir.
+  // --- Kongreler (KARARLAR §5.24, §5.25) ---
+  // Selin Aksoy bu yıl iki kongreye katılmış; Kaan Öz iki yurt dışı kongreye. Bir kongre 10 gün sonra başlar.
   // Kayıtlar servisten geçer: denetim kaydı ve kurallar elle girişle aynıdır.
   const yil = takvimYili(simdi());
   const gunu = (ay: number, gun: number) => new Date(Date.UTC(yil, ay - 1, gun));
   const yakinda = gunEkle(bugun(), 10);
   const yonetimAktoru = { id: admin.id, role: "YONETICI" as const };
   const etkinlikler = [
-    { name: "Ulusal Dermatoloji Kongresi", startDate: gunu(3, 12), endDate: gunu(3, 14), location: "İstanbul", isAbroad: false, specialty: "Dermatoloji", quota: 20, notificationDate: gunu(2, 10), notificationRef: `BLD-${yil}-0142` },
-    { name: "Uluslararası Estetik Tıp Sempozyumu", startDate: gunu(5, 21), endDate: gunu(5, 23), location: "Viyana", isAbroad: true, specialty: "Estetik Tıp", quota: 10, notificationDate: gunu(4, 15), notificationRef: `BLD-${yil}-0377` },
-    { name: "Akdeniz Plastik Cerrahi Toplantısı", startDate: gunu(9, 17), endDate: gunu(9, 19), location: "Atina", isAbroad: true, specialty: "Plastik Cerrahi", quota: null, notificationDate: gunu(9, 8), notificationRef: `BLD-${yil}-0611` },
-    { name: "Bölgesel Estetik Uygulamalar Toplantısı", startDate: yakinda, endDate: gunEkle(yakinda, 1), location: "İzmir", isAbroad: false, specialty: null, quota: 15, notificationDate: null, notificationRef: null },
+    { name: "Ulusal Dermatoloji Kongresi", startDate: gunu(3, 12), endDate: gunu(3, 14), location: "İstanbul", isAbroad: false, specialty: "Dermatoloji", quota: 20 },
+    { name: "Uluslararası Estetik Tıp Sempozyumu", startDate: gunu(5, 21), endDate: gunu(5, 23), location: "Viyana", isAbroad: true, specialty: "Estetik Tıp", quota: 10 },
+    { name: "Akdeniz Plastik Cerrahi Toplantısı", startDate: gunu(9, 17), endDate: gunu(9, 19), location: "Atina", isAbroad: true, specialty: "Plastik Cerrahi", quota: null },
+    { name: "Bölgesel Estetik Uygulamalar Toplantısı", startDate: yakinda, endDate: gunEkle(yakinda, 1), location: "İzmir", isAbroad: false, specialty: null, quota: 15 },
   ];
   const kongreIdleri: string[] = [];
   for (const e of etkinlikler) kongreIdleri.push(await prisma.$transaction((tx) => etkinlikAc(e, yonetimAktoru, tx)));
@@ -486,7 +485,6 @@ async function main() {
           accommodationFee: new Decimal(konaklama),
           transportFee: new Decimal(ulasim),
           reason: gerekce,
-          specialtyDeclared: true,
           asimGerekcesi: "",
         },
         yonetimAktoru,
@@ -501,7 +499,7 @@ async function main() {
   console.log(`  Satıcı:   ${sellers.map((s) => s.email).join(", ")} / ${saticiParola.ortamdan ? "(DEMO_SATICI_PAROLA)" : saticiParola.parola}`);
   console.log(`  Operasyon: ${operasyon.email} / ${operasyonParola.ortamdan ? "(DEMO_OPERASYON_PAROLA)" : operasyonParola.parola}`);
   console.log("  Cariler: 5 doktor, 2 bayi · özel liste: Burak Şahin · konsinye: Elif Yıldız · onay bekleyen: 2");
-  console.log("  Bilimsel toplantılar: 4 etkinlik · Selin Aksoy bu yıl 2 destek · Kaan Öz yurt dışı 2 destek");
+  console.log("  Kongreler: 4 kongre · Selin Aksoy bu yıl 2 katılım · Kaan Öz yurt dışı 2 katılım");
 }
 
 main()

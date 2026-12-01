@@ -123,16 +123,14 @@ export const KURAL_KODLARI = [
   "ONAY_BEKLIYOR",
   "ONAY_REDDEDILDI",
   "ONAY_KARARI_VERILMIS",
-  // Kongre kütüğü (K-6, KARARLAR §5.24) — sınırlar yumuşaktır ama onay bloğu açmaz (§5.24 (j))
+  // Kongreler (K-6, KARARLAR §5.24, §5.25) — kontenjan yumuşaktır ama onay bloğu açmaz (§5.24 (j)); yıllık / yurt
+  // dışı sınır ve uzmanlık beyanı kodları §5.25 (l) ile kalktı.
   "KONGRE_BULUNAMADI",
   "KONGRE_KATILIM_BULUNAMADI",
   "KONGRE_KATILIM_ZATEN_IPTAL",
   "KONGRE_YALNIZ_DOKTOR",
-  "KONGRE_UZMANLIK_BEYANI",
   "KONGRE_AYNI_DOKTOR",
   "KONGRE_KONTENJAN",
-  "KONGRE_YILLIK_LIMIT",
-  "KONGRE_YURTDISI_LIMIT",
 ] as const;
 
 export type KuralKodu = (typeof KURAL_KODLARI)[number];

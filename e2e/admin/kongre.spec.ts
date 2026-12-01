@@ -2,50 +2,76 @@ import { test, expect } from "@playwright/test";
 import { doktorSec, etkinlikAc, katilimFormuDoldur } from "../kongre";
 
 /**
- * Bilimsel toplantılar — K-6 kütüğü, ilk sürüm (KARARLAR §5.24; K-6-4, K-6-6, K-6-8, K-6-9). Demo seed'inde Selin Aksoy
- * bu yıl iki destek almıştır; yeni etkinlikte üçüncüsü yıllık sınırı aşar. Etkinlik adı her koşuda benzersizdir.
+ * Kongreler — ticari/operasyonel kongre yönetimi (KARARLAR §5.24, §5.25; K-6-2, K-6-4, K-6-5, K-6-6, K-6-9, K-6-13).
+ * Demo seed'inde Selin Aksoy bu yıl iki kongreye katılmıştır; üçüncüsü artık sınır uyarısı vermez. Kongre adı her
+ * koşuda benzersizdir.
  */
 
-test("liste: bildirim rozetleri; doktor bazlı sekmede yalnız sayılar, tutar yok (K-6-6, K-6-9)", async ({ page }) => {
-  await page.goto("/congress");
-  const tablo = page.getByRole("table", { name: "Bilimsel toplantılar" });
-  await expect(tablo.getByRole("row", { name: /Bölgesel Estetik Uygulamalar Toplantısı/ })).toContainText("Bildirim girilmedi");
-  await expect(tablo.getByRole("row", { name: /Akdeniz Plastik Cerrahi Toplantısı/ })).toContainText("Bildirim 15 günden geç");
-  await expect(tablo.getByRole("row", { name: /Ulusal Dermatoloji Kongresi/ })).not.toContainText("Bildirim");
+test("liste: ad 'Kongreler'; bildirim sütunu ve süzgeci yok; doktor bazlı sekmede ciro ve bakiye yok (K-6-6, K-6-9, K-6-13)", async ({ page }) => {
+  await page.goto("/congress?bildirim=eksik");
+  await expect(page).toHaveTitle(/Kongreler/);
+  await expect(page.getByRole("heading", { level: 1, name: "Kongreler" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Yeni Kongre" })).toBeVisible();
+  const tablo = page.getByRole("table", { name: "Kongreler" });
+  // Eski `?bildirim=eksik` adresi yok sayılır: bildirimi boş seed kongresi de listede.
+  await expect(tablo.getByRole("row", { name: /Bölgesel Estetik Uygulamalar Toplantısı/ })).toBeVisible();
+  await expect(tablo.getByRole("row", { name: /Ulusal Dermatoloji Kongresi/ })).toBeVisible();
+  await expect(tablo.getByRole("columnheader", { name: "Bildirim" })).toHaveCount(0);
+  await expect(page.getByText(/Bildirim/)).toHaveCount(0);
+  await expect(page.getByLabel("Bildirimi eksik")).toHaveCount(0);
+  await expect(page.getByText(/Bilimsel|Etkinlik/)).toHaveCount(0);
 
   await page.getByRole("navigation", { name: "Hızlı süzgeçler" }).getByRole("link", { name: "Doktor bazlı" }).click();
   await expect(page).toHaveURL(/gorunum=doktor/);
-  const doktorlar = page.getByRole("table", { name: "Doktor bazlı destek sayıları" });
+  const doktorlar = page.getByRole("table", { name: "Doktor bazlı katılım" });
   await expect(doktorlar.getByRole("row", { name: /Kaan Öz/ })).toBeVisible();
-  await expect(doktorlar).not.toContainText("₺");
-  await expect(doktorlar).not.toContainText(/ciro|bakiye/i);
+  await expect(doktorlar).not.toContainText(/ciro|bakiye|Sınır aşıldı/i);
 });
 
-test("etkinlik aç → katılımcı ekle → 3. destekte uyarı → yönetici gerekçeyle kaydeder (K-6-4)", async ({ page }) => {
+test("kongre aç → katılımcı ekle: 3. katılımda uyarı yok, beyan ve 4 destek metni yok (K-6-2, K-6-4, K-6-6)", async ({ page }) => {
   const ad = `E2E Kongre ${Date.now()}`;
   await etkinlikAc(page, ad);
-  await expect(page.getByText(/tüm firmalardan toplam 4 destek/)).toBeVisible();
+  await expect(page).toHaveTitle(/Kongre/);
+  await expect(page.getByRole("main").getByRole("link", { name: "Kongreler" })).toHaveAttribute("href", "/congress");
+  await expect(page.getByText(/4 destek|tüm firmalardan/)).toHaveCount(0);
+  await expect(page.getByText(/Bildirim/)).toHaveCount(0);
   await doktorSec(page, "Selin Aksoy");
   const kutu = page.locator("[data-destek-kutusu]");
-  await expect(kutu).toContainText(/yılında firmanızdan \d+ destek/);
-  await expect(kutu).toContainText("Yıllık sınıra ulaşıldı.");
-  await expect(kutu).toContainText("Kayıt aşım gerekçesiyle yapılabilir.");
-  // Seçicide ve kutuda ciro/bakiye yok.
+  await expect(kutu).toContainText(/yılında \d+ kongre katılımı \(yurt dışı \d+\)/);
+  await expect(kutu).not.toContainText(/sınır|Yönetmelik/i);
   await expect(kutu).not.toContainText("₺");
+  await expect(page.getByLabel(/uzmanlık veya görev alanıyla ilgilidir/)).toHaveCount(0);
 
   await katilimFormuDoldur(page);
   await page.getByRole("button", { name: "Katılımcıyı Kaydet" }).click();
+  await expect(page.getByText("Katılımcı eklendi.")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Onay gerekiyor" })).toHaveCount(0);
+  const satir = page.getByRole("table", { name: "Katılımcılar" }).getByRole("row", { name: /Selin Aksoy/ });
+  await expect(satir).toContainText("₺3.500,50");
+  await expect(satir).not.toContainText("gerekçesi:");
+});
+
+test("dolu kontenjan: yönetici gerekçeyle kaydeder (K-6-4)", async ({ page }) => {
+  const ad = `E2E Kontenjan ${Date.now()}`;
+  await etkinlikAc(page, ad, { kontenjan: 1 });
+  await doktorSec(page, "Burak Şahin");
+  await katilimFormuDoldur(page);
+  await page.getByRole("button", { name: "Katılımcıyı Kaydet" }).click();
+  await expect(page.getByText("Katılımcı eklendi.")).toBeVisible();
+
+  await doktorSec(page, "Elif Yıldız");
+  await expect(page.locator("[data-destek-kutusu]")).toContainText("Kontenjan dolu. Kayıt aşım gerekçesiyle yapılabilir.");
+  await katilimFormuDoldur(page);
+  await page.getByRole("button", { name: "Katılımcıyı Kaydet" }).click();
   const diyalog = page.getByRole("dialog", { name: "Onay gerekiyor" });
-  await expect(diyalog).toContainText("yıllık 2 sınırı aşılır");
+  await expect(diyalog).toContainText("Kongrenin kontenjanı (1) dolu.");
   await diyalog.getByLabel("Gerekçe").fill("Davetli konuşmacı");
   await diyalog.getByRole("button", { name: "Gerekçeyle devam et" }).click();
   await expect(page.getByText("Katılımcı eklendi.")).toBeVisible();
   // Uyarılı başarı da kayıttır: form temizlenir, ikinci tıklama aynı doktoru yeniden göndermez.
   await expect(page.locator("#katilim-gerekce")).toHaveValue("");
-
-  const satir = page.getByRole("table", { name: "Katılımcılar" }).getByRole("row", { name: /Selin Aksoy/ });
-  await expect(satir).toContainText("Sınır aşımı gerekçesi: Davetli konuşmacı");
-  await expect(satir).toContainText("₺3.500,50");
+  const satir = page.getByRole("table", { name: "Katılımcılar" }).getByRole("row", { name: /Elif Yıldız/ });
+  await expect(satir).toContainText("Aşım gerekçesi: Davetli konuşmacı");
 });
 
 test("katılım gerekçeyle iptal edilir, satır silinmez (K-6-5)", async ({ page }) => {
@@ -63,13 +89,14 @@ test("katılım gerekçeyle iptal edilir, satır silinmez (K-6-5)", async ({ pag
   await expect(satir).toContainText("Katılamadı");
 });
 
-test("etkinlik düzenlenir: kaydedilen Yurt dışı seçimi formda kalır (eski değere dönmez)", async ({ page }) => {
+test("kongre düzenlenir: kaydedilen Yurt dışı seçimi formda kalır; bildirim alanı yok", async ({ page }) => {
   const ad = `E2E Düzenle ${Date.now()}`;
   await etkinlikAc(page, ad);
   await page.getByText("Düzenle", { exact: true }).click();
+  await expect(page.getByLabel(/Bildirim/)).toHaveCount(0);
   const yer = page.getByLabel("Yurt içi / dışı");
   await yer.selectOption("1");
   await page.getByRole("button", { name: "Kaydet", exact: true }).click();
-  await expect(page.getByText("Etkinlik güncellendi.")).toBeVisible();
+  await expect(page.getByText("Kongre güncellendi.")).toBeVisible();
   await expect(yer).toHaveValue("1");
 });
