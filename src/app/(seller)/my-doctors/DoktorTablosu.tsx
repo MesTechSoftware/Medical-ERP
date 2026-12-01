@@ -105,7 +105,7 @@ export function DoktorTablosu({
                 {acik("sonSiparis") && <SonSiparisHucresi son={d.sonSiparis} an={an} />}
                 {acik("bakiye") && (
                   <td className="sayi whitespace-nowrap">
-                    <BakiyeHucresi bakiye={d.risk.bakiye} yon={bakiyeYonu(d.risk.bakiye)} />
+                    <BakiyeHucresi bakiye={d.risk.bakiye} yon={bakiyeYonu(d.risk.bakiye)} sinif="DOKTOR" />
                   </td>
                 )}
                 {acik("durum") && (

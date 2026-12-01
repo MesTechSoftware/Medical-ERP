@@ -12,6 +12,7 @@ const SERIT = [
   "/stock",
   "/products",
   "/doctors",
+  "/dealers",
   "/collections",
   "/price-lists",
   "/users",

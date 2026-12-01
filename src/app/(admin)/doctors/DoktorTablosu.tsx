@@ -4,8 +4,10 @@ import { Ikon } from "@/components/Ikon";
 import { BosDurum } from "@/components/liste/BosDurum";
 import { bakiyeYonu } from "@/lib/doctor-cari";
 import type { DoktorSatiri } from "@/lib/doktor-listesi/sorgu";
-import { SUTUNLAR, type SutunAnahtari } from "@/lib/doktor-listesi/sutunlar";
-import { bosDurum, doktorAdresi, type BosDurum as BosTur, type DoktorSuzgeci } from "@/lib/doktor-listesi/suzgec";
+import { BAYI_SUTUNLARI, SUTUNLAR, type BayiSutunAnahtari, type SutunAnahtari as DoktorSutunu } from "@/lib/doktor-listesi/sutunlar";
+
+type SutunAnahtari = DoktorSutunu | BayiSutunAnahtari;
+import { bosDurum, doktorAdresi, type BosDurum as BosTur, type CariYolu, type DoktorSuzgeci } from "@/lib/doktor-listesi/suzgec";
 import { formatPhone } from "@/lib/phone";
 import { BAKIYE_BASLIGI, BakiyeHucresi } from "@/components/doktor/bakiye";
 import { DurumRozetleri } from "@/components/doktor/DurumRozetleri";
@@ -15,8 +17,10 @@ import { BAGLANTI } from "@/components/stil";
 /** Sütun başlıkları; Bakiye'nin tabanı başlıktadır (`BAKIYE_BASLIGI` — Ü-3-1). */
 const BASLIK: Record<SutunAnahtari, { metin: string; sinif?: string }> = {
   klinik: { metin: "Klinik / Bölge", sinif: "oncelik-dusuk" },
+  bolge: { metin: "Şehir / Bölge", sinif: "oncelik-dusuk" },
   telefon: { metin: "Telefon", sinif: "oncelik-dusuk" },
   satici: { metin: "Sorumlu Satıcı" },
+  fiyatListesi: { metin: "Fiyat Listesi", sinif: "oncelik-dusuk" },
   siparis: { metin: "Sipariş", sinif: "sayi oncelik-dusuk" },
   sonSiparis: { metin: "Son Sipariş", sinif: "oncelik-dusuk" },
   bakiye: { metin: BAKIYE_BASLIGI, sinif: "sayi" },
@@ -34,25 +38,33 @@ const BOS: Record<BosTur, { ikon: "yeni" | "onayla" | "filtrele"; baslik: string
 /**
  * Cari listesinin tablosu (spec Ü-18 §3.3). Eksik fatura bilgisi yalnız "Eksik fatura" rozetiyle
  * işaretlenir (A-13-3; satır arka planı yok — Paket 16). Gizli sütunun başlığı ve hücresi çizilmez. İsim yan paneli açar.
+ * Sütunlar ekranın tanımındandır: Bayiler'de Ünvan, Şehir / Bölge ve Fiyat Listesi vardır, Sorumlu Satıcı yoktur (X-8-12).
  */
 export function DoktorTablosu({
   satirlar,
   gizli,
   devirYetkisi,
+  yeniAdresi,
   suzgec,
   yer,
   an,
+  yol,
 }: {
   satirlar: DoktorSatiri[];
   gizli: ReadonlySet<SutunAnahtari>;
   devirYetkisi: boolean;
+  /** Boş listedeki "Yeni …" düğmesi; cari açamayan role `null`. */
+  yeniAdresi: { adres: string; metin: string } | null;
+  yol: CariYolu;
   suzgec: DoktorSuzgeci;
   /** Listenin sayfası; panel bağlantısı korur. */
   yer: { page?: number; per?: number };
   an: Date;
 }) {
-  const gorunur = SUTUNLAR.filter((s) => !gizli.has(s.anahtar)).map((s) => s.anahtar);
-  const acik = (k: SutunAnahtari) => !gizli.has(k);
+  const sutunlar: readonly { anahtar: SutunAnahtari }[] = yol === "/dealers" ? BAYI_SUTUNLARI : SUTUNLAR;
+  const gorunur = sutunlar.filter((s) => !gizli.has(s.anahtar)).map((s) => s.anahtar);
+  // Ekranın tanımında olmayan sütun da çizilmez (Bayiler'de klinik ve satıcı yoktur).
+  const acik = (k: SutunAnahtari) => gorunur.includes(k);
 
   return (
     <Card>
@@ -61,7 +73,7 @@ export function DoktorTablosu({
           <thead>
             <tr>
               <th className="w-8"></th>
-              <th>Ad Soyad</th>
+              <th>{yol === "/dealers" ? "Ünvan" : "Ad Soyad"}</th>
               {gorunur.map((k) => (
                 <th key={k} className={BASLIK[k].sinif}>
                   {BASLIK[k].metin}
@@ -71,7 +83,7 @@ export function DoktorTablosu({
           </thead>
           <tbody>
             {satirlar.length === 0 && (
-              <BosHucre tur={bosDurum(suzgec)} colSpan={2 + gorunur.length} yeniCari={devirYetkisi} />
+              <BosHucre tur={bosDurum(suzgec)} colSpan={2 + gorunur.length} yeni={yeniAdresi} temizleAdresi={yol} />
             )}
             {satirlar.map((d) => (
               <tr key={d.id}>
@@ -92,7 +104,7 @@ export function DoktorTablosu({
                 <td className="font-medium text-slate-900">
                   {/* İsim yan paneli açar (spec §3.6); kapanınca odak `data-kayit` ile buraya döner. */}
                   <Link
-                    href={doktorAdresi(suzgec, { ...yer, detay: d.id })}
+                    href={doktorAdresi(suzgec, { ...yer, detay: d.id }, yol)}
                     scroll={false}
                     data-kayit={d.id}
                     className={`inline-flex items-center gap-0.5 ${BAGLANTI}`}
@@ -103,15 +115,15 @@ export function DoktorTablosu({
                     </span>
                     <Ikon ad="sonraki" />
                   </Link>
-                  {d.accountClass === "BAYI" && (
-                    <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">Bayi</span>
-                  )}
                 </td>
                 {acik("klinik") && (
                   <td className="text-slate-500 oncelik-dusuk">
                     {d.clinic}
                     <span className="ml-1 text-xs text-slate-400">{d.region}</span>
                   </td>
+                )}
+                {acik("bolge") && (
+                  <td className="text-slate-500 oncelik-dusuk">{[d.city, d.region].filter(Boolean).join(" · ") || "—"}</td>
                 )}
                 {acik("telefon") && (
                   <td className="tabular-nums text-slate-500 oncelik-dusuk">{formatPhone(d.phoneNormalized)}</td>
@@ -127,11 +139,16 @@ export function DoktorTablosu({
                     )}
                   </td>
                 )}
+                {acik("fiyatListesi") && (
+                  <td className="text-slate-500 oncelik-dusuk">
+                    {d.priceList ? `${d.priceList.code} — ${d.priceList.name}` : <span className="text-slate-400">—</span>}
+                  </td>
+                )}
                 {acik("siparis") && <td className="sayi oncelik-dusuk">{d._count.orders}</td>}
                 {acik("sonSiparis") && <SonSiparisHucresi son={d.sonSiparis} an={an} />}
                 {acik("bakiye") && (
                   <td className="sayi whitespace-nowrap">
-                    <BakiyeHucresi bakiye={d.risk.bakiye} yon={bakiyeYonu(d.risk.bakiye)} />
+                    <BakiyeHucresi bakiye={d.risk.bakiye} yon={bakiyeYonu(d.risk.bakiye)} sinif={d.accountClass} />
                   </td>
                 )}
                 {acik("durum") && (
@@ -148,16 +165,26 @@ export function DoktorTablosu({
   );
 }
 
-function BosHucre({ tur, colSpan, yeniCari }: { tur: BosTur; colSpan: number; yeniCari: boolean }) {
+function BosHucre({
+  tur,
+  colSpan,
+  yeni,
+  temizleAdresi,
+}: {
+  tur: BosTur;
+  colSpan: number;
+  yeni: { adres: string; metin: string } | null;
+  temizleAdresi: CariYolu;
+}) {
   return (
     <BosDurum
       colSpan={colSpan}
       {...BOS[tur]}
-      temizleAdresi={tur === "suzgecli" ? "/doctors" : undefined}
+      temizleAdresi={tur === "suzgecli" ? temizleAdresi : undefined}
       eylem={
-        tur === "hic-kayit" && yeniCari ? (
-          <LinkButton href="/doctors/new" ikon="yeni">
-            Yeni Cari
+        tur === "hic-kayit" && yeni ? (
+          <LinkButton href={yeni.adres} ikon="yeni">
+            {yeni.metin}
           </LinkButton>
         ) : undefined
       }

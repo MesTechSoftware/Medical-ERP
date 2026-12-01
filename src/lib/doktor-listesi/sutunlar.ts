@@ -6,6 +6,8 @@
 import type { SutunTanimi } from "@/lib/liste/sutunlar";
 
 export type SutunAnahtari = "klinik" | "telefon" | "satici" | "siparis" | "sonSiparis" | "bakiye" | "durum";
+/** Bayiler'in sütunları (X-8-12). */
+export type BayiSutunAnahtari = "bolge" | "telefon" | "fiyatListesi" | "siparis" | "sonSiparis" | "bakiye" | "durum";
 
 /** Tablo sırası. */
 export const SUTUNLAR: readonly SutunTanimi<SutunAnahtari>[] = [
@@ -24,3 +26,17 @@ export const SUTUN_CEREZI = "doktor-sutunlar";
 export const SATICI_SUTUNLARI: readonly SutunTanimi<SutunAnahtari>[] = SUTUNLAR.filter((s) => s.anahtar !== "satici");
 export const SATICI_SUTUN_CEREZI = "doktorlarim-sutunlar";
 
+
+/**
+ * Bayiler (§5.25 (d), X-8-12): klinik ve sorumlu satıcı yoktur; şehir/bölge ve fiyat listesi vardır. Tercih ayrı çerezde.
+ */
+export const BAYI_SUTUNLARI: readonly SutunTanimi<BayiSutunAnahtari>[] = [
+  { anahtar: "bolge", baslik: "Şehir / Bölge" },
+  { anahtar: "telefon", baslik: "Telefon" },
+  { anahtar: "fiyatListesi", baslik: "Fiyat Listesi" },
+  { anahtar: "siparis", baslik: "Sipariş" },
+  { anahtar: "sonSiparis", baslik: "Son Sipariş" },
+  { anahtar: "bakiye", baslik: "Bakiye" },
+  { anahtar: "durum", baslik: "Durum" },
+];
+export const BAYI_SUTUN_CEREZI = "bayi-sutunlar";

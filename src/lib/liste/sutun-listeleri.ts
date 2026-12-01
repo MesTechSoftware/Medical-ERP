@@ -27,6 +27,7 @@ export const SUTUN_LISTELERI = {
   "/approvals": { sutunlar: onay.SUTUNLAR, cerez: onay.SUTUN_CEREZI, yetki: "yonetici" },
   "/audit-logs": { sutunlar: denetim.SUTUNLAR, cerez: denetim.SUTUN_CEREZI, yetki: "yonetici" },
   "/collections": { sutunlar: tahsilat.SUTUNLAR, cerez: tahsilat.SUTUN_CEREZI, yetki: "personel" },
+  "/dealers": { sutunlar: doktor.BAYI_SUTUNLARI, cerez: doktor.BAYI_SUTUN_CEREZI, yetki: "personel" },
   "/doctors": { sutunlar: doktor.SUTUNLAR, cerez: doktor.SUTUN_CEREZI, yetki: "personel" },
   "/imports": { sutunlar: iceAktarim.SUTUNLAR, cerez: iceAktarim.SUTUN_CEREZI, yetki: "yonetici" },
   "/orders": { sutunlar: siparis.SUTUNLAR, cerez: siparis.SUTUN_CEREZI, yetki: "personel" },

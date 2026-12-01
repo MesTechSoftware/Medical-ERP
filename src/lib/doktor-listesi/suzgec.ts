@@ -38,8 +38,14 @@ export const BOS_SUZGEC: DoktorSuzgeci = {
 
 export type { Parametreler };
 
-/** Listenin ekranı: yönetici `/doctors` (bütün cariler), satıcı `/my-doctors` (kendi portföyü — X-13, kapsam sorguda). */
-export type DoktorYolu = "/doctors" | "/my-doctors";
+/**
+ * Listenin ekranı: personel `/doctors` (`DOKTOR` carileri) ve `/dealers` (`BAYI` carileri — KARARLAR §5.25 (a)), satıcı
+ * `/my-doctors` (kendi portföyü — X-13, kapsam sorguda).
+ */
+export type DoktorYolu = "/doctors" | "/dealers" | "/my-doctors";
+
+/** Personelin iki cari ekranı; sınıfı sayfa belirler (§5.25 (a)). */
+export type CariYolu = "/doctors" | "/dealers";
 
 /** "Son sipariş" süzgecinin seçenekleri — iki ekranın süzgeç paneli ve adres doğrulaması aynı listeyi okur. */
 export const SESSIZ_SECENEKLERI: readonly { deger: Sessiz; metin: string }[] = [
@@ -90,13 +96,67 @@ export function doktorAdresi(
   return q ? `${yol}?${q}` : yol;
 }
 
-export const HIZLI_SEKMELER: readonly { etiket: string; suzgec: DoktorSuzgeci }[] = [
-  { etiket: "Tümü", suzgec: BOS_SUZGEC },
-  { etiket: "Doktorlar", suzgec: { ...BOS_SUZGEC, sinif: "DOKTOR" } },
-  { etiket: "Bayiler", suzgec: { ...BOS_SUZGEC, sinif: "BAYI" } },
-  { etiket: "Sahipsiz", suzgec: { ...BOS_SUZGEC, satici: SAHIPSIZ } },
-  { etiket: "Eksik fatura bilgisi", suzgec: { ...BOS_SUZGEC, fatura: "eksik" } },
-];
+/**
+ * İki cari ekranının tanımı (§5.25 (a)–(d)): sınıf, metinler ve sahiplik izleri. Bayide sorumlu satıcı, toplu devir ve
+ * Sahipsiz yoktur — bayiye satıcı atanmaz (X-8 §(3)), bayi sahipsiz sayılmaz (§5.24 (d)).
+ */
+export type CariSayfasi = {
+  sinif: HesapSinifi;
+  baslik: string;
+  aciklama: string;
+  yeni: string;
+  toplam: string;
+  sahiplik: boolean;
+  sekmeler: readonly { etiket: string; suzgec: DoktorSuzgeci }[];
+};
+
+export const CARI_SAYFALARI: Record<CariYolu, CariSayfasi> = {
+  "/doctors": {
+    sinif: "DOKTOR",
+    baslik: "Doktorlar",
+    aciklama: "Doktor carileri, satıcı devirleri",
+    yeni: "Yeni Doktor",
+    toplam: "Toplam Doktor",
+    sahiplik: true,
+    sekmeler: [
+      { etiket: "Tümü", suzgec: BOS_SUZGEC },
+      { etiket: "Sahipsiz", suzgec: { ...BOS_SUZGEC, satici: SAHIPSIZ } },
+      { etiket: "Eksik fatura bilgisi", suzgec: { ...BOS_SUZGEC, fatura: "eksik" } },
+    ],
+  },
+  "/dealers": {
+    sinif: "BAYI",
+    baslik: "Bayiler",
+    aciklama: "Bayi carileri",
+    yeni: "Yeni Bayi",
+    toplam: "Toplam Bayi",
+    sahiplik: false,
+    sekmeler: [
+      { etiket: "Tümü", suzgec: BOS_SUZGEC },
+      { etiket: "Eksik fatura bilgisi", suzgec: { ...BOS_SUZGEC, fatura: "eksik" } },
+    ],
+  },
+};
+
+/** Carinin sınıfının ekranı. */
+export function cariListeYolu(sinif: HesapSinifi): CariYolu {
+  return sinif === "BAYI" ? "/dealers" : "/doctors";
+}
+
+/** Ekranın uyguladığı süzgeç: sınıf sayfadan gelir (adresteki düşer); bayide satıcı süzgeci yoktur. */
+export function sayfaSuzgeci(s: DoktorSuzgeci, yol: CariYolu): DoktorSuzgeci {
+  return { ...s, sinif: null, ...(CARI_SAYFALARI[yol].sahiplik ? {} : { satici: null }) };
+}
+
+/**
+ * Eski adres (§5.25 (e)): `/doctors?sinif=BAYI` Bayiler'e gider; geçerli süzgeçler ve sayfa boyu korunur, satıcı
+ * düşer. Başka her durumda `null`.
+ */
+export function sinifYonlendirmesi(s: DoktorSuzgeci, yol: CariYolu, ek: { per?: number; detay?: string } = {}): string | null {
+  if (s.sinif === null || s.sinif === CARI_SAYFALARI[yol].sinif) return null;
+  const hedef = cariListeYolu(s.sinif);
+  return doktorAdresi(sayfaSuzgeci(s, hedef), ek, hedef);
+}
 
 export function ayniSuzgec(a: DoktorSuzgeci, b: DoktorSuzgeci): boolean {
   return (Object.keys(BOS_SUZGEC) as (keyof DoktorSuzgeci)[]).every((k) => a[k] === b[k]);

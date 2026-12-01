@@ -15,7 +15,7 @@ import { simdi, takvimAyi } from "@/lib/zaman";
 import { SonucGosterimi } from "@/components/Sonuc";
 import { sonucOlustur } from "@/lib/sonuc";
 import CariHareketleri from "./CariHareketleri";
-import { BAKIYE_ETIKETI } from "@/components/doktor/bakiye";
+import { bakiyeEtiketi } from "@/components/doktor/bakiye";
 import {
   PageHeader,
   Card,
@@ -121,7 +121,7 @@ export default async function DoctorDetailPage({
           bosDavranisi="sifir"
           tutar={cari.tamam ? cari.deger.bakiye.bakiye.abs() : null}
           taban={BRUT}
-          karsilastirma={cari.tamam ? { anlik: BAKIYE_ETIKETI[cari.deger.bakiye.yon] } : undefined}
+          karsilastirma={cari.tamam ? { anlik: bakiyeEtiketi(cari.deger.bakiye.yon, doctor.accountClass) } : undefined}
           trend={
             cari.tamam
               ? {

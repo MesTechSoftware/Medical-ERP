@@ -8,7 +8,7 @@ describe("menü grupları (Ü-42 M6)", () => {
   it("ANA_MENU grupların düz birleşimidir; her sayfa bir kez", () => {
     expect(ANA_MENU.map((n) => n.href)).toEqual(MENU_GRUPLARI.flatMap((g) => g.ogeler.map((n) => n.href)));
     expect(new Set(ANA_MENU.map((n) => n.href)).size).toBe(ANA_MENU.length);
-    expect(ANA_MENU).toHaveLength(15);
+    expect(ANA_MENU).toHaveLength(16);
   });
   it("YONETICI bütün sayfaları, üç grupta görür", () => {
     const g = gorunurGruplar("YONETICI");
@@ -34,6 +34,16 @@ describe("menü grupları (Ü-42 M6)", () => {
     } finally {
       modul.acik = true;
     }
+  });
+  it("Katalog & Cari: Doktorlar ve Bayiler iki giriş; ikisini de YONETICI ve OPERASYON görür (X-8-10)", () => {
+    for (const rol of ["YONETICI", "OPERASYON"] as const) {
+      const katalog = gorunurGruplar(rol).find((x) => x.baslik === "Katalog & Cari")!.ogeler;
+      expect(katalog.slice(0, 2).map((n) => [n.href, n.label])).toEqual([
+        ["/doctors", "Doktorlar"],
+        ["/dealers", "Bayiler"],
+      ]);
+    }
+    expect(YALNIZ_YONETICI.has("/dealers")).toBe(false);
   });
   it("menü sayısı yalnız verilen sayfaya işlenir", () => {
     const n = gorunurGruplar("YONETICI", { "/approvals": 3 }).flatMap((x) => x.ogeler);

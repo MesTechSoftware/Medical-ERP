@@ -17,6 +17,8 @@ describe("gorunurOzetler — bütün sayfaların özeti, rolün gördüğü kada
     const operasyon = gorunurOzetler("OPERASYON");
     expect(operasyon.filter((s) => YALNIZ_YONETICI.has(s))).toEqual([]);
     expect(operasyon).toEqual(OZET_SIRASI.filter((s) => !YALNIZ_YONETICI.has(s)));
-    expect(operasyon).toHaveLength(7);
+    expect(operasyon).toHaveLength(8);
+    // Doktorlar ve Bayiler ayrı kutudur, yan yana (X-8-10).
+    expect(operasyon.slice(operasyon.indexOf("/doctors"), operasyon.indexOf("/doctors") + 2)).toEqual(["/doctors", "/dealers"]);
   });
 });

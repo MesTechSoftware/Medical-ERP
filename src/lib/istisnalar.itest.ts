@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { EKSIK_FATURA_BILGISI } from "@/lib/cari";
 import { istisnalar } from "@/lib/istisnalar";
 import { aktifUrunStoklari } from "@/lib/stok";
 import { simdi } from "@/lib/zaman";
@@ -47,6 +48,7 @@ async function hepsi() {
       invoiceCity: "İzmir",
     },
   });
+  await prisma.doctor.create({ data: { ...yeniDoktorVerisi("Bayi Eksik"), accountClass: "BAYI", clinic: null, region: null } });
   await blok("eski", new Date(an.getTime() - 25 * SAAT));
   await blok("yeni", new Date(an.getTime() - 1 * SAAT));
   await blok("kararli", new Date(an.getTime() - 30 * SAAT), true);
@@ -68,10 +70,18 @@ describe("istisnalar — dashboard istisna listesi (brief §3.1)", () => {
       ["tukenen", "hata", 1],
       ["kritik", "uyari", 1],
       ["eskiOnay", "uyari", 1],
-      ["faturaEksik", "uyari", 1],
+      ["faturaEksikDoktor", "uyari", 1],
+      ["faturaEksikBayi", "uyari", 1],
       ["sahipsiz", "uyari", 1],
     ]);
-    expect(liste.map((i) => i.href)).toEqual(["/stock", "/stock", "/approvals?eski=1", "/doctors?fatura=eksik", "/doctors?sahip=yok"]);
+    expect(liste.map((i) => i.href)).toEqual([
+      "/stock",
+      "/stock",
+      "/approvals?eski=1",
+      "/doctors?fatura=eksik",
+      "/dealers?fatura=eksik",
+      "/doctors?sahip=yok",
+    ]);
     expect(liste[0].metin).toBe("ürün tükendi");
     expect(liste[2].metin).toBe("onay 24 saatten uzun süredir bekliyor");
   });
@@ -79,7 +89,17 @@ describe("istisnalar — dashboard istisna listesi (brief §3.1)", () => {
   it("OPERASYON onay istisnasını görmez (onay ekranı yöneticinindir); geri kalanı aynı", async () => {
     const an = await hepsi();
     const liste = await istisnalar("OPERASYON", await aktifUrunStoklari(), an);
-    expect(liste.map((i) => i.kod)).toEqual(["tukenen", "kritik", "faturaEksik", "sahipsiz"]);
+    expect(liste.map((i) => i.kod)).toEqual(["tukenen", "kritik", "faturaEksikDoktor", "faturaEksikBayi", "sahipsiz"]);
+  });
+
+  it("eksik fatura sınıf başına: sayı kendi ekranının ?fatura=eksik satırıdır; sıfır olan satır çizilmez (X-8-19)", async () => {
+    await referansVeri();
+    await prisma.doctor.create({ data: { ...yeniDoktorVerisi("Bayi Eksik 1"), accountClass: "BAYI", clinic: null, region: null } });
+    await prisma.doctor.create({ data: { ...yeniDoktorVerisi("Bayi Eksik 2"), accountClass: "BAYI", clinic: null, region: null } });
+    const liste = await istisnalar("YONETICI", [], simdi());
+    expect(liste.map((i) => [i.kod, i.adet, i.href, i.metin])).toEqual([["faturaEksikBayi", 2, "/dealers?fatura=eksik", "bayinin fatura bilgisi eksik"]]);
+    // Sayı, bağlandığı listenin süzgeciyle aynıdır (kart = satır).
+    expect(await prisma.doctor.count({ where: { AND: [{ accountClass: "BAYI" }, EKSIK_FATURA_BILGISI] } })).toBe(2);
   });
 
   it("aktif ürünlerin stoğu hesaplaStok() yolundan; pasif ürün listede yok", async () => {

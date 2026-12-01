@@ -9,6 +9,7 @@ const pages: [path: string, heading: string][] = [
   ["/shipping", "Kargo"],
   ["/collections", "Tahsilatlar"],
   ["/doctors", "Doktorlar"],
+  ["/dealers", "Bayiler"],
 ];
 
 for (const [path, heading] of pages) {

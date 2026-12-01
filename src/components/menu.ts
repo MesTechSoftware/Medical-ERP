@@ -14,6 +14,7 @@ import {
   Tags,
   Upload,
   CalendarDays,
+  Store,
 } from "lucide-react";
 import type { NavItem } from "@/components/AppShell";
 import type { Role } from "@/generated/prisma/enums";
@@ -39,6 +40,7 @@ export const MENU_GRUPLARI: readonly MenuGrubu[] = [
     baslik: "Katalog & Cari",
     ogeler: [
       { href: "/doctors", label: "Doktorlar", icon: Stethoscope },
+      { href: "/dealers", label: "Bayiler", icon: Store },
       { href: "/products", label: "Ürünler", icon: Package },
       { href: "/stock", label: "Stok", icon: Layers },
       { href: "/price-lists", label: "Fiyat Listeleri", icon: Tags },
@@ -100,6 +102,7 @@ export const OZET_SIRASI = [
   "/stock",
   "/products",
   "/doctors",
+  "/dealers",
   "/collections",
   "/price-lists",
   "/users",

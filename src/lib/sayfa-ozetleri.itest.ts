@@ -64,10 +64,19 @@ describe("SAYFA_SAYILARI — dashboard sayfa şeridi", () => {
     await kullanici("YONETICI");
     expect(await say("/products")).toBe(1);
     expect(await say("/doctors")).toBe(1);
+    expect(await say("/dealers")).toBe(0);
     expect(await say("/price-lists")).toBe(await prisma.priceList.count());
     expect(await say("/users")).toBe(2);
     expect(await say("/reports")).toBe(1);
     expect(await say("/exports")).toBe(VERI_SETLERI.length);
+  });
+
+  it("Doktorlar kutusu aktif DOKTOR, Bayiler kutusu aktif BAYI sayar (X-8-10)", async () => {
+    await prisma.doctor.create({ data: yeniDoktorVerisi("Dr. Aktif") });
+    await prisma.doctor.create({ data: { ...yeniDoktorVerisi("Bayi Aktif"), accountClass: "BAYI", clinic: null, region: null } });
+    await prisma.doctor.create({ data: { ...yeniDoktorVerisi("Bayi Pasif"), accountClass: "BAYI", clinic: null, region: null, status: "PASIF" } });
+    expect(await say("/doctors")).toBe(1);
+    expect(await say("/dealers")).toBe(1);
   });
 
   it("dönem sayıları seçili aralıktan (AKTIF tahsilat, içe aktarım partisi); denetim kaydı bugünün", async () => {

@@ -5,7 +5,7 @@ import { SonucGosterimi } from "@/components/Sonuc";
 import { Tutar } from "@/components/Tutar";
 import { BAGLANTI, buton } from "@/components/stil";
 import { StatusBadge, StatusChip } from "@/components/ui";
-import { BAKIYE_ETIKETI } from "@/components/doktor/bakiye";
+import { bakiyeEtiketi } from "@/components/doktor/bakiye";
 import { DurumRozetleri } from "@/components/doktor/DurumRozetleri";
 import { bakiyeYonu } from "@/lib/doctor-cari";
 import type { SaticiDoktorPaneli } from "@/lib/doktor-listesi/sorgu";
@@ -54,7 +54,7 @@ export function DoktorPaneli({ veri, kapatAdresi }: { veri: SaticiDoktorPaneli; 
           {/* K-2: çıplak negatif gösterilmez; tutar mutlak değer, yön etikette. */}
           <Satir ad="Bakiye">
             <Tutar deger={risk.bakiye.abs()} taban={BRUT} />
-            <span className="block text-xs text-slate-500">{BAKIYE_ETIKETI[bakiyeYonu(risk.bakiye)]}</span>
+            <span className="block text-xs text-slate-500">{bakiyeEtiketi(bakiyeYonu(risk.bakiye), "DOKTOR")}</span>
           </Satir>
           <Satir ad="Açık sipariş">
             <Tutar deger={risk.acikSiparis} taban={BRUT} />

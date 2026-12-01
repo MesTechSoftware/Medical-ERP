@@ -12,7 +12,7 @@ import { formatPhone } from "@/lib/phone";
 import { sonucOlustur } from "@/lib/sonuc";
 import { BRUT, SATIR_TABANI } from "@/lib/taban";
 import { TIP } from "./[id]/CariHareketleri";
-import { BAKIYE_ETIKETI } from "@/components/doktor/bakiye";
+import { bakiyeEtiketi } from "@/components/doktor/bakiye";
 import { DurumRozetleri } from "@/components/doktor/DurumRozetleri";
 
 /**
@@ -82,7 +82,7 @@ export function DoktorPaneli({
           {/* K-2: çıplak negatif gösterilmez; tutar mutlak değer, yön etikette. */}
           <Satir ad="Bakiye">
             <Tutar deger={risk.bakiye.abs()} taban={BRUT} />
-            <span className="block text-xs text-slate-500">{BAKIYE_ETIKETI[bakiyeYonu(risk.bakiye)]}</span>
+            <span className="block text-xs text-slate-500">{bakiyeEtiketi(bakiyeYonu(risk.bakiye), d.accountClass)}</span>
           </Satir>
           <Satir ad="Açık sipariş">
             <Tutar deger={risk.acikSiparis} taban={BRUT} />

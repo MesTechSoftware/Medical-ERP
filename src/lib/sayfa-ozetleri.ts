@@ -30,7 +30,9 @@ export const SAYFA_SAYILARI: Record<OzetSayfasi, (b: SeritBaglami) => Promise<nu
     return b.stoklar.filter((s) => stokDurumu(s.stok) !== null).length;
   },
   "/products": () => prisma.product.count({ where: { status: "AKTIF" } }),
-  "/doctors": () => prisma.doctor.count({ where: { status: "AKTIF" } }),
+  // İki cari ekranı kendi sınıfını sayar (KARARLAR §5.25 (a), X-8-10).
+  "/doctors": () => prisma.doctor.count({ where: { accountClass: "DOKTOR", status: "AKTIF" } }),
+  "/dealers": () => prisma.doctor.count({ where: { accountClass: "BAYI", status: "AKTIF" } }),
   "/collections": (b) =>
     prisma.doctorPayment.count({ where: { status: "AKTIF", paidAt: { gte: b.aralik.baslangic, lt: b.aralik.bitis } } }),
   "/price-lists": () => prisma.priceList.count(),
