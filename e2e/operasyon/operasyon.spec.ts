@@ -45,16 +45,17 @@ test("dashboard KPI'ları: Ciro ve Tahsilat yok; bekleyen, kargolanacak, kritik 
   await expect(page.getByRole("main").getByText(/hakediş|prim/i)).toHaveCount(0);
 });
 
-test("dashboard: sayfa şeridi yalnız OPERASYON'un sayfaları (7); aktivite akışı ve onay istisnası yok (D-2)", async ({ page }) => {
+test("dashboard: sayfa şeridi yalnız OPERASYON'un sayfaları (8); aktivite akışı ve onay istisnası yok (D-2)", async ({ page }) => {
   await page.goto("/dashboard");
   const kutular = page.locator("[data-sayfa-seridi] a");
-  await expect(kutular).toHaveCount(7);
+  await expect(kutular).toHaveCount(8);
   expect(await kutular.evaluateAll((a) => a.map((e) => e.getAttribute("href")))).toEqual([
     "/orders",
     "/shipping",
     "/stock",
     "/products",
     "/doctors",
+    "/dealers",
     "/collections",
     "/users",
   ]);
@@ -63,7 +64,7 @@ test("dashboard: sayfa şeridi yalnız OPERASYON'un sayfaları (7); aktivite ak�
   await expect(page.getByRole("heading", { name: "Kritik stok" })).toBeVisible();
 });
 
-for (const yol of ["/reports", "/audit-logs", "/exports", "/approvals", "/price-lists", "/doctors/new", "/imports", "/products/new", "/users/new"]) {
+for (const yol of ["/reports", "/audit-logs", "/exports", "/approvals", "/price-lists", "/doctors/new", "/dealers/new", "/imports", "/products/new", "/users/new"]) {
   test(`${yol} OPERASYON'u Dashboard'a yönlendirir`, async ({ page }) => {
     await page.goto(yol);
     await expect(page).toHaveURL(/\/dashboard$/);
@@ -109,22 +110,34 @@ test("ürünleri ve satıcıları salt okur — ekleme/düzenleme/silme yok", as
   await expect(page).toHaveURL(/\/dashboard$/);
 });
 
-test("bütün carileri görür; devir formu yoktur (X-13 §(1)/(5))", async ({ page }) => {
+test("bütün doktorları görür; devir formu yoktur (X-13 §(1)/(5), X-8-11)", async ({ page }) => {
   await page.goto("/doctors");
-  const [{ adet }] = await query<{ adet: string }>(`SELECT count(*)::text AS adet FROM "Doctor"`);
+  const [{ adet }] = await query<{ adet: string }>(`SELECT count(*)::text AS adet FROM "Doctor" WHERE "accountClass" = 'DOKTOR'`);
   await expect(page.locator("tbody tr")).toHaveCount(Math.min(parseInt(adet, 10), 25)); // sayfa başı 25 (pagination.ts)
   await expect(page.getByRole("button", { name: "Devret" })).toHaveCount(0);
   await expect(page.locator('input[name="doctorId"]')).toHaveCount(0);
 });
 
-test("cari listesinde yan paneli açar; Düzenle ve Yeni Cari yoktur (X-13-2)", async ({ page }) => {
-  const [d] = await query<{ id: string; fullName: string }>(`SELECT id, "fullName" FROM "Doctor" ORDER BY "fullName" LIMIT 1`);
+test("cari listesinde yan paneli açar; Düzenle ve Yeni Doktor yoktur (X-13-2)", async ({ page }) => {
+  const [d] = await query<{ id: string; fullName: string }>(`SELECT id, "fullName" FROM "Doctor" WHERE "accountClass" = 'DOKTOR' ORDER BY "fullName" LIMIT 1`);
   await page.goto(`/doctors?detay=${d.id}`);
   const panel = page.getByRole("dialog", { name: new RegExp(d.fullName) });
   await expect(panel).toBeVisible();
   await expect(panel.getByRole("link", { name: "Tam detaya git" })).toBeVisible();
   await expect(panel.getByRole("link", { name: "Düzenle" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Yeni Cari" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Yeni Doktor" })).toHaveCount(0);
+});
+
+test("Bayiler'i görür: yalnız BAYI, Yeni Bayi ve Düzenle yok (X-8-10, X-8-12)", async ({ page }) => {
+  const [{ adet }] = await query<{ adet: string }>(`SELECT count(*)::text AS adet FROM "Doctor" WHERE "accountClass" = 'BAYI'`);
+  await page.goto("/dashboard");
+  await page.getByRole("navigation", { name: "Ana menü" }).getByRole("link", { name: "Bayiler" }).click();
+  await expect(page).toHaveURL(/\/dealers$/);
+  await expect(page.locator("tbody tr")).toHaveCount(Math.min(parseInt(adet, 10), 25));
+  await expect(page.getByRole("link", { name: "Yeni Bayi" })).toHaveCount(0);
+  const [b] = await query<{ id: string; fullName: string }>(`SELECT id, "fullName" FROM "Doctor" WHERE "accountClass" = 'BAYI' ORDER BY "fullName" LIMIT 1`);
+  await page.goto(`/dealers?detay=${b.id}`);
+  await expect(page.getByRole("dialog", { name: new RegExp(b.fullName) }).getByRole("link", { name: "Düzenle" })).toHaveCount(0);
 });
 
 test("OPERASYON ürün panelini görür; Yeni Ürün, Düzenle, Sil yok (D-2-2)", async ({ page }) => {
@@ -192,7 +205,7 @@ test("bayiye sipariş girer; sipariş satıcısız açılır (X-8-3, D-2 §(1))"
     [`e2e-bayi-${ek}`, ad, `+90537${ek}`]
   );
   await page.goto("/orders/new");
-  await aramaliSec(page, "Doktor", ad);
+  await aramaliSec(page, "Cari", ad);
   await aramaliSec(page, "Ürün");
   await page.getByRole("button", { name: "Siparişi Oluştur" }).click();
   await expect(page).toHaveURL(/\/orders\/(?!new$)[^/]+$/);

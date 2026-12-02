@@ -202,7 +202,29 @@ describe("KPI ve seçenekler", () => {
     const pasif = await doktor("Dr. Pasif", { status: "PASIF" });
     await sahip(pasif.id, satici.id);
     await doktor("Dr. Sahipsiz Eksik", { taxId: null });
-    expect(await doktorKpileri()).toEqual({ toplam: 3, aktif: 2, sahipsiz: 1, eksikFatura: 1 });
+    await doktor("Bayi Eksik", { accountClass: "BAYI", clinic: null, region: null, taxId: null });
+    await doktor("Bayi Pasif", { accountClass: "BAYI", clinic: null, region: null, status: "PASIF" });
+    expect(await doktorKpileri("DOKTOR")).toEqual({ toplam: 3, aktif: 2, sahipsiz: 1, eksikFatura: 1 });
+  });
+
+  it("KPI sayıları ekranın sınıfından: bayide sahipsiz sayılmaz (X-8-11, X-8-12)", async () => {
+    await doktor("Dr. Sahipsiz Eksik", { taxId: null });
+    await doktor("Bayi Eksik", { accountClass: "BAYI", clinic: null, region: null, taxId: null });
+    await doktor("Bayi Pasif", { accountClass: "BAYI", clinic: null, region: null, status: "PASIF" });
+    expect(await doktorKpileri("BAYI")).toEqual({ toplam: 2, aktif: 1, sahipsiz: 0, eksikFatura: 1 });
+    expect(await doktorKpileri("DOKTOR")).toEqual({ toplam: 1, aktif: 1, sahipsiz: 1, eksikFatura: 1 });
+  });
+
+  it("liste kapsamı sınıfla: Doktorlar yalnız DOKTOR, Bayiler yalnız BAYI; bayide fiyat listesi gelir (X-8-11, X-8-12)", async () => {
+    const liste = await prisma.priceList.findFirstOrThrow();
+    await doktor("Dr. A");
+    await doktor("Bayi B", { accountClass: "BAYI", clinic: null, region: null, priceListId: liste.id });
+    const bayiler = await doktorListesi(BOS_SUZGEC, SAYFA, { accountClass: "BAYI" }, AN);
+    const doktorlar = await doktorListesi(BOS_SUZGEC, SAYFA, { accountClass: "DOKTOR" }, AN);
+    expect(bayiler.satirlar.map((d) => d.fullName)).toEqual(["Bayi B"]);
+    expect(bayiler.toplam).toBe(1);
+    expect(bayiler.satirlar[0].priceList).toEqual({ code: liste.code, name: liste.name });
+    expect(doktorlar.satirlar.map((d) => d.fullName)).toEqual(["Dr. A"]);
   });
 
   it("bölgeler tekil, boşsuz, sıralı; pasif satıcı yok", async () => {
@@ -210,11 +232,13 @@ describe("KPI ve seçenekler", () => {
     await doktor("Dr. 2", { region: "Ege" });
     await doktor("Dr. 3", { region: "Ege" });
     await doktor("Dr. 4", { region: "İç Anadolu" });
-    await prisma.doctor.create({ data: { ...yeniDoktorVerisi("Bayi"), accountClass: "BAYI", clinic: null, region: null } });
+    await prisma.doctor.create({ data: { ...yeniDoktorVerisi("Bayi"), accountClass: "BAYI", clinic: null, region: "Karadeniz" } });
     await prisma.user.create({ data: { name: "Zeynep", email: "z@medikal.local", passwordHash: "x", role: "SATICI" } });
     await prisma.user.create({ data: { name: "Ali", email: "ali@medikal.local", passwordHash: "x", role: "SATICI", isActive: false } });
-    const s = await doktorSuzgecSecenekleri();
+    const s = await doktorSuzgecSecenekleri("DOKTOR");
     expect(s.bolgeler).toEqual(["Ege", "İç Anadolu", "Marmara"]);
+    // Bölge seçenekleri ekranın sınıfından (X-8-12).
+    expect((await doktorSuzgecSecenekleri("BAYI")).bolgeler).toEqual(["Karadeniz"]);
     expect(s.saticilar.map((x) => x.name)).toEqual(["Zeynep"]);
   });
 });

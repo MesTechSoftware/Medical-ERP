@@ -11,6 +11,8 @@ export type SecimSecenegi = {
   arama?: string;
   /** Etiketin altında küçük ikinci satır (stok, fiyat…). */
   ayrinti?: string;
+  /** Etiketin yanında küçük rozet ("Bayi"); aramaya da girer. */
+  rozet?: string;
 };
 
 const SINIR = 30;
@@ -48,7 +50,7 @@ export function AramaliSecim({
   const sonuc = useMemo(() => {
     const parcalar = norm(sorgu).split(/\s+/).filter(Boolean);
     const uyan = secenekler.filter((s) => {
-      const metin = norm(`${s.etiket} ${s.arama ?? ""}`);
+      const metin = norm(`${s.etiket} ${s.arama ?? ""} ${s.rozet ?? ""}`);
       return parcalar.every((p) => metin.includes(p));
     });
     return { gosterilen: uyan.slice(0, SINIR), toplam: uyan.length };
@@ -122,6 +124,7 @@ export function AramaliSecim({
               className={`cursor-pointer px-3 py-2 dokunmatik:min-h-11 ${i === vurgu ? "bg-slate-100" : ""}`}
             >
               <span className="text-slate-900">{s.etiket}</span>
+              {s.rozet && <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">{s.rozet}</span>}
               {s.ayrinti && <span className="block text-xs text-slate-500">{s.ayrinti}</span>}
             </li>
           ))}

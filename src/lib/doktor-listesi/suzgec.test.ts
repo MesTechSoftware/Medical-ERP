@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   BOS_SUZGEC,
-  HIZLI_SEKMELER,
+  CARI_SAYFALARI,
   ayniSuzgec,
+  cariListeYolu,
+  sayfaSuzgeci,
+  sinifYonlendirmesi,
   bosDurum,
   doktorAdresi,
   etkinSayisi,
@@ -166,11 +169,29 @@ describe("etkinSuzgecler — etiketler ve kaldırma adresleri", () => {
   });
 });
 
-describe("HIZLI_SEKMELER ve ayniSuzgec", () => {
-  const sekme = (etiket: string) => HIZLI_SEKMELER.find((s) => s.etiket === etiket)!.suzgec;
+describe("CARI_SAYFALARI — Doktorlar ve Bayiler ayrı ekran (X-8-11, X-8-12)", () => {
+  const doktor = CARI_SAYFALARI["/doctors"];
+  const bayi = CARI_SAYFALARI["/dealers"];
+  const sekme = (etiket: string) => doktor.sekmeler.find((s) => s.etiket === etiket)!.suzgec;
 
-  it("beş sekme sırayla", () => {
-    expect(HIZLI_SEKMELER.map((s) => s.etiket)).toEqual(["Tümü", "Doktorlar", "Bayiler", "Sahipsiz", "Eksik fatura bilgisi"]);
+  it("Doktorlar: Tümü · Sahipsiz · Eksik fatura bilgisi; Bayiler: Tümü · Eksik fatura bilgisi", () => {
+    expect(doktor.sekmeler.map((s) => s.etiket)).toEqual(["Tümü", "Sahipsiz", "Eksik fatura bilgisi"]);
+    expect(bayi.sekmeler.map((s) => s.etiket)).toEqual(["Tümü", "Eksik fatura bilgisi"]);
+    // Hiçbir sekme sınıf süzgeci değildir: sınıfı sayfa belirler.
+    for (const s of [...doktor.sekmeler, ...bayi.sekmeler]) expect(s.suzgec.sinif).toBeNull();
+  });
+
+  it("sınıf, metinler ve sahiplik izleri", () => {
+    expect([doktor.sinif, doktor.toplam, doktor.yeni, doktor.aciklama, doktor.sahiplik]).toEqual([
+      "DOKTOR",
+      "Toplam Doktor",
+      "Yeni Doktor",
+      "Doktor carileri, satıcı devirleri",
+      true,
+    ]);
+    expect([bayi.sinif, bayi.toplam, bayi.yeni, bayi.sahiplik]).toEqual(["BAYI", "Toplam Bayi", "Yeni Bayi", false]);
+    expect(cariListeYolu("DOKTOR")).toBe("/doctors");
+    expect(cariListeYolu("BAYI")).toBe("/dealers");
   });
 
   it("Sahipsiz sekmesi satıcı süzgecidir; eski adres onu etkinleştirir", () => {
@@ -179,8 +200,30 @@ describe("HIZLI_SEKMELER ve ayniSuzgec", () => {
   });
 
   it("birleşik süzgeçte hiçbir sekme etkin değildir", () => {
-    const s = { ...BOS_SUZGEC, sinif: "DOKTOR" as const, bolge: "Ege" };
-    expect(HIZLI_SEKMELER.some((h) => ayniSuzgec(s, h.suzgec))).toBe(false);
+    const s = { ...BOS_SUZGEC, fatura: "eksik" as const, bolge: "Ege" };
+    expect(doktor.sekmeler.some((h) => ayniSuzgec(s, h.suzgec))).toBe(false);
+  });
+
+  it("ekranın süzgeci adresteki sınıfı düşürür; Bayiler satıcıyı da düşürür", () => {
+    expect(sayfaSuzgeci(DOLU, "/doctors")).toEqual({ ...DOLU, sinif: null });
+    expect(sayfaSuzgeci(DOLU, "/dealers")).toEqual({ ...DOLU, sinif: null, satici: null });
+  });
+
+  it("/doctors?sinif=BAYI Bayiler'e gider: bölge, durum, fatura, son sipariş ve per korunur; satıcı düşer", () => {
+    const s = adresiCoz("/doctors?sinif=BAYI&bolge=Ege&satici=yok&durum=AKTIF&fatura=eksik&sessiz=90");
+    expect(sinifYonlendirmesi(s.suzgec, "/doctors", { per: 50 })).toBe("/dealers?bolge=Ege&durum=AKTIF&fatura=eksik&sessiz=90&per=50");
+    expect(sinifYonlendirmesi({ ...BOS_SUZGEC, sinif: "BAYI", sonBas: "2026-10-01" }, "/doctors")).toBe("/dealers?sonBas=2026-10-01");
+  });
+
+  it("?sinif=DOKTOR Doktorlar'da yok sayılır; sınıfsız adres yönlenmez", () => {
+    expect(sinifYonlendirmesi({ ...BOS_SUZGEC, sinif: "DOKTOR" }, "/doctors")).toBeNull();
+    expect(sinifYonlendirmesi(BOS_SUZGEC, "/doctors")).toBeNull();
+    expect(sinifYonlendirmesi({ ...BOS_SUZGEC, sinif: "BAYI" }, "/dealers")).toBeNull();
+  });
+
+  it("Bayiler adresleri `/dealers`'ı yazar", () => {
+    expect(doktorAdresi({ ...BOS_SUZGEC, fatura: "eksik" }, { detay: "b-1" }, "/dealers")).toBe("/dealers?fatura=eksik&detay=b-1");
+    expect(etkinSuzgecler({ ...BOS_SUZGEC, bolge: "Ege" }, () => undefined, "/dealers")[0].kaldirAdresi).toBe("/dealers");
   });
 });
 

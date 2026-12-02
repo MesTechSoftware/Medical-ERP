@@ -5,26 +5,30 @@ import { PageHeader, Card, StatusChip } from "@/components/ui";
 import { Ikon } from "@/components/Ikon";
 import { IslemFormu } from "@/components/Sonuc";
 import { Tutar } from "@/components/Tutar";
-import { SuzgecAlani, SUZGEC_ETIKETI } from "@/components/liste/SuzgecAlani";
+import { SUZGEC_ETIKETI } from "@/components/liste/SuzgecAlani";
 import { KONTROL_COK_SATIR, KONTROL_TEK_SATIR, buton } from "@/components/stil";
 import { formatDateTime, formatGun, formatSayi } from "@/lib/format";
 import { kongreOturumu } from "@/lib/kongre/erisim";
-import { BILDIRIM_METNI, etkinlikYili, YILLIK_SINIR, YURTDISI_SINIR } from "@/lib/kongre/kural";
+import { etkinlikYili, kongreDurumu } from "@/lib/kongre/kural";
+import { DurumRozeti } from "../DurumRozeti";
 import { etkinlikDetayi, katilimciSecenekleri, secilenDoktorBilgisi } from "@/lib/kongre/sorgu";
 import { ilk, kimlik, type Parametreler } from "@/lib/liste/parametreler";
 import { GEREKCE_AZAMI } from "@/lib/sonuc";
 import { BRUT, tabanli } from "@/lib/taban";
 import { etkinlikGuncelleAction, katilimEkleAction, katilimIptalAction } from "../actions";
 import { EtkinlikFormu } from "../EtkinlikFormu";
+import { KatilimciSecici } from "./KatilimciSecici";
+import { KatilimEkleme } from "./KatilimEkleme";
 
-export const metadata: Metadata = { title: "Bilimsel Toplantı" };
+export const metadata: Metadata = { title: "Kongre" };
 
 const KUTU = `w-full ${KONTROL_TEK_SATIR}`;
 
 /**
- * Etkinlik detayı (KARARLAR §5.24): bilgiler (düzenlenir), bildirim rozeti, katılımcı ekleme ve katılımcı tablosu.
- * Doktor seçimi adres parametresidir (`?doktor=`): seçilince etkinliğin yılındaki destek sayıları kutuda görünür.
- * Seçicide yalnız ad, klinik, uzmanlık ve bölge vardır — ciro/bakiye yoktur (§5.24 (n)).
+ * Kongre detayı (KARARLAR §5.24, §5.25): bilgiler (düzenlenir), katılımcı ekleme ve katılımcı tablosu. Doktor seçimi
+ * tek adımdır ve adres parametresidir (`?doktor=`): seçilince kongrenin yılındaki katılım sayıları kutuda görünür.
+ * Seçicide bu kongreye kayıtlı doktor yoktur; adres elle verilmişse "zaten kayıtlı" yazar (§5.25 (p), K-6-11). Seçicide
+ * yalnız ad, klinik, uzmanlık ve bölge vardır — ciro/bakiye yoktur (§5.25 (n)). Bildirim ve destek sınırı yoktur.
  */
 export default async function KongreDetayPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Parametreler> }) {
   const session = await kongreOturumu();
@@ -35,21 +39,22 @@ export default async function KongreDetayPage({ params, searchParams }: { params
   const { congress: c, katilimcilar } = detay;
   const yil = etkinlikYili(c.startDate);
   const doktorId = kimlik(ilk(p, "doktor"));
-  const [secenekler, secilen] = await Promise.all([katilimciSecenekleri(), doktorId ? secilenDoktorBilgisi(doktorId, yil) : null]);
+  const [secenekler, secilen] = await Promise.all([katilimciSecenekleri(c.id), doktorId ? secilenDoktorBilgisi(doktorId, yil, c.id) : null]);
   const yonetici = session.user.role === "YONETICI";
-  const yillikDolu = secilen !== null && secilen.yillik >= YILLIK_SINIR;
-  const yurtdisiDolu = secilen !== null && c.isAbroad && secilen.yurtdisi >= YURTDISI_SINIR;
   const kontenjanDolu = c.quota !== null && detay.aktifKatilimci >= c.quota;
+  // Durum saklanmaz, İstanbul gününden türetilir (K-6-10).
+  const durum = kongreDurumu(c);
 
   return (
     <div className="space-y-4">
       <PageHeader
         title={c.name}
+        rozet={<DurumRozeti durum={durum} />}
         description={`${formatGun(c.startDate)}${c.endDate.getTime() !== c.startDate.getTime() ? ` – ${formatGun(c.endDate)}` : ""} · ${c.location} · ${c.isAbroad ? "Yurt dışı" : "Yurt içi"}`}
         action={
           <Link href="/congress" className={buton("metin")}>
             <Ikon ad="geri" />
-            Bilimsel Toplantılar
+            Kongreler
           </Link>
         }
       />
@@ -73,18 +78,6 @@ export default async function KongreDetayPage({ params, searchParams }: { params
               <Tutar deger={detay.toplamMasraf} taban={BRUT} />
             </dd>
           </div>
-          <div>
-            <dt className="text-slate-500">Bildirim tarihi</dt>
-            <dd>{c.notificationDate ? formatGun(c.notificationDate) : "—"}</dd>
-          </div>
-          <div>
-            <dt className="text-slate-500">Bildirim referans no</dt>
-            <dd>{c.notificationRef ?? "—"}</dd>
-          </div>
-          <div>
-            <dt className="text-slate-500">Bildirim durumu</dt>
-            <dd>{detay.bildirim ? <StatusChip ton="uyari">{BILDIRIM_METNI[detay.bildirim]}</StatusChip> : "Zamanında girildi"}</dd>
-          </div>
         </dl>
         <details className="mt-4">
           <summary className={`${buton("ikincil")} cursor-pointer list-none`}>
@@ -99,47 +92,46 @@ export default async function KongreDetayPage({ params, searchParams }: { params
 
       <Card>
         <h2 className="mb-3 text-sm font-semibold text-slate-900">Katılımcı Ekle</h2>
-        <p className="mb-3 rounded-lg bg-information-bg px-3 py-2 text-sm text-information">
-          Yönetmeliğe göre bir sağlık meslek mensubu yılda tüm firmalardan toplam 4 destek alabilir; diğer firmaların verdiği
-          destekler bu sistemde görünmez.
-        </p>
-        <form method="get" action={`/congress/${c.id}`} className="flex flex-wrap items-end gap-2" aria-label="Katılımcı seç">
-          <SuzgecAlani id="katilimci-doktor" etiket="Doktor">
-            <select id="katilimci-doktor" name="doktor" defaultValue={secilen?.id ?? ""} className={`min-w-72 ${KONTROL_TEK_SATIR}`}>
-              <option value="">Seçin</option>
-              {secenekler.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {[d.fullName, d.clinic, d.specialty, d.region].filter(Boolean).join(" · ")}
-                </option>
-              ))}
-            </select>
-          </SuzgecAlani>
-          <button type="submit" className={buton("ikincil")}>
-            <Ikon ad="ileri" />
-            Seç
-          </button>
-        </form>
+        {/* Tamamlanmış kongreye kayıt engellenmez; yalnız bilgidir (§5.25 (o)). */}
+        {durum === "tamamlandi" && (
+          <p data-geriye-donuk className="mb-3 rounded-lg bg-information-bg px-3 py-2 text-sm text-information">
+            Bu kongre tamamlandı; geriye dönük kayıt giriyorsunuz.
+          </p>
+        )}
+        <KatilimciSecici
+          congressId={c.id}
+          deger={secilen && !secilen.kayitli ? secilen.id : ""}
+          secenekler={secenekler.map((d) => ({
+            id: d.id,
+            etiket: d.fullName,
+            ayrinti: [d.clinic, d.specialty, d.region].filter(Boolean).join(" · ") || undefined,
+            arama: [d.clinic, d.specialty, d.region].filter(Boolean).join(" "),
+          }))}
+        />
 
         {secilen && (
           <div className="mt-4 space-y-3">
-            <div data-destek-kutusu className="rounded-lg border border-slate-200 px-3 py-2 text-sm">
-              <p className="font-medium text-slate-900">
-                {[secilen.fullName, secilen.clinic, secilen.specialty, secilen.region].filter(Boolean).join(" · ")}
-              </p>
-              <p>
-                {yil} yılında firmanızdan {formatSayi(secilen.yillik)} destek (yurt dışı {formatSayi(secilen.yurtdisi)}). Yönetmelik
-                sınırı: {YILLIK_SINIR} / {YURTDISI_SINIR}.
-              </p>
-              {(yillikDolu || yurtdisiDolu || kontenjanDolu) && (
-                <p className="mt-1 font-medium text-critical">
-                  {[kontenjanDolu && "Kontenjan dolu.", yillikDolu && "Yıllık sınıra ulaşıldı.", yurtdisiDolu && "Yurt dışı sınırına ulaşıldı."]
-                    .filter(Boolean)
-                    .join(" ")}{" "}
-                  {yonetici ? "Kayıt aşım gerekçesiyle yapılabilir." : "Bu kaydı yalnız yönetici gerekçeyle yapabilir."}
+            {!secilen.kayitli && (
+              <div data-destek-kutusu className="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+                <p className="font-medium text-slate-900">
+                  {[secilen.fullName, secilen.clinic, secilen.specialty, secilen.region].filter(Boolean).join(" · ")}
                 </p>
-              )}
-            </div>
-            <IslemFormu action={katilimEkleAction.bind(null, c.id)} className="grid gap-3 sm:grid-cols-3" basariMetni="Katılımcı eklendi.">
+                <p>
+                  {yil} yılında {formatSayi(secilen.yillik)} kongre katılımı (yurt dışı {formatSayi(secilen.yurtdisi)}).
+                </p>
+                {kontenjanDolu && (
+                  <p className="mt-1 font-medium text-critical">
+                    Kontenjan dolu. {yonetici ? "Kayıt aşım gerekçesiyle yapılabilir." : "Bu kaydı yalnız yönetici gerekçeyle yapabilir."}
+                  </p>
+                )}
+              </div>
+            )}
+            <KatilimEkleme
+              key={secilen.id}
+              action={katilimEkleAction.bind(null, c.id)}
+              kayitli={secilen.kayitli ? secilen.fullName : null}
+              className="grid gap-3 sm:grid-cols-3"
+            >
               <input type="hidden" name="doctorId" value={secilen.id} />
               {(
                 [
@@ -161,17 +153,13 @@ export default async function KongreDetayPage({ params, searchParams }: { params
                 </label>
                 <textarea id="katilim-gerekce" name="reason" required maxLength={GEREKCE_AZAMI} rows={2} className={`w-full ${KONTROL_COK_SATIR}`} />
               </div>
-              <label className="flex items-start gap-2 text-sm text-slate-700 sm:col-span-3">
-                <input type="checkbox" name="specialtyDeclared" required className="mt-1" />
-                Toplantı, katılımcının uzmanlık veya görev alanıyla ilgilidir.
-              </label>
               <div className="sm:col-span-3">
                 <button type="submit" className={buton("birincil", { form: true })}>
                   <Ikon ad="yeni" />
                   Katılımcıyı Kaydet
                 </button>
               </div>
-            </IslemFormu>
+            </KatilimEkleme>
           </div>
         )}
       </Card>
@@ -220,7 +208,7 @@ export default async function KongreDetayPage({ params, searchParams }: { params
                   </td>
                   <td className="max-w-72 text-sm">
                     {k.reason}
-                    {k.limitOverrideReason && <span className="mt-1 block text-xs text-critical">Sınır aşımı gerekçesi: {k.limitOverrideReason}</span>}
+                    {k.limitOverrideReason && <span className="mt-1 block text-xs text-critical">Aşım gerekçesi: {k.limitOverrideReason}</span>}
                   </td>
                   <td className="oncelik-dusuk text-xs text-slate-500">
                     {k.kaydeden ?? "—"}

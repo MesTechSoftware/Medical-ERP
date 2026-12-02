@@ -5,7 +5,7 @@ import Decimal from "decimal.js";
 import { describe, expect, it } from "vitest";
 
 import { DurumRozetleri } from "./DurumRozetleri";
-import { BakiyeHucresi } from "./bakiye";
+import { BakiyeHucresi, bakiyeEtiketi } from "./bakiye";
 
 // Cari listesi ve yan panelin durum rozetleri — KABUL_KRITERLERI A-12-5, A-13-3; spec Ü-18 §3.3.
 
@@ -47,7 +47,7 @@ describe("DurumRozetleri", () => {
 
 describe("BakiyeHucresi — K-2: çıplak negatif yok", () => {
   const ciz2 = (b: string, yon: "BORC" | "ALACAK" | "KAPALI" = Number.parseFloat(b) > 0 ? "BORC" : Number.parseFloat(b) < 0 ? "ALACAK" : "KAPALI") =>
-    renderToStaticMarkup(createElement(BakiyeHucresi, { bakiye: new Decimal(b), yon }));
+    renderToStaticMarkup(createElement(BakiyeHucresi, { bakiye: new Decimal(b), yon, sinif: "DOKTOR" }));
 
   it("borç: tutar ve Doktor borçlu", () => {
     const h = ciz2("1250.5");
@@ -68,5 +68,22 @@ describe("BakiyeHucresi — K-2: çıplak negatif yok", () => {
 
   it("taban etiketi hücrede yazılmaz (başlıktadır — Ü-3-1)", () => {
     expect(ciz2("10")).not.toContain("data-taban");
+  });
+});
+
+describe("bakiyeEtiketi — metin carinin sınıfından (X-8-13)", () => {
+  it("bayi: Bayi borçlu / Bayi alacaklı; doktor bugünkü metin; ikisinde sıfır Bakiye kapalı", () => {
+    expect(["BORC", "ALACAK", "KAPALI"].map((y) => bakiyeEtiketi(y as "BORC", "BAYI"))).toEqual(["Bayi borçlu", "Bayi alacaklı", "Bakiye kapalı"]);
+    expect(["BORC", "ALACAK", "KAPALI"].map((y) => bakiyeEtiketi(y as "BORC", "DOKTOR"))).toEqual([
+      "Doktor borçlu",
+      "Doktor alacaklı (avans)",
+      "Bakiye kapalı",
+    ]);
+  });
+
+  it("tablo hücresi sınıfın metnini yazar", () => {
+    const h = renderToStaticMarkup(createElement(BakiyeHucresi, { bakiye: new Decimal("10"), yon: "BORC", sinif: "BAYI" }));
+    expect(h).toContain("Bayi borçlu");
+    expect(h).not.toContain("Doktor");
   });
 });

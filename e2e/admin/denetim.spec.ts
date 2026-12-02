@@ -6,8 +6,7 @@ import { sorgu, yumusakGezinmeIsareti } from "../helpers";
 test("cari VKN'si değişince kayıt Güncelleme olur; detayda istek bağlamı, maskeli fark ve doğrulanmış bütünlük", async ({ page }) => {
   const ek = `${Date.now()}`.slice(-7);
   const ad = `E2E Denetim ${ek}`;
-  await page.goto("/doctors/new");
-  await page.getByLabel("Bayi").check();
+  await page.goto("/dealers/new");
   await page.getByLabel("Ünvan / Ad").fill(ad);
   await page.getByLabel("Telefon", { exact: true }).fill(`0217${ek}`);
   await page.getByText("Fatura bilgileri").click();
@@ -18,7 +17,7 @@ test("cari VKN'si değişince kayıt Güncelleme olur; detayda istek bağlamı, 
   await page.getByLabel("VKN / TCKN").fill("9876543217");
   await page.getByRole("button", { name: "Kaydet" }).click();
   // Düzenleme sayfasının başlığı da carinin adıdır: kaydın bittiği detay sayfasına yönlenmeden anlaşılır.
-  await expect(page).toHaveURL(/\/doctors\/[^/]+$/);
+  await expect(page).toHaveURL(/\/dealers\/[^/]+$/);
   await expect(page.getByRole("heading", { level: 1, name: ad })).toBeVisible();
   const [cari] = await sorgu<{ id: string }>(`SELECT id FROM "Doctor" WHERE "fullName" = $1`, [ad]);
 
@@ -40,7 +39,7 @@ test("cari VKN'si değişince kayıt Güncelleme olur; detayda istek bağlamı, 
   await expect(kayitBolumu.getByText("Sistem Yöneticisi")).toBeVisible();
 
   const istek = panel.getByRole("region", { name: "İstek" });
-  await expect(istek.getByText(/^POST \/doctors\//)).toBeVisible();
+  await expect(istek.getByText(/^POST \/dealers\//)).toBeVisible();
   await expect(istek.getByText("Bu işlem gerekçe istemez.")).toBeVisible();
   await expect(istek.getByText("kayıt yok")).toHaveCount(0); // IP ve oturum dolu
 

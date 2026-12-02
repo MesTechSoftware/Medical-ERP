@@ -9,7 +9,7 @@ const satir = (page: import("@playwright/test").Page, ad: string) =>
 test("yeni sütunlar: son sipariş tarihi ve bakiye (KDV dahil başlık)", async ({ page }) => {
   const [d] = await sorgu<{ fullName: string }>(
     `SELECT d."fullName" FROM "Doctor" d JOIN "Order" o ON o."doctorId" = d.id
-      WHERE o.stage = 'ONAYLI' AND o.status <> 'IPTAL' ORDER BY d."fullName" LIMIT 1`
+      WHERE d."accountClass" = 'DOKTOR' AND o.stage = 'ONAYLI' AND o.status <> 'IPTAL' ORDER BY d."fullName" LIMIT 1`
   );
   await page.goto("/doctors?per=100");
   await expect(page.getByRole("columnheader", { name: "Son Sipariş" })).toBeVisible();
@@ -22,7 +22,7 @@ test("yeni sütunlar: son sipariş tarihi ve bakiye (KDV dahil başlık)", async
 
 test("eksik faturalı satır yalnız rozetli; satır arka planı yok (A-13-3)", async ({ page }) => {
   const [d] = await sorgu<{ fullName: string }>(
-    `SELECT "fullName" FROM "Doctor" WHERE "invoiceAddress" IS NULL ORDER BY "fullName" LIMIT 1`
+    `SELECT "fullName" FROM "Doctor" WHERE "accountClass" = 'DOKTOR' AND "invoiceAddress" IS NULL ORDER BY "fullName" LIMIT 1`
   );
   await page.goto("/doctors?per=100");
   const r = satir(page, d.fullName);
@@ -34,6 +34,7 @@ test("limiti aşan cari 'Limit aşıldı' rozeti taşır (A-12-5)", async ({ pag
   const [d] = await sorgu<{ id: string; fullName: string; creditLimit: string | null }>(
     `SELECT d.id, d."fullName", d."creditLimit" FROM "Doctor" d
       JOIN "LedgerEntry" l ON l."doctorId" = d.id
+      WHERE d."accountClass" = 'DOKTOR'
       GROUP BY d.id
       HAVING SUM(CASE WHEN l.direction = 'BORC' THEN l.amount ELSE -l.amount END) > 1
       ORDER BY d."fullName" LIMIT 1`
@@ -95,13 +96,13 @@ test("Filtrele: bölge + satıcı birlikte süzer; etiket × ile kalkar", async 
 
 test("Son sipariş: hiç sipariş vermemişler", async ({ page }) => {
   const [siparissiz] = await sorgu<{ fullName: string }>(
-    `SELECT d."fullName" FROM "Doctor" d WHERE NOT EXISTS (
+    `SELECT d."fullName" FROM "Doctor" d WHERE d."accountClass" = 'DOKTOR' AND NOT EXISTS (
        SELECT 1 FROM "Order" o WHERE o."doctorId" = d.id AND o.stage = 'ONAYLI' AND o.status <> 'IPTAL')
      ORDER BY d."fullName" LIMIT 1`
   );
   const [siparisli] = await sorgu<{ fullName: string }>(
     `SELECT d."fullName" FROM "Doctor" d JOIN "Order" o ON o."doctorId" = d.id
-      WHERE o.stage = 'ONAYLI' AND o.status <> 'IPTAL' LIMIT 1`
+      WHERE d."accountClass" = 'DOKTOR' AND o.stage = 'ONAYLI' AND o.status <> 'IPTAL' LIMIT 1`
   );
   await page.goto("/doctors");
   await page.getByText("Filtrele", { exact: true }).click();
@@ -116,7 +117,7 @@ test("Son sipariş: hiç sipariş vermemişler", async ({ page }) => {
 test("KPI kartı tıklanınca süzgeç uygulanır", async ({ page }) => {
   await page.goto("/doctors");
   const kpi = page.getByRole("region", { name: "Cari sayıları" });
-  await expect(kpi.getByText("Toplam cari")).toBeVisible();
+  await expect(kpi.getByText("Toplam Doktor")).toBeVisible();
   await kpi.getByRole("link", { name: /Eksik fatura bilgisi/ }).click();
   await expect(page).toHaveURL(/fatura=eksik/);
   await expect(sekmeler(page).getByRole("link", { name: "Eksik fatura bilgisi" })).toHaveAttribute("aria-current", "page");
@@ -131,7 +132,7 @@ test("eski adres ?sahip=yok Sahipsiz sekmesini açar", async ({ page }) => {
 
 test("isim yan paneli açar; Esc kapatır, odak isme döner", async ({ page }) => {
   const [d] = await sorgu<{ id: string; fullName: string }>(
-    `SELECT id, "fullName" FROM "Doctor" WHERE region = 'Marmara' ORDER BY "fullName" LIMIT 1`
+    `SELECT id, "fullName" FROM "Doctor" WHERE "accountClass" = 'DOKTOR' AND region = 'Marmara' ORDER BY "fullName" LIMIT 1`
   );
   await page.goto("/doctors?bolge=Marmara");
   await page.locator(`a[data-kayit="${d.id}"]`).click();
@@ -153,7 +154,7 @@ test("isim yan paneli açar; Esc kapatır, odak isme döner", async ({ page }) =
 });
 
 test("Tam detaya git detay sayfasını açar", async ({ page }) => {
-  const [d] = await sorgu<{ id: string; fullName: string }>(`SELECT id, "fullName" FROM "Doctor" ORDER BY "fullName" LIMIT 1`);
+  const [d] = await sorgu<{ id: string; fullName: string }>(`SELECT id, "fullName" FROM "Doctor" WHERE "accountClass" = 'DOKTOR' ORDER BY "fullName" LIMIT 1`);
   await page.goto(`/doctors?detay=${d.id}`);
   await page.getByRole("dialog").getByRole("link", { name: "Tam detaya git" }).click();
   await expect(page).toHaveURL(new RegExp(`/doctors/${d.id}$`));
@@ -217,14 +218,14 @@ test.describe("sütun seçici", () => {
 /** Gözden geçirme bulgusu: yumuşak gezinmeden sonra süzgeç formu güncel süzgeci gösterir. */
 test("sekmeden sonra Filtrele sekmenin süzgecini korur; kaldırılan etiket geri gelmez", async ({ page }) => {
   await page.goto("/doctors");
-  await sekmeler(page).getByRole("link", { name: "Doktorlar" }).click();
-  await expect(page).toHaveURL(/sinif=DOKTOR/);
+  await sekmeler(page).getByRole("link", { name: "Eksik fatura bilgisi" }).click();
+  await expect(page).toHaveURL(/fatura=eksik/);
   await page.getByText("Filtrele · 1").click();
   const form = page.getByRole("form", { name: "Cari süzgeci" });
-  await expect(form.getByLabel("Hesap sınıfı")).toHaveValue("DOKTOR");
+  await expect(form.getByLabel("Eksik fatura bilgisi")).toBeChecked();
   await form.getByLabel("Bölge").selectOption("Marmara");
   await form.getByRole("button", { name: "Uygula" }).click();
-  await expect(page).toHaveURL(/sinif=DOKTOR/);
+  await expect(page).toHaveURL(/fatura=eksik/);
   await expect(page).toHaveURL(/bolge=Marmara/);
 
   await page.getByRole("link", { name: "Kaldır: Bölge: Marmara" }).click();
@@ -234,7 +235,7 @@ test("sekmeden sonra Filtrele sekmenin süzgecini korur; kaldırılan etiket ger
 });
 
 test("sayfa dışı adres son sayfaya gider; süzgeç ve sayfa boyu korunur", async ({ page }) => {
-  const [{ adet }] = await sorgu<{ adet: number }>(`SELECT count(*)::int AS adet FROM "Doctor" WHERE status = 'AKTIF'`);
+  const [{ adet }] = await sorgu<{ adet: number }>(`SELECT count(*)::int AS adet FROM "Doctor" WHERE "accountClass" = 'DOKTOR' AND status = 'AKTIF'`);
   await page.goto("/doctors?durum=AKTIF&per=1&page=999");
   await expect(page).toHaveURL((u) => {
     const p = u.searchParams;
@@ -242,4 +243,38 @@ test("sayfa dışı adres son sayfaya gider; süzgeç ve sayfa boyu korunur", as
   });
   await expect(page.locator("a[data-kayit]")).toHaveCount(1);
   await expect(page.getByText("Henüz cari yok.")).toHaveCount(0);
+});
+
+/** X-8-11 — Doktorlar yalnız DOKTOR; sınıf sayfadan gelir; eski ?sinif=BAYI adresi Bayiler'e gider (KARARLAR §5.25). */
+
+test("Doktorlar yalnız DOKTOR carilerini listeler; sekmeler, KPI ve alt başlık doktora göredir", async ({ page }) => {
+  const [{ adet }] = await sorgu<{ adet: number }>(`SELECT count(*)::int AS adet FROM "Doctor" WHERE "accountClass" = 'DOKTOR'`);
+  const [bayi] = await sorgu<{ fullName: string }>(`SELECT "fullName" FROM "Doctor" WHERE "accountClass" = 'BAYI' ORDER BY "fullName" LIMIT 1`);
+  await page.goto("/doctors?per=100");
+  await expect(page.getByRole("heading", { level: 1, name: "Doktorlar" })).toBeVisible();
+  await expect(page.getByText("Doktor carileri, satıcı devirleri")).toBeVisible();
+  await expect(page.locator("a[data-kayit]")).toHaveCount(Math.min(adet, 100));
+  await expect(page.getByRole("link", { name: new RegExp(bayi.fullName) })).toHaveCount(0);
+  await expect(sekmeler(page).getByRole("link")).toHaveText([/^Tümü/, /^Sahipsiz/, /^Eksik fatura bilgisi/]);
+  await expect(page.getByRole("region", { name: "Cari sayıları" }).getByText("Toplam Doktor")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Yeni Doktor" })).toHaveAttribute("href", "/doctors/new");
+  await page.getByText("Filtrele", { exact: true }).click();
+  await expect(page.getByRole("form", { name: "Cari süzgeci" }).getByLabel("Hesap sınıfı")).toHaveCount(0);
+});
+
+test("eski /doctors?sinif=BAYI adresi Bayiler'e gider: geçerli süzgeçler korunur, satıcı düşer; ?sinif=DOKTOR yok sayılır", async ({ page }) => {
+  await page.goto("/doctors?sinif=BAYI&durum=AKTIF&satici=yok&per=50");
+  await expect(page).toHaveURL((u) => u.pathname === "/dealers" && u.search === "?durum=AKTIF&per=50");
+  await expect(page.getByRole("heading", { level: 1, name: "Bayiler" })).toBeVisible();
+
+  await page.goto("/doctors?sinif=DOKTOR&durum=AKTIF");
+  await expect(page).toHaveURL(/\/doctors\?sinif=DOKTOR&durum=AKTIF$/);
+  await expect(page.getByText("Filtrele · 1")).toBeVisible();
+});
+
+test("/doctors?detay=<bayi> paneli Bayiler'de açar", async ({ page }) => {
+  const [b] = await sorgu<{ id: string; fullName: string }>(`SELECT id, "fullName" FROM "Doctor" WHERE "accountClass" = 'BAYI' ORDER BY "fullName" LIMIT 1`);
+  await page.goto(`/doctors?detay=${b.id}`);
+  await expect(page).toHaveURL(new RegExp(`/dealers\\?detay=${b.id}$`));
+  await expect(page.getByRole("dialog", { name: new RegExp(b.fullName) })).toBeVisible();
 });

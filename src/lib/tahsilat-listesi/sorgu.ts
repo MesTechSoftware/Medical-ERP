@@ -1,5 +1,6 @@
 import Decimal from "decimal.js";
 import type { Prisma } from "@/generated/prisma/client";
+import type { AccountClass } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/db";
 import { hesaplaDoktorBakiye, type DoktorBakiye } from "@/lib/doctor-cari";
 import { metinVaryantlari } from "@/lib/liste/metin";
@@ -39,6 +40,8 @@ export type TahsilatSatiri = {
   paidAt: Date;
   doktorId: string;
   doktor: string;
+  /** Carinin sınıfı — bakiye metni ondan türer (X-8-13). */
+  sinif: AccountClass;
   yontem: string;
   tip: TahsilatTipi;
   referenceNo: string | null;
@@ -64,7 +67,7 @@ const SATIR = {
   cancelledAt: true,
   cancelledBy: true,
   cancelReason: true,
-  doctor: { select: { fullName: true } },
+  doctor: { select: { fullName: true, accountClass: true } },
   paymentMethod: { select: { name: true, type: true } },
 } as const satisfies Prisma.DoctorPaymentSelect;
 
@@ -84,6 +87,7 @@ function satir(p: Ham, ad: Map<string, string>): TahsilatSatiri {
     paidAt: p.paidAt,
     doktorId: p.doctorId,
     doktor: p.doctor.fullName,
+    sinif: p.doctor.accountClass,
     yontem: p.paymentMethod.name,
     tip: p.paymentMethod.type,
     referenceNo: p.referenceNo,

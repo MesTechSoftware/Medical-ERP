@@ -1,24 +1,16 @@
 import type { Role } from "@/generated/prisma/enums";
 import { sert, yumusak, type Bildirim, type KuralKodu } from "@/lib/sonuc";
-import { takvimYili, yerelGunAraligi } from "@/lib/zaman";
+import { bugun, simdi, takvimYili, yerelGunAraligi } from "@/lib/zaman";
 
 /**
- * Kongre kütüğünün saf kuralları (K-6 §(6), §(7); KARARLAR §5.24 (i)–(k)). Veritabanına dokunmaz: sayılar
- * `kongre.ts`'ten gelir, burada yalnız karşılaştırılır. Sistem uygunluk denetimi yapmaz; sınırlar yalnız "bizim
- * verdiğimiz" destek içindir — tüm firmaların toplamı (4) doğrulanamaz, ekranda sabit metindir (K-6 §(6)).
+ * Kongrelerin saf kuralları (K-6 §(6); KARARLAR §5.24, §5.25 (l)). Veritabanına dokunmaz: sayılar `kongre.ts`'ten
+ * gelir, burada yalnız karşılaştırılır. Sistem uygunluk denetimi yapmaz; yıllık / yurt dışı destek sınırı ve bildirim
+ * uyarısı yoktur (§5.25 (l)) — yalnız kongrenin kontenjanı operasyonel sınırdır.
  */
 
-/** Yönetmelik md. 21/2: aynı satış merkezinden yılda en çok 2 destek; dördün en çok 2'si yurt dışı. */
-export const YILLIK_SINIR = 2;
-export const YURTDISI_SINIR = 2;
-/** md. 21/6: bildirim toplantıdan en az 15 gün önce. */
-export const BILDIRIM_GUN = 15;
-
-const GUN_MS = 86_400_000;
-
 /**
- * Destek sayısının yılı: etkinliğin başlangıç gününün takvim yılı. `startDate` `date` kolonudur (UTC gece yarısı,
- * saat dilimi yok — E-1); bugünün yılı değil, etkinliğin yılı sayılır (Aralık'ta girilen Ocak toplantısı yeni yıla).
+ * Katılım sayısının yılı: kongrenin başlangıç gününün takvim yılı. `startDate` `date` kolonudur (UTC gece yarısı,
+ * saat dilimi yok — E-1); bugünün yılı değil, kongrenin yılı sayılır (Aralık'ta girilen Ocak kongresi yeni yıla).
  */
 export function etkinlikYili(startDate: Date): number {
   return startDate.getUTCFullYear();
@@ -41,46 +33,29 @@ export function gunMetni(gun: Date): string {
   return gun.toISOString().slice(0, 10);
 }
 
-export type BildirimDurumu = "girilmedi" | "gec" | null;
+export type KongreDurumu = "yaklasan" | "devam" | "tamamlandi";
+
+export const DURUM_METNI: Record<KongreDurumu, string> = { yaklasan: "Yaklaşan", devam: "Devam ediyor", tamamlandi: "Tamamlandı" };
 
 /**
- * Bildirim rozeti (K-6 §(7)): tarih boşsa "girilmedi"; başlangıç ile bildirim arası 15 günden azsa "gec"; tam 15
- * gün ve üstü uyarı değildir. Yalnız bilgidir — hiçbir işlemi durdurmaz, sistem bildirim göndermez.
+ * Kongrenin durumu (KARARLAR §5.25 (o), K-6-10): saklanmaz, İstanbul gününden türetilir. `date` kolonları ve `bugun()`
+ * aynı biçimdedir (UTC gece yarısı): başlangıç ve bitiş günü dahil "devam".
  */
-export function bildirimDurumu(c: { startDate: Date; notificationDate: Date | null }): BildirimDurumu {
-  if (c.notificationDate === null) return "girilmedi";
-  const fark = (c.startDate.getTime() - c.notificationDate.getTime()) / GUN_MS;
-  return fark < BILDIRIM_GUN ? "gec" : null;
+export function kongreDurumu(c: { startDate: Date; endDate: Date }, gun: Date = bugun(simdi())): KongreDurumu {
+  if (gun < c.startDate) return "yaklasan";
+  return gun > c.endDate ? "tamamlandi" : "devam";
 }
 
-export const BILDIRIM_METNI: Record<Exclude<BildirimDurumu, null>, string> = {
-  girilmedi: "Bildirim girilmedi",
-  gec: "Bildirim 15 günden geç",
-};
+/** Yeni katılımın kontenjana etkisi: kongrenin aktif katılımcısı ve kontenjanı (boş: sınırsız). */
+export type SinirGirdisi = { aktifKatilimci: number; quota: number | null };
 
-/** Yeni katılımın sayıya etkisi: o yıl verilmiş destekler (iptal hariç) ve etkinliğin aktif katılımcısı. */
-export type SinirGirdisi = {
-  yil: number;
-  yillik: number;
-  yurtdisi: number;
-  isAbroad: boolean;
-  aktifKatilimci: number;
-  quota: number | null;
-};
-
-/** Yeni kayıtla aşılan sınırlar; kural kodu ve metin parametreleri. Sıra: kontenjan, yıllık, yurt dışı. */
+/** Yeni kayıtla aşılan sınır: yalnız kontenjan (§5.25 (l)); kural kodu ve metin parametreleri. */
 export function asilanSinirlar(g: SinirGirdisi): { kural: KuralKodu; parametreler: Record<string, number> }[] {
-  const liste: { kural: KuralKodu; parametreler: Record<string, number> }[] = [];
-  if (g.quota !== null && g.aktifKatilimci >= g.quota) liste.push({ kural: "KONGRE_KONTENJAN", parametreler: { kontenjan: g.quota } });
-  if (g.yillik + 1 > YILLIK_SINIR) liste.push({ kural: "KONGRE_YILLIK_LIMIT", parametreler: { yil: g.yil, sayi: g.yillik, sinir: YILLIK_SINIR } });
-  if (g.isAbroad && g.yurtdisi + 1 > YURTDISI_SINIR) {
-    liste.push({ kural: "KONGRE_YURTDISI_LIMIT", parametreler: { yil: g.yil, sayi: g.yurtdisi, sinir: YURTDISI_SINIR } });
-  }
-  return liste;
+  return g.quota !== null && g.aktifKatilimci >= g.quota ? [{ kural: "KONGRE_KONTENJAN", parametreler: { kontenjan: g.quota } }] : [];
 }
 
 /**
- * Aşılan sınırın bildirimi (§5.24 (j) — onay bloğu açılmaz): `OPERASYON`'a `SERT` (kayıt yok, "yalnız yönetici");
+ * Dolu kontenjanın bildirimi (§5.24 (j) deseni, §5.25 (l) — onay bloğu açılmaz): `OPERASYON`'a `SERT` (kayıt yok, "yalnız yönetici");
  * `YONETICI`'ye `YUMUSAK` — gerekçesiz gönderimde gerekçe diyaloğu açılır, gerekçeyle kayıt yapılır.
  */
 export function sinirBildirimleri(asilan: ReturnType<typeof asilanSinirlar>, rol: Role): Bildirim[] {

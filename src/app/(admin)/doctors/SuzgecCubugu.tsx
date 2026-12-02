@@ -6,56 +6,59 @@ import { AcilirPanel } from "@/components/liste/AcilirPanel";
 import { SuzgecFormu } from "@/components/liste/SuzgecFormu";
 import { KONTROL_TEK_SATIR, buton } from "@/components/stil";
 import {
-  HIZLI_SEKMELER,
+  CARI_SAYFALARI,
   SAHIPSIZ,
   ayniSuzgec,
   doktorAdresi,
   etkinSayisi,
   etkinSuzgecler,
   SESSIZ_SECENEKLERI,
+  type CariYolu,
   type DoktorSuzgeci,
 } from "@/lib/doktor-listesi/suzgec";
 import { SuzgecAlani } from "@/components/liste/SuzgecAlani";
-import { SinifSecici } from "@/components/liste/SinifSecici";
 
 /**
  * Cari listesinin süzgeç çubuğu (spec Ü-18 §3.2): hızlı sekmeler, Filtrele paneli (GET formu; `next/form`
  * istemci tarafında gezer, JS'siz de çalışır), etkin süzgeç etiketleri ve sütun menüsünün yuvası. Süzgeç
- * adres çubuğundadır.
+ * adres çubuğundadır. Sınıfı sayfa belirler (sınıf alanı yok — §5.25 (a)); Bayiler'de sorumlu satıcı alanı yoktur.
  */
 export function SuzgecCubugu({
   suzgec,
   secenekler,
   sutunMenusu,
+  yol,
 }: {
+  yol: CariYolu;
   suzgec: DoktorSuzgeci;
   secenekler: { bolgeler: string[]; saticilar: { id: string; name: string }[] };
   sutunMenusu?: React.ReactNode;
 }) {
   const sayi = etkinSayisi(suzgec);
   const saticiAdi = (id: string) => secenekler.saticilar.find((s) => s.id === id)?.name;
-  const etiketler = etkinSuzgecler(suzgec, saticiAdi);
+  const etiketler = etkinSuzgecler(suzgec, saticiAdi, yol);
+  const tanim = CARI_SAYFALARI[yol];
+  const adres = (s: DoktorSuzgeci) => doktorAdresi(s, {}, yol);
 
   return (
     <div className="mb-4 space-y-3">
       <div className="flex flex-wrap items-start gap-2">
         <HizliSekmeler
-          sekmeler={HIZLI_SEKMELER.map((f) => ({ etiket: f.etiket, adres: doktorAdresi(f.suzgec), etkin: ayniSuzgec(suzgec, f.suzgec) }))}
+          sekmeler={tanim.sekmeler.map((f) => ({ etiket: f.etiket, adres: adres(f.suzgec), etkin: ayniSuzgec(suzgec, f.suzgec) }))}
         />
         <div className="ml-auto flex flex-wrap items-start gap-2">
           {/* Uygulanan süzgeç değişince panel kapalı, form yeni değerlerle kurulur. */}
-          <AcilirPanel key={doktorAdresi(suzgec)} className="relative">
+          <AcilirPanel key={adres(suzgec)} className="relative">
             <summary className={`${buton("ikincil")} cursor-pointer list-none`}>
               <Ikon ad="filtrele" />
               {sayi > 0 ? `Filtrele · ${sayi}` : "Filtrele"}
             </summary>
             <SuzgecFormu
-              action="/doctors"
-              anahtar={doktorAdresi(suzgec)}
+              action={yol}
+              anahtar={adres(suzgec)}
               aria-label="Cari süzgeci"
               className="absolute right-0 z-20 mt-2 grid w-[min(56rem,calc(100vw-2rem))] gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-lg sm:grid-cols-2 lg:grid-cols-4"
             >
-              <SinifSecici id="suzgec-sinif" deger={suzgec.sinif} />
               <SuzgecAlani id="suzgec-bolge" etiket="Bölge">
                 <select id="suzgec-bolge" name="bolge" defaultValue={suzgec.bolge ?? ""} className={KONTROL_TEK_SATIR}>
                   <option value="">Tümü</option>
@@ -66,17 +69,19 @@ export function SuzgecCubugu({
                   ))}
                 </select>
               </SuzgecAlani>
-              <SuzgecAlani id="suzgec-satici" etiket="Sorumlu satıcı">
-                <select id="suzgec-satici" name="satici" defaultValue={suzgec.satici ?? ""} className={KONTROL_TEK_SATIR}>
-                  <option value="">Tümü</option>
-                  <option value={SAHIPSIZ}>Sahipsiz</option>
-                  {secenekler.saticilar.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </SuzgecAlani>
+              {tanim.sahiplik && (
+                <SuzgecAlani id="suzgec-satici" etiket="Sorumlu satıcı">
+                  <select id="suzgec-satici" name="satici" defaultValue={suzgec.satici ?? ""} className={KONTROL_TEK_SATIR}>
+                    <option value="">Tümü</option>
+                    <option value={SAHIPSIZ}>Sahipsiz</option>
+                    {secenekler.saticilar.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </SuzgecAlani>
+              )}
               <SuzgecAlani id="suzgec-durum" etiket="Durum">
                 <select id="suzgec-durum" name="durum" defaultValue={suzgec.durum ?? ""} className={KONTROL_TEK_SATIR}>
                   <option value="">Tümü</option>
@@ -114,7 +119,7 @@ export function SuzgecCubugu({
                   <Ikon ad="filtrele" />
                   Uygula
                 </button>
-                <Link href="/doctors" scroll={false} className={buton("metin")}>
+                <Link href={yol} scroll={false} className={buton("metin")}>
                   <Ikon ad="vazgec" />
                   Temizle
                 </Link>

@@ -42,7 +42,7 @@ test("sipariş formu: cari seçilince limit uyarısı anında görünür; sipari
   const ek = Date.now().toString().slice(-7);
   const { ad } = await pesinCari(ek);
   await page.goto("/orders/new");
-  await aramaliSec(page, "Doktor", ad);
+  await aramaliSec(page, "Cari", ad);
   await aramaliSec(page, "Ürün");
   // Risk 0 iken aşım yok: uyarı yok. Siparişten sonra risk limiti (0) aşar.
   await expect(page.locator("[data-cari-risk]")).toHaveCount(0);
@@ -53,6 +53,6 @@ test("sipariş formu: cari seçilince limit uyarısı anında görünür; sipari
 
   // Aynı cariye ikinci sipariş: artık formda seçer seçmez uyarı görünür.
   await page.goto("/orders/new");
-  await aramaliSec(page, "Doktor", ad);
+  await aramaliSec(page, "Cari", ad);
   await expect(page.locator("[data-cari-risk]")).toContainText("Peşin çalışılan cari. Limit aşıldı");
 });

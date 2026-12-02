@@ -12,13 +12,15 @@ import { formatPhone } from "@/lib/phone";
 import { sonucOlustur } from "@/lib/sonuc";
 import { BRUT, SATIR_TABANI } from "@/lib/taban";
 import { TIP } from "./[id]/CariHareketleri";
-import { BAKIYE_ETIKETI } from "@/components/doktor/bakiye";
+import { bakiyeEtiketi } from "@/components/doktor/bakiye";
 import { DurumRozetleri } from "@/components/doktor/DurumRozetleri";
+import { cariYolu } from "@/lib/doktor-listesi/suzgec";
 
 /**
  * Cari listesinin yan paneli (spec Ü-18 §3.6): kimlik, cari özeti, son siparişler, son cari
  * hareketler ve devir geçmişi. Tutarlar detay sayfasıyla aynı fonksiyonlardandır; tam ekran
- * `/doctors/[id]`'dedir. Düzenle yalnız `YONETICI`'ye (X-13-2).
+ * `/doctors/[id]`'dedir. Düzenle yalnız `YONETICI`'ye (X-13-2). Bayide Klinik, Sorumlu satıcı ve Devir geçmişi yoktur;
+ * bağlantılar `/dealers/[id]`'ye gider (KARARLAR §5.25 (d), X-8-14).
  */
 export function DoktorPaneli({
   veri,
@@ -30,6 +32,8 @@ export function DoktorPaneli({
   yonetici: boolean;
 }) {
   const { doktor: d, risk } = veri;
+  const bayi = d.accountClass === "BAYI";
+  const detay = cariYolu(d.id, d.accountClass);
   return (
     <Panel
       kapatAdresi={kapatAdresi}
@@ -37,17 +41,16 @@ export function DoktorPaneli({
       baslik={<>{d.title ? `${d.title} ` : ""}{d.fullName}</>}
       ust={
         <>
-          {d.accountClass === "BAYI" && <StatusChip ton="notr">Bayi</StatusChip>}
           <DurumRozetleri status={d.status} eksikFatura={veri.eksikFatura} risk={risk} />
         </>
       }
       altBilgi={
         <>
-          <LinkButton href={`/doctors/${d.id}`} ikon="ileri">
+          <LinkButton href={detay} ikon="ileri">
             Tam detaya git
           </LinkButton>
           {yonetici && (
-            <Link href={`/doctors/${d.id}/edit`} className={buton("ikincil")}>
+            <Link href={`${detay}/edit`} className={buton("ikincil")}>
               <Ikon ad="duzenle" />
               Düzenle
             </Link>
@@ -57,7 +60,7 @@ export function DoktorPaneli({
     >
       <Bolum baslik="Kimlik ve iletişim">
         <dl className="divide-y divide-slate-100">
-          <Satir ad="Klinik">{d.clinic ?? <Yok metin="—" />}</Satir>
+          {!bayi && <Satir ad="Klinik">{d.clinic ?? <Yok metin="—" />}</Satir>}
           <Satir ad="Bölge / il">{[d.region, d.city].filter(Boolean).join(" · ") || <Yok metin="—" />}</Satir>
           <Satir ad="Telefon">
             <a href={`tel:${d.phoneNormalized}`} className="tabular-nums text-link hover:underline">
@@ -65,15 +68,11 @@ export function DoktorPaneli({
             </a>
           </Satir>
           <Satir ad="E-posta">{d.email ?? <Yok metin="—" />}</Satir>
-          <Satir ad="Sorumlu satıcı">
-            {d.accountClass === "BAYI" ? (
-              <Yok metin="—" />
-            ) : d.ownerSeller ? (
-              d.ownerSeller.name
-            ) : (
-              <span className="font-medium text-critical">Sahipsiz</span>
-            )}
-          </Satir>
+          {!bayi && (
+            <Satir ad="Sorumlu satıcı">
+              {d.ownerSeller ? d.ownerSeller.name : <span className="font-medium text-critical">Sahipsiz</span>}
+            </Satir>
+          )}
         </dl>
       </Bolum>
 
@@ -82,7 +81,7 @@ export function DoktorPaneli({
           {/* K-2: çıplak negatif gösterilmez; tutar mutlak değer, yön etikette. */}
           <Satir ad="Bakiye">
             <Tutar deger={risk.bakiye.abs()} taban={BRUT} />
-            <span className="block text-xs text-slate-500">{BAKIYE_ETIKETI[bakiyeYonu(risk.bakiye)]}</span>
+            <span className="block text-xs text-slate-500">{bakiyeEtiketi(bakiyeYonu(risk.bakiye), d.accountClass)}</span>
           </Satir>
           <Satir ad="Açık sipariş">
             <Tutar deger={risk.acikSiparis} taban={BRUT} />
@@ -149,25 +148,27 @@ export function DoktorPaneli({
         )}
       </Bolum>
 
-      <Bolum baslik="Devir geçmişi">
-        {veri.devirler.length === 0 ? (
-          <Yok />
-        ) : (
-          <ul className="divide-y divide-slate-100">
-            {veri.devirler.map((v) => (
-              <li key={v.id} className="flex flex-wrap items-center gap-1 py-1.5 text-sm">
-                {v.from ?? "Sahipsiz"}
-                <span className="text-slate-400">
-                  <Ikon ad="ileri" />
-                  <span className="sr-only">sonra</span>
-                </span>
-                {v.to ?? "Sahipsiz"}
-                <span className="ml-2 text-slate-500">{formatDate(v.changedAt)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Bolum>
+      {!bayi && (
+        <Bolum baslik="Devir geçmişi">
+          {veri.devirler.length === 0 ? (
+            <Yok />
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {veri.devirler.map((v) => (
+                <li key={v.id} className="flex flex-wrap items-center gap-1 py-1.5 text-sm">
+                  {v.from ?? "Sahipsiz"}
+                  <span className="text-slate-400">
+                    <Ikon ad="ileri" />
+                    <span className="sr-only">sonra</span>
+                  </span>
+                  {v.to ?? "Sahipsiz"}
+                  <span className="ml-2 text-slate-500">{formatDate(v.changedAt)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Bolum>
+      )}
     </Panel>
   );
 }

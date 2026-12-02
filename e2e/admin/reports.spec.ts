@@ -16,7 +16,7 @@ test("rapor sayfası satıcı ve doktor tablolarını gösterir (FR-62/FR-63)", 
     page.getByRole("heading", { name: "Satıcı Performansı" })
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: /Doktor Ciro Sıralaması/ })
+    page.getByRole("heading", { name: "Cari Ciro Sıralaması" })
   ).toBeVisible();
   await expect(page.getByText("Dönem Cirosu")).toBeVisible();
   // GÇ-9: KDV toggle'ı C6'da söküldü — ciro daima KDV hariç (Ü-3 C sınıfı).

@@ -1,6 +1,6 @@
 import type Decimal from "decimal.js";
 import type { Doctor, Prisma } from "@/generated/prisma/client";
-import type { LedgerDirection, LedgerEntryType, OrderStage, OrderStatus } from "@/generated/prisma/enums";
+import type { AccountClass, LedgerDirection, LedgerEntryType, OrderStage, OrderStatus } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/db";
 import { EKSIK_FATURA_BILGISI } from "@/lib/cari";
 import { hesaplaDoktorRisk, hesaplaDoktorRiskleri, vadesiGecmisUyarisi, type DoktorRisk } from "@/lib/doctor-cari";
@@ -57,6 +57,7 @@ export function doktorWhere(s: DoktorSuzgeci, an: Date = simdi()): Prisma.Doctor
  */
 const LISTE_EKI = {
   ownerSeller: { select: { id: true, name: true } },
+  priceList: { select: { code: true, name: true } },
   _count: { select: { orders: { where: siparis } } },
 } as const satisfies Prisma.DoctorInclude;
 
@@ -102,20 +103,21 @@ export async function doktorListesi(
   };
 }
 
-/** Üst kartlar: süzgeçten bağımsız, bütün cariler. */
-export async function doktorKpileri(): Promise<{ toplam: number; aktif: number; sahipsiz: number; eksikFatura: number }> {
+/** Üst kartlar: süzgeçten bağımsız, ekranın sınıfındaki bütün cariler (§5.25 (a)). Bayide sahipsiz sıfırdır (§5.24 (d)). */
+export async function doktorKpileri(sinif: AccountClass): Promise<{ toplam: number; aktif: number; sahipsiz: number; eksikFatura: number }> {
   const [toplam, aktif, sahipsiz, eksikFatura] = await Promise.all([
-    prisma.doctor.count(),
-    prisma.doctor.count({ where: { status: "AKTIF" } }),
-    prisma.doctor.count({ where: SAHIPSIZ_DOKTOR }),
-    prisma.doctor.count({ where: EKSIK_FATURA_BILGISI }),
+    prisma.doctor.count({ where: { accountClass: sinif } }),
+    prisma.doctor.count({ where: { accountClass: sinif, status: "AKTIF" } }),
+    prisma.doctor.count({ where: { AND: [{ accountClass: sinif }, SAHIPSIZ_DOKTOR] } }),
+    prisma.doctor.count({ where: { AND: [{ accountClass: sinif }, EKSIK_FATURA_BILGISI] } }),
   ]);
   return { toplam, aktif, sahipsiz, eksikFatura };
 }
 
-export async function doktorSuzgecSecenekleri(): Promise<{ bolgeler: string[]; saticilar: { id: string; name: string }[] }> {
+/** Süzgeç seçenekleri: bölgeler ekranın sınıfındaki carilerden. */
+export async function doktorSuzgecSecenekleri(sinif: AccountClass): Promise<{ bolgeler: string[]; saticilar: { id: string; name: string }[] }> {
   const [bolgeler, saticilar] = await Promise.all([
-    doktorBolgeleri({}),
+    doktorBolgeleri({ accountClass: sinif }),
     prisma.user.findMany({ where: { role: "SATICI", isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
   ]);
   return { bolgeler, saticilar };

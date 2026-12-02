@@ -7,10 +7,10 @@ import { benzersizIhlali } from "@/lib/hata";
 import { kongreOturumu } from "@/lib/kongre/erisim";
 import { etkinlikFormu, katilimFormu } from "@/lib/kongre/form";
 import { etkinlikAc, etkinlikGuncelle, katilimEkle, katilimIptal } from "@/lib/kongre/kongre";
-import { engel, gerekceEngeli, sonucOlustur, type IslemSonucu } from "@/lib/sonuc";
+import { engel, sonucOlustur, type IslemSonucu } from "@/lib/sonuc";
 
 /**
- * Bilimsel toplantılar ekranının action'ları (KARARLAR §5.24). İş kuralı `lib/kongre/kongre.ts`'tedir; burada oturum,
+ * Kongreler ekranının action'ları (KARARLAR §5.24, §5.25). İş kuralı `lib/kongre/kongre.ts`'tedir; burada oturum,
  * form ve transaction vardır. Her action önce `kongreOturumu()`: modül kapalıysa ya da rol yetkisizse fail-closed.
  */
 
@@ -29,11 +29,7 @@ export async function etkinlikGuncelleAction(id: string, _prev: unknown, fd: For
   const s = await kongreOturumu();
   const { veri, hatalar } = etkinlikFormu(fd);
   if (!veri) return sonucOlustur(hatalar);
-  // Sınır aşım gerekçesi — onay diyaloğunun `gerekce` alanı (yalnız YONETICI; §5.24 (j)).
-  const asimGerekcesi = String(fd.get("gerekce") ?? "").trim();
-  const gerekceHatasi = asimGerekcesi === "" ? null : gerekceEngeli(asimGerekcesi, "gerekce");
-  if (gerekceHatasi) return gerekceHatasi;
-  const sonuc = await prisma.$transaction((tx) => etkinlikGuncelle(id, veri, aktor(s), tx, asimGerekcesi));
+  const sonuc = await prisma.$transaction((tx) => etkinlikGuncelle(id, veri, aktor(s), tx));
   revalidatePath("/congress");
   revalidatePath(`/congress/${id}`);
   return sonuc;
@@ -47,8 +43,11 @@ export async function katilimEkleAction(congressId: string, _prev: unknown, fd: 
   try {
     sonuc = await prisma.$transaction((tx) => katilimEkle(congressId, veri, aktor(s), tx));
   } catch (e) {
-    // Eşzamanlı ikinci kayıt kısmi tekil indekse takılır (§5.24 (k)).
-    if (benzersizIhlali(e)) return engel("KONGRE_AYNI_DOKTOR", {}, "doctorId");
+    // Eşzamanlı ikinci kayıt kısmi tekil indekse takılır (§5.24 (k)); sayfa yenilenir, form yerine "zaten kayıtlı" görünür.
+    if (benzersizIhlali(e)) {
+      revalidatePath(`/congress/${congressId}`);
+      return engel("KONGRE_AYNI_DOKTOR", {}, "doctorId");
+    }
     throw e;
   }
   revalidatePath("/congress");

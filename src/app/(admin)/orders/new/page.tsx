@@ -28,7 +28,8 @@ export default async function StaffNewOrderPage() {
       <Card>
         <OrderForm
           products={products}
-          doctors={cariler.map((c) => ({ ...c, title: c.accountClass === "BAYI" ? "[Bayi]" : c.title }))}
+          doctors={cariler.map(({ accountClass, ...c }) => ({ ...c, bayi: accountClass === "BAYI" }))}
+          cariEtiketi="Cari"
           action={createStaffOrder}
           fiyatOnizle={fiyatOnizle}
           riskOnizle={cariRiskiOnizle}

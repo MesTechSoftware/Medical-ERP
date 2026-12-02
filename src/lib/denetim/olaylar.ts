@@ -81,10 +81,10 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   AUTH_LOGIN_SUCCESS: "Giriş başarılı",
   AUTH_LOGIN_FAILURE: "Giriş başarısız",
   AUTH_LOGOUT: "Çıkış",
-  CONGRESS_CREATE: "Bilimsel toplantı oluşturma",
-  CONGRESS_UPDATE: "Bilimsel toplantı güncelleme",
-  CONGRESS_ATTENDANCE_CREATE: "Bilimsel toplantı katılımı",
-  CONGRESS_ATTENDANCE_CANCEL: "Bilimsel toplantı katılım iptali",
+  CONGRESS_CREATE: "Kongre oluşturma",
+  CONGRESS_UPDATE: "Kongre güncelleme",
+  CONGRESS_ATTENDANCE_CREATE: "Kongre katılımı",
+  CONGRESS_ATTENDANCE_CANCEL: "Kongre katılım iptali",
   USER_CREATE: "Kullanıcı açma",
   USER_UPDATE: "Kullanıcı güncelleme",
   USER_PASSWORD_RESET: "Parola sıfırlama",
@@ -108,7 +108,7 @@ export const MODUL_ETIKETI: Record<AuditModule, string> = {
   URUN_FIYAT: "Ürün ve fiyat",
   ICE_AKTARIM: "İçe aktarım",
   KULLANICI: "Kullanıcı ve oturum",
-  KONGRE: "Bilimsel toplantı",
+  KONGRE: "Kongre",
 };
 
 /**

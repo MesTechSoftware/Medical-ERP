@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cariEkranlariniTazele } from "@/lib/cari-tazele";
 import { prisma } from "@/lib/db";
 import { requireAdmin, requireStaff } from "@/lib/session";
 import { amountSchema } from "@/lib/validation";
@@ -69,7 +70,7 @@ export async function recordCollection(
   }
 
   revalidatePath("/collections");
-  revalidatePath("/doctors");
+  cariEkranlariniTazele();
 
   return sonucOlustur(uyarilar);
 }
@@ -132,7 +133,7 @@ export async function cancelCollection(
   if (!iptalEdildi) return engel("TAHSILAT_ZATEN_IPTAL");
 
   revalidatePath("/collections");
-  revalidatePath("/doctors");
+  cariEkranlariniTazele();
   return basarili();
 }
 
@@ -191,6 +192,6 @@ export async function changeDueDate(
     );
   });
 
-  revalidatePath("/doctors");
+  cariEkranlariniTazele();
   return basarili();
 }

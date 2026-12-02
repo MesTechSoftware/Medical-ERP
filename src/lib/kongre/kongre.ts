@@ -3,26 +3,24 @@ import type { Role } from "@/generated/prisma/enums";
 import { AUDIT_ACTIONS, createAuditLog } from "@/lib/audit";
 import { engel, gerekceEngeli, sonucOlustur, basarili, type IslemSonucu } from "@/lib/sonuc";
 import { simdi } from "@/lib/zaman";
-import { asilanSinirlar, etkinlikYili, gunMetni, sinirBildirimleri } from "@/lib/kongre/kural";
+import { asilanSinirlar, gunMetni, sinirBildirimleri } from "@/lib/kongre/kural";
 import type { EtkinlikVerisi, KatilimVerisi } from "@/lib/kongre/form";
 
 /**
- * Kongre kütüğünün yazma yolu (K-6 §(3), §(6); KARARLAR §5.24). İş kuralı burada tek yerdedir; action'lar yalnız
- * oturum ve formu çözer. Her yazım ve denetim kaydı AYNI transaction'dadır (`tx`): biri yazılamazsa ikisi de yoktur.
- * Satır kilidi alınmaz — eşzamanlı kayıtla sınırın birlikte aşılması kabul edilmiştir (§5.24 (k), ADR-012); aynı
- * etkinlikte aynı doktora ikinci aktif kayıt kısmi tekil indeksle engellenir. Sayaç saklanmaz.
+ * Kongrelerin yazma yolu (K-6 §(3); KARARLAR §5.24, §5.25). İş kuralı burada tek yerdedir; action'lar yalnız oturum
+ * ve formu çözer. Her yazım ve denetim kaydı AYNI transaction'dadır (`tx`): biri yazılamazsa ikisi de yoktur. Satır
+ * kilidi alınmaz — eşzamanlı kayıtla kontenjanın birlikte aşılması kabul edilmiştir (§5.24 (k), ADR-012); aynı
+ * kongrede aynı doktora ikinci aktif kayıt kısmi tekil indeksle engellenir. Sayaç saklanmaz. Yıllık / yurt dışı
+ * sınır ve bildirim yoktur (§5.25 (l)); bildirim kolonları yazılmaz ve okunmaz.
  */
 
 export type KongreAktoru = { id: string; role: Role };
 type Tx = Prisma.TransactionClient;
 
-/**
- * Etkinlik başlangıcı `yil` içinde olan, iptal edilmemiş katılımların sayısı ve bunlardan yurt dışı olanlar.
- * `haric`: sayılmayacak etkinlik (düzenlenen etkinliğin kendi katılımı yeni değerleriyle ayrıca eklenir).
- */
-export async function destekSayilari(doctorId: string, yil: number, tx: Tx, haric?: string): Promise<{ yillik: number; yurtdisi: number }> {
+/** Kongre başlangıcı `yil` içinde olan, iptal edilmemiş katılımların sayısı ve bunlardan yurt dışı olanlar (K-6-3). */
+export async function destekSayilari(doctorId: string, yil: number, tx: Tx): Promise<{ yillik: number; yurtdisi: number }> {
   const aralik = { gte: new Date(Date.UTC(yil, 0, 1)), lt: new Date(Date.UTC(yil + 1, 0, 1)) };
-  const etkinlik = haric ? { startDate: aralik, id: { not: haric } } : { startDate: aralik };
+  const etkinlik = { startDate: aralik };
   const kosul = { doctorId, cancelledAt: null, congress: etkinlik };
   const [yillik, yurtdisi] = await Promise.all([
     tx.congressAttendance.count({ where: kosul }),
@@ -31,12 +29,7 @@ export async function destekSayilari(doctorId: string, yil: number, tx: Tx, hari
   return { yillik, yurtdisi };
 }
 
-const etkinlikKaydi = (v: EtkinlikVerisi) => ({
-  ...v,
-  startDate: gunMetni(v.startDate),
-  endDate: gunMetni(v.endDate),
-  notificationDate: v.notificationDate ? gunMetni(v.notificationDate) : null,
-});
+const etkinlikKaydi = (v: EtkinlikVerisi) => ({ ...v, startDate: gunMetni(v.startDate), endDate: gunMetni(v.endDate) });
 
 export async function etkinlikAc(v: EtkinlikVerisi, aktor: KongreAktoru, tx: Tx): Promise<string> {
   const c = await tx.congress.create({ data: { ...v, createdById: aktor.id } });
@@ -48,44 +41,13 @@ export async function etkinlikAc(v: EtkinlikVerisi, aktor: KongreAktoru, tx: Tx)
 }
 
 /**
- * Etkinlik düzenlenir, silinmez (§5.24 (m)). Kontenjan mevcut aktif katılımcının altına indirilebilir: bilgi değil kayıttır.
- * Başlangıç yılı değişir ya da etkinlik yurt dışına alınırsa aktif katılımcıların yıllık / yurt dışı sınırı yeniden
- * denetlenir — düzenleme, katılım eklemeyle aynı sınırı gerekçesiz aşamaz (§5.24 (j)): `OPERASYON`'a engel,
- * `YONETICI` gerekçeyle kaydeder; gerekçe, sınırı aşan ve aşım gerekçesi boş katılım satırlarına ve denetim kaydına yazılır.
+ * Kongre düzenlenir, silinmez (§5.24 (m)). Kontenjan mevcut aktif katılımcının altına indirilebilir: bilgi değil
+ * kayıttır. Yıl ya da yurt dışı değişse de sınır denetlenmez (§5.25 (l)).
  */
-export async function etkinlikGuncelle(id: string, v: EtkinlikVerisi, aktor: KongreAktoru, tx: Tx, asimGerekcesi = ""): Promise<IslemSonucu> {
+export async function etkinlikGuncelle(id: string, v: EtkinlikVerisi, aktor: KongreAktoru, tx: Tx): Promise<IslemSonucu> {
   const once = await tx.congress.findUnique({ where: { id } });
   if (!once) return engel("KONGRE_BULUNAMADI");
-
-  const yil = etkinlikYili(v.startDate);
-  const yilDegisti = yil !== etkinlikYili(once.startDate);
-  const yurtDisinaAlindi = v.isAbroad && !once.isAbroad;
-  const asanKatilimlar: string[] = [];
-  // Aynı kural birden çok doktorda aşılırsa en yüksek sayı bildirilir (metin doktor adı taşımaz).
-  const enYuksek = new Map<string, ReturnType<typeof asilanSinirlar>[number]>();
-  if (yilDegisti || yurtDisinaAlindi) {
-    const katilimlar = await tx.congressAttendance.findMany({ where: { congressId: id, cancelledAt: null }, select: { id: true, doctorId: true } });
-    for (const k of katilimlar) {
-      const sayilar = await destekSayilari(k.doctorId, yil, tx, id);
-      const doktorun = asilanSinirlar({ yil, ...sayilar, isAbroad: v.isAbroad, aktifKatilimci: 0, quota: null })
-        // Yıl aynı kaldıysa yıllık sayı değişmemiştir; o sınır bu düzenlemenin sonucu değildir.
-        .filter((a) => yilDegisti || a.kural === "KONGRE_YURTDISI_LIMIT");
-      if (doktorun.length > 0) asanKatilimlar.push(k.id);
-      for (const a of doktorun) {
-        const onceki = enYuksek.get(a.kural);
-        if (!onceki || a.parametreler.sayi > onceki.parametreler.sayi) enYuksek.set(a.kural, a);
-      }
-    }
-  }
-  const asilan = [...enYuksek.values()];
-  const bildirimler = sinirBildirimleri(asilan, aktor.role);
-  if (asilan.length > 0 && (aktor.role !== "YONETICI" || asimGerekcesi === "")) return sonucOlustur(bildirimler);
-  const asim = asilan.length > 0 ? asimGerekcesi : null;
-
   await tx.congress.update({ where: { id }, data: v });
-  if (asim) {
-    await tx.congressAttendance.updateMany({ where: { id: { in: asanKatilimlar }, limitOverrideReason: null }, data: { limitOverrideReason: asim } });
-  }
   const onceKaydi = etkinlikKaydi({
     name: once.name,
     startDate: once.startDate,
@@ -94,46 +56,32 @@ export async function etkinlikGuncelle(id: string, v: EtkinlikVerisi, aktor: Kon
     isAbroad: once.isAbroad,
     specialty: once.specialty,
     quota: once.quota,
-    notificationDate: once.notificationDate,
-    notificationRef: once.notificationRef,
   });
   await createAuditLog(
-    {
-      actorId: aktor.id,
-      action: AUDIT_ACTIONS.CONGRESS_UPDATE,
-      entityType: "Congress",
-      entityId: id,
-      before: onceKaydi,
-      after: { ...etkinlikKaydi(v), ...(asim ? { asilanSinirlar: asilan.map((a) => a.kural), asanKatilimlar } : {}) },
-      gerekce: asim ?? undefined,
-    },
+    { actorId: aktor.id, action: AUDIT_ACTIONS.CONGRESS_UPDATE, entityType: "Congress", entityId: id, before: onceKaydi, after: etkinlikKaydi(v) },
     tx
   );
-  return asim ? { durum: "BASARILI_UYARILI", kademe: "YUMUSAK", bildirimler } : basarili();
+  return basarili();
 }
 
 /**
- * Katılım ekler (K-6-2 … K-6-5, K-6-7). Sıra: etkinlik → cari (aktif `DOKTOR`) → uzmanlık beyanı → aynı etkinlikte
- * aktif kayıt → sınırlar (kontenjan, yıllık, yurt dışı; etkinliğin yılına göre). Sınır aşımında `OPERASYON`'a engel,
- * `YONETICI`'ye gerekçe diyaloğu; gerekçeyle kayıt yapılır, gerekçe katılım satırında ve denetim kaydındadır.
+ * Katılım ekler (K-6-2, K-6-4, K-6-5, K-6-7). Sıra: kongre → cari (aktif `DOKTOR`) → aynı kongrede aktif kayıt →
+ * kontenjan. Dolu kontenjanda `OPERASYON`'a engel, `YONETICI`'ye gerekçe diyaloğu; gerekçeyle kayıt yapılır, gerekçe
+ * katılım satırında ve denetim kaydındadır. Uzmanlık beyanı sorulmaz; kolonun DB `CHECK`'i için servis `true` yazar
+ * (§5.25 (l)). Tamamlanmış kongreye kayıt engellenmez (§5.25 (o)).
  */
 export async function katilimEkle(congressId: string, g: KatilimVerisi, aktor: KongreAktoru, tx: Tx): Promise<IslemSonucu> {
-  const congress = await tx.congress.findUnique({ where: { id: congressId }, select: { id: true, startDate: true, isAbroad: true, quota: true } });
+  const congress = await tx.congress.findUnique({ where: { id: congressId }, select: { id: true, quota: true } });
   if (!congress) return engel("KONGRE_BULUNAMADI");
   const doktor = await tx.doctor.findUnique({ where: { id: g.doctorId }, select: { accountClass: true, status: true, fullName: true } });
   if (!doktor) return engel("DOKTOR_BULUNAMADI", {}, "doctorId");
   if (doktor.accountClass !== "DOKTOR") return engel("KONGRE_YALNIZ_DOKTOR", {}, "doctorId");
   if (doktor.status !== "AKTIF") return engel("DOKTOR_PASIF", {}, "doctorId");
-  if (!g.specialtyDeclared) return engel("KONGRE_UZMANLIK_BEYANI", {}, "specialtyDeclared");
   const mevcut = await tx.congressAttendance.findFirst({ where: { congressId, doctorId: g.doctorId, cancelledAt: null }, select: { id: true } });
   if (mevcut) return engel("KONGRE_AYNI_DOKTOR", {}, "doctorId");
 
-  const yil = etkinlikYili(congress.startDate);
-  const [sayilar, aktifKatilimci] = await Promise.all([
-    destekSayilari(g.doctorId, yil, tx),
-    tx.congressAttendance.count({ where: { congressId, cancelledAt: null } }),
-  ]);
-  const asilan = asilanSinirlar({ yil, ...sayilar, isAbroad: congress.isAbroad, aktifKatilimci, quota: congress.quota });
+  const aktifKatilimci = await tx.congressAttendance.count({ where: { congressId, cancelledAt: null } });
+  const asilan = asilanSinirlar({ aktifKatilimci, quota: congress.quota });
   const bildirimler = sinirBildirimleri(asilan, aktor.role);
   // OPERASYON: SERT → engel. YONETICI gerekçesiz: YUMUSAK → gerekçe diyaloğu (ONAY_GEREKLI). Kayıt yazılmaz.
   if (asilan.length > 0 && (aktor.role !== "YONETICI" || g.asimGerekcesi === "")) return sonucOlustur(bildirimler);
@@ -147,6 +95,7 @@ export async function katilimEkle(congressId: string, g: KatilimVerisi, aktor: K
       accommodationFee: g.accommodationFee,
       transportFee: g.transportFee,
       reason: g.reason,
+      // Beyan değil, teknik sabit: kolonun DB CHECK'i (specialtyDeclared = true) şemada durur (§5.25 (l)).
       specialtyDeclared: true,
       limitOverrideReason: asim,
       createdById: aktor.id,
@@ -172,7 +121,7 @@ export async function katilimEkle(congressId: string, g: KatilimVerisi, aktor: K
     },
     tx
   );
-  // Gerekçeyle geçilen sınır yutulmaz: işlem tamamlanır, aşılan sınırlar bildirilir (X-4 §(7)).
+  // Gerekçeyle geçilen kontenjan yutulmaz: işlem tamamlanır, dolu kontenjan bildirilir (X-4 §(7)).
   return asim ? { durum: "BASARILI_UYARILI", kademe: "YUMUSAK", bildirimler } : basarili();
 }
 

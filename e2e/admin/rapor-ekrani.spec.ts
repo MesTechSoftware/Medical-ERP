@@ -3,8 +3,9 @@ import { SEED_SELLER_NAME, sorgu } from "../helpers";
 
 /** Ü-27 — Raporlar: doktor ciro sıralaması (X-1-2) — satıcıdan süzgeç, dönem değişince süzgeç korunur, sütun seçici. */
 
-const siralama = (page: Page) => page.getByRole("table", { name: "Doktor ciro sıralaması" });
-const satirlar = (page: Page) => siralama(page).locator("tbody tr:has(a[href^='/doctors/'])");
+const siralama = (page: Page) => page.getByRole("table", { name: /ciro sıralaması$/ });
+const satirlar = (page: Page) => siralama(page).locator("tbody tr:has(td a)");
+const sekmeler = (page: Page) => page.getByRole("navigation", { name: "Hızlı süzgeçler" });
 
 test("satıcı adı doktor listesini o satıcıyla süzer; sıra dönem sırasıdır (X-1-2)", async ({ page }) => {
   await page.goto("/reports?donem=tum");
@@ -69,7 +70,7 @@ test("Bayiler süzgeci sıralamada yalnız bayileri, Sahipsiz yalnız doktorlar�
   };
 
   await page.goto("/reports?donem=tum&sinif=BAYI");
-  await expect(page.getByRole("list", { name: "Etkin süzgeçler" }).getByText("Sınıf: Bayi")).toBeVisible();
+  await expect(sekmeler(page).getByRole("link", { name: "Bayiler" })).toHaveAttribute("aria-current", "page");
   const bayiSatirlari = await adlar();
   for (const ad of bayiSatirlari) expect(bayiler, ad).toContain(ad.trim());
   // Sınıf içi sıra 1'den başlar.
@@ -84,4 +85,59 @@ test("Bayiler süzgeci sıralamada yalnız bayileri, Sahipsiz yalnız doktorlar�
 
   await page.goto("/reports?donem=tum");
   await expect(page.getByRole("group", { name: "Dönem Cirosu" }).locator("[data-kirilim]")).toContainText(/Doktor ₺[\d.]+,\d{2}.*Bayi ₺[\d.]+,\d{2}/);
+});
+
+/** X-8-17 / X-8-18 — sınıf sekmeleri: başlık, gizlenen kartlar, sınıf kapsamlı KPI'lar (KARARLAR §5.25 (h)–(j)). */
+
+/** "₺1.234,56" / "-₺12,00" → kuruş (tamsayı, işaretli). */
+const kurus = (metin: string) => (/^[-−]/.test(metin) ? -1 : 1) * parseInt(metin.replace(/[^\d]/g, ""), 10);
+/** Kartın değeri: etiketten sonraki ilk tutar. */
+const kartTutari = async (page: Page, etiket: string) => {
+  const metin = await page.getByRole("group", { name: etiket, exact: true }).innerText();
+  return kurus(/[-−]?₺[\d.]+,\d{2}/.exec(metin)![0]);
+};
+
+test("sekmeler Tümü · Doktorlar · Bayiler; geçişte dönem korunur; başlık ve kartlar sekmeye göre", async ({ page }) => {
+  await page.goto("/reports?donem=tum");
+  await expect(sekmeler(page).getByRole("link")).toHaveText(["Tümü", "Doktorlar", "Bayiler"]);
+  await expect(sekmeler(page).getByRole("link", { name: "Tümü" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { name: "Cari Ciro Sıralaması" })).toBeVisible();
+  await expect(page.locator("[data-kirilim]")).toBeVisible();
+  await page.getByText("Filtrele", { exact: true }).click();
+  await expect(page.getByRole("form", { name: "Rapor süzgeci" }).getByLabel("Hesap sınıfı")).toHaveCount(0);
+
+  await sekmeler(page).getByRole("link", { name: "Doktorlar" }).click();
+  await expect(page).toHaveURL(/\/reports\?donem=tum&sinif=DOKTOR$/);
+  await expect(page.getByRole("heading", { name: "Doktor Ciro Sıralaması" })).toBeVisible();
+  await expect(page.locator("[data-kirilim]")).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Dönem Hakedişi" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Satıcı Performansı" })).toBeVisible();
+
+  await sekmeler(page).getByRole("link", { name: "Bayiler" }).click();
+  await expect(page).toHaveURL(/\/reports\?donem=tum&sinif=BAYI$/);
+  await expect(page.getByRole("heading", { name: "Bayi Ciro Sıralaması" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Dönem Hakedişi" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Satıcı Performansı" })).toHaveCount(0);
+  await expect(page.locator("[data-kirilim]")).toHaveCount(0);
+  await page.getByText("Filtrele", { exact: true }).click();
+  await expect(page.getByRole("form", { name: "Rapor süzgeci" }).getByLabel("Satıcı (carinin sahibi)")).toBeDisabled();
+});
+
+test("Doktorlar ve Bayiler sekmesinin cirosu Tümü'nün kırılım parçasıdır; ciro, tahsilat ve iade toplamı Tümü'dür", async ({ page }) => {
+  await page.goto("/reports?donem=tum");
+  const kirilim = await page.locator("[data-kirilim]").innerText();
+  const parca = (sinif: string) => kurus(new RegExp(`${sinif} ([-−]?₺[\\d.]+,\\d{2})`).exec(kirilim)![1]);
+  const tum = { ciro: await kartTutari(page, "Dönem Cirosu"), tahsilat: await kartTutari(page, "Dönem Tahsilatı"), iade: await kartTutari(page, "Dönem İadesi") };
+
+  const sekme = async (sinif: string) => {
+    await page.goto(`/reports?donem=tum&sinif=${sinif}`);
+    return { ciro: await kartTutari(page, "Dönem Cirosu"), tahsilat: await kartTutari(page, "Dönem Tahsilatı"), iade: await kartTutari(page, "Dönem İadesi") };
+  };
+  const doktor = await sekme("DOKTOR");
+  const bayi = await sekme("BAYI");
+  expect(doktor.ciro).toBe(parca("Doktor"));
+  expect(bayi.ciro).toBe(parca("Bayi"));
+  expect(doktor.ciro + bayi.ciro).toBe(tum.ciro);
+  expect(doktor.tahsilat + bayi.tahsilat).toBe(tum.tahsilat);
+  expect(doktor.iade + bayi.iade).toBe(tum.iade);
 });

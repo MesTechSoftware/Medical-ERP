@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cariEkranlariniTazele } from "@/lib/cari-tazele";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireStaff } from "@/lib/session";
@@ -213,7 +214,7 @@ export async function createReturn(orderId: string, _prev: unknown, formData: Fo
     });
     revalidatePath(`/orders/${orderId}`);
     revalidatePath("/stock");
-    revalidatePath("/doctors");
+    cariEkranlariniTazele();
     revalidatePath("/reports");
     return basarili({ documentNo: iade.documentNo });
   } catch (e) {

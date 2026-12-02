@@ -1,12 +1,13 @@
 import { donemAnahtari } from "@/lib/donem";
 import { ilk, kimlik, type Parametreler } from "@/lib/liste/parametreler";
-import { sinifCoz, sinifEtiketi, type HesapSinifi } from "@/lib/liste/sinif";
+import { sinifCoz, type HesapSinifi } from "@/lib/liste/sinif";
 
 /**
  * Raporlar'ın doktor sıralaması süzgeci (spec Ü-27 §3.3); adres çubuğunda durur, geçersiz değer yok sayılır.
  * `donem` ham parametredir (çözümü `donemCoz`'da); satıcı süzgeci carinin bugünkü sahibidir. Hesap sınıfı süzgeci
  * Cariler'le ortaktır (`liste/sinif.ts`); `BAYI` iken satıcı süzgeci uygulanmaz — bayinin sahibi olmaz (KARARLAR §5.24
- * (a)–(c)). Raporum'da (`/my-report`) sınıf ve satıcı süzgeci yoktur, sayfa ikisini de düşürür. Saf modül.
+ * (a)–(c)). Sınıf süzgeç panelinde değil, sayfanın üstündeki sekmededir (§5.25 (h)); etkin süzgeç çiplerinde yoktur.
+ * Raporum'da (`/my-report`) sınıf ve satıcı süzgeci yoktur, sayfa ikisini de düşürür. Saf modül.
  */
 
 export type RaporSuzgeci = { donem: string | null; sinif: HesapSinifi | null; satici: string | null; q: string | null };
@@ -60,13 +61,30 @@ export function saticiAdresi(s: RaporSuzgeci, saticiId: string): string {
   return raporAdresi({ donem: s.donem, sinif: null, satici: saticiId, q: null });
 }
 
+/**
+ * Raporlar'ın sınıf sekmeleri (§5.25 (h), X-8-17): Tümü · Doktorlar · Bayiler. Geçişte dönem, sayfa boyu ve metin
+ * korunur; Bayiler'de satıcı düşer. Başlık sıralama tablosunun adıdır.
+ */
+export const SINIF_SEKMELERI: readonly { etiket: string; sinif: HesapSinifi | null; baslik: string }[] = [
+  { etiket: "Tümü", sinif: null, baslik: "Cari Ciro Sıralaması" },
+  { etiket: "Doktorlar", sinif: "DOKTOR", baslik: "Doktor Ciro Sıralaması" },
+  { etiket: "Bayiler", sinif: "BAYI", baslik: "Bayi Ciro Sıralaması" },
+];
+
+export function sekmeAdresi(s: RaporSuzgeci, sinif: HesapSinifi | null, per?: number): string {
+  return raporAdresi({ ...s, sinif, satici: sinif === "BAYI" ? null : s.satici }, { per });
+}
+
+export function siralamaBasligi(sinif: HesapSinifi | null): string {
+  return SINIF_SEKMELERI.find((t) => t.sinif === sinif)!.baslik;
+}
+
 export function etkinSuzgecler(
   s: RaporSuzgeci,
   saticiAdi: (id: string) => string | undefined,
   yol: RaporYolu = "/reports"
 ): { anahtar: string; etiket: string; kaldirAdresi: string }[] {
   const liste: { anahtar: string; etiket: string; kaldirAdresi: string }[] = [];
-  if (s.sinif) liste.push({ anahtar: "sinif", etiket: sinifEtiketi(s.sinif), kaldirAdresi: raporAdresi({ ...s, sinif: null }, {}, yol) });
   const ad = s.satici === SAHIPSIZ ? "Sahipsiz" : s.satici ? saticiAdi(s.satici) : undefined;
   if (ad !== undefined) {
     liste.push({ anahtar: "satici", etiket: s.satici === SAHIPSIZ ? ad : `Satıcı: ${ad}`, kaldirAdresi: raporAdresi({ ...s, satici: null }, {}, yol) });
@@ -75,6 +93,7 @@ export function etkinSuzgecler(
   return liste;
 }
 
+/** Sınıf sekmesi süzgeç sayılmaz: boş Bayiler sekmesi "bu dönemde ciro yok" der. */
 export function bosDurum(s: RaporSuzgeci): "hic-kayit" | "suzgecli" {
-  return s.sinif || s.satici || s.q ? "suzgecli" : "hic-kayit";
+  return s.satici || s.q ? "suzgecli" : "hic-kayit";
 }

@@ -10,6 +10,7 @@ import type { BelgeTutari } from "@/lib/satir-tutarlari";
 import { kalemMiktarlari, SIPARIS_SATIRI, sevkMiktari, siparisToplami, siparisTutarlari } from "@/lib/siparis";
 import { metinVaryantlari } from "@/lib/liste/metin";
 import { gunleriAraliga } from "@/lib/liste/parametreler";
+import type { HesapSinifi } from "@/lib/liste/sinif";
 import { DURUMLAR, kapsamKosulu, type SekmeSayilari, type SiparisKapsami, type SiparisSuzgeci } from "@/lib/siparis-listesi/suzgec";
 
 /**
@@ -50,7 +51,7 @@ export type SiparisSatiri = {
   orderDate: Date;
   stage: OrderStage;
   status: OrderStatus;
-  cari: { id: string; fullName: string; clinic: string | null };
+  cari: { id: string; fullName: string; clinic: string | null; sinif: HesapSinifi };
   /** Cari bugün de siparişin satıcısının portföyünde mi (devir sonrası değil) — Siparişlerim panelinin cari bağlantısı. */
   cariSaticida: boolean;
   satici: string | null;
@@ -102,7 +103,7 @@ function satir(o: HamSiparis, onay: SiparisSatiri["onay"], toplam: Decimal = sip
     orderDate: o.orderDate,
     stage: o.stage,
     status: o.status,
-    cari: { id: o.doctor.id, fullName: o.doctor.fullName, clinic: o.doctor.clinic },
+    cari: { id: o.doctor.id, fullName: o.doctor.fullName, clinic: o.doctor.clinic, sinif: o.doctor.accountClass },
     // `kapsamliDoktorlariGetir`'in satıcı kapsamıyla aynı tanım: sahibi o satıcı ve sınıfı DOKTOR (bayinin sahibi zaten olamaz — CHECK).
     cariSaticida: o.sellerId !== null && o.doctor.ownerSellerId === o.sellerId && o.doctor.accountClass === "DOKTOR",
     satici: o.seller?.name ?? null,

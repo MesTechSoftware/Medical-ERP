@@ -15,8 +15,6 @@ type Etkinlik = {
   isAbroad: boolean;
   specialty: string | null;
   quota: number | null;
-  notificationDate: Date | null;
-  notificationRef: string | null;
 };
 
 function Alan({ id, etiket, children }: { id: string; etiket: string; children: React.ReactNode }) {
@@ -30,10 +28,7 @@ function Alan({ id, etiket, children }: { id: string; etiket: string; children: 
   );
 }
 
-/**
- * Etkinlik formu — açma ve düzenleme ortak (KARARLAR §5.24; K-6 şeması). Bildirim tarihi ve referans no salt kayıt
- * alanıdır (K-6 §(7)): sistem TİTCK'ya hiçbir şey göndermez, referansı doğrulamaz.
- */
+/** Kongre formu — açma ve düzenleme ortak (KARARLAR §5.24, §5.25). Bildirim alanları yoktur (§5.25 (l)). */
 export function EtkinlikFormu({
   action,
   etkinlik,
@@ -45,7 +40,7 @@ export function EtkinlikFormu({
 }) {
   const e = etkinlik;
   return (
-    <IslemFormu action={action} className="grid gap-3 sm:grid-cols-2" basariMetni={e ? "Etkinlik güncellendi." : undefined}>
+    <IslemFormu action={action} className="grid gap-3 sm:grid-cols-2" basariMetni={e ? "Kongre güncellendi." : undefined}>
       <div className="sm:col-span-2">
         <Alan id="kongre-ad" etiket="Ad">
           <input id="kongre-ad" name="name" required maxLength={200} defaultValue={e?.name} className={KUTU} />
@@ -76,21 +71,6 @@ export function EtkinlikFormu({
       <Alan id="kongre-kontenjan" etiket="Kontenjan (isteğe bağlı)">
         <input id="kongre-kontenjan" name="quota" type="number" min={1} step={1} defaultValue={e?.quota ?? undefined} className={KUTU} />
       </Alan>
-      <Alan id="kongre-bildirim" etiket="Bildirim tarihi">
-        <input
-          id="kongre-bildirim"
-          name="notificationDate"
-          type="date"
-          defaultValue={e?.notificationDate ? gunMetni(e.notificationDate) : undefined}
-          className={KUTU}
-        />
-      </Alan>
-      <Alan id="kongre-bildirim-no" etiket="Bildirim referans no">
-        <input id="kongre-bildirim-no" name="notificationRef" maxLength={64} defaultValue={e?.notificationRef ?? undefined} className={KUTU} />
-      </Alan>
-      <p className="text-xs text-slate-500 sm:col-span-2">
-        Bildirim tarihi ve referans numarası yalnız kayıt içindir; sistem bildirim göndermez ve numarayı doğrulamaz.
-      </p>
       <div className="sm:col-span-2">
         <button type="submit" className={buton("birincil", { form: true })}>
           <Ikon ad={e ? "kaydet" : "yeni"} />

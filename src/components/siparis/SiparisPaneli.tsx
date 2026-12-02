@@ -11,6 +11,7 @@ import { LinkButton, StatusChip } from "@/components/ui";
 import { formatDate, formatDateTime, formatGun } from "@/lib/format";
 import type { SiparisPaneli as Veri } from "@/lib/siparis-listesi/sorgu";
 import type { SiparisYolu } from "@/lib/siparis-listesi/suzgec";
+import { cariListeYolu } from "@/lib/doktor-listesi/suzgec";
 import { SATIR_TABANI, tabanli } from "@/lib/taban";
 import { DurumRozeti } from "./SiparisTablosu";
 import { BLOK_KURAL_ADI } from "@/lib/sozluk";
@@ -87,7 +88,7 @@ export function SiparisPaneli({ veri, kapatAdresi, yol }: { veri: Veri; kapatAdr
           <Satir ad="Cari">
             {/* Satıcıda Doktorlarım paneli — yalnız cari bugün de onun portföyündeyse (devir sonrası panel açılmazdı). */}
             {yonetici || o.cariSaticida ? (
-              <Link href={`${yonetici ? "/doctors" : "/my-doctors"}?detay=${o.cari.id}`} className={BAGLANTI}>
+              <Link href={`${yonetici ? cariListeYolu(o.cari.sinif) : "/my-doctors"}?detay=${o.cari.id}`} className={BAGLANTI}>
                 {o.cari.fullName}
               </Link>
             ) : (

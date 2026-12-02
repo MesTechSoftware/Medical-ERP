@@ -192,6 +192,23 @@ describe("tahsilatToplamlari — aralık başına SUM, tek sorgu", () => {
     expect(ekim.toFixed(2)).toBe("500.00");
     expect(eylul.toFixed(2)).toBe("250.00");
   });
+
+  it("sınıf verilirse yalnız o sınıfın carileri; iki sınıfın toplamı Tümü'dür (X-8-18)", async () => {
+    await kullanici("Kasa");
+    const d = await doktor();
+    const b = await prisma.doctor.create({ data: { ...yeniDoktorVerisi(`Bayi ${++no}`), accountClass: "BAYI" } });
+    await tahsilat(d.id, "500.00", new Date("2026-10-05T09:00:00Z"));
+    await tahsilat(b.id, "120.00", new Date("2026-10-07T09:00:00Z"));
+    await tahsilat(b.id, "80.00", new Date("2026-09-07T09:00:00Z"));
+    await tahsilat(b.id, "999.00", new Date("2026-10-08T09:00:00Z"), "IPTAL");
+
+    const tum = await tahsilatToplamlari([K.simdi, K.onceki!]);
+    const doktorlar = await tahsilatToplamlari([K.simdi, K.onceki!], "DOKTOR");
+    const bayiler = await tahsilatToplamlari([K.simdi, K.onceki!], "BAYI");
+    expect(doktorlar.map((x) => x.toFixed(2))).toEqual(["500.00", "0.00"]);
+    expect(bayiler.map((x) => x.toFixed(2))).toEqual(["120.00", "80.00"]);
+    expect(tum.map((x) => x.toFixed(2))).toEqual(doktorlar.map((x, i) => x.plus(bayiler[i]).toFixed(2)));
+  });
 });
 
 describe("saticiTahsilatOzeti — X-17 §(3) atfı, iki dönem (Raporum)", () => {

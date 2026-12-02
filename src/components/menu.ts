@@ -14,6 +14,7 @@ import {
   Tags,
   Upload,
   CalendarDays,
+  Store,
 } from "lucide-react";
 import type { NavItem } from "@/components/AppShell";
 import type { Role } from "@/generated/prisma/enums";
@@ -32,17 +33,22 @@ export const MENU_GRUPLARI: readonly MenuGrubu[] = [
       { href: "/shipping", label: "Kargo", icon: Truck },
       { href: "/approvals", label: "Onay Bekleyenler", icon: ClipboardCheck },
       { href: "/collections", label: "Tahsilatlar", icon: CreditCard },
-      { href: "/congress", label: "Bilimsel Toplantılar", icon: CalendarDays },
     ],
   },
   {
     baslik: "Katalog & Cari",
     ogeler: [
       { href: "/doctors", label: "Doktorlar", icon: Stethoscope },
+      { href: "/dealers", label: "Bayiler", icon: Store },
       { href: "/products", label: "Ürünler", icon: Package },
       { href: "/stock", label: "Stok", icon: Layers },
       { href: "/price-lists", label: "Fiyat Listeleri", icon: Tags },
     ],
+  },
+  {
+    // KARARLAR §5.25 (k): kongreler pazarlama işidir; modül kapalıyken grup boşalır ve çizilmez.
+    baslik: "Pazarlama",
+    ogeler: [{ href: "/congress", label: "Kongreler", icon: CalendarDays }],
   },
   {
     baslik: "Yönetim & Rapor",
@@ -100,6 +106,7 @@ export const OZET_SIRASI = [
   "/stock",
   "/products",
   "/doctors",
+  "/dealers",
   "/collections",
   "/price-lists",
   "/users",

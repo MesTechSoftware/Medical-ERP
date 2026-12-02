@@ -1,4 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
+import type { AccountClass } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/db";
 import { baremMatrisi, cozumleListeFiyatlari, gecerliSatir, type BaremMatrisi } from "@/lib/fiyat";
 import { policy } from "@/lib/policy";
@@ -44,7 +45,7 @@ export type ListePaneli = {
   toplamSatir: number;
   tarihliSatir: number;
   matris: BaremMatrisi;
-  cariler: { id: string; fullName: string; pasif: boolean }[];
+  cariler: { id: string; fullName: string; pasif: boolean; sinif: AccountClass }[];
   cariToplam: number;
 };
 
@@ -152,7 +153,7 @@ export async function fiyatListesiPaneli(id: string, gun: Date = bugun()): Promi
       where: { priceListId: id },
       orderBy: [{ fullName: "asc" }, { id: "asc" }],
       take: PANEL_CARI_SINIRI,
-      select: { id: true, fullName: true, status: true },
+      select: { id: true, fullName: true, status: true, accountClass: true },
     }),
     prisma.doctor.count({ where: { priceListId: id } }),
   ]);
@@ -162,7 +163,7 @@ export async function fiyatListesiPaneli(id: string, gun: Date = bugun()): Promi
     toplamSatir,
     tarihliSatir,
     matris,
-    cariler: cariler.map((c) => ({ id: c.id, fullName: c.fullName, pasif: c.status === "PASIF" })),
+    cariler: cariler.map((c) => ({ id: c.id, fullName: c.fullName, pasif: c.status === "PASIF", sinif: c.accountClass })),
     cariToplam: Math.max(cariToplam, cariler.length),
   };
 }
