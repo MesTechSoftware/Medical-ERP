@@ -87,6 +87,9 @@ test("katılım gerekçeyle iptal edilir, satır silinmez (K-6-5)", async ({ pag
   await satir.getByRole("button", { name: "Katılımı iptal et" }).click();
   await expect(satir.getByText("İptal", { exact: true })).toBeVisible();
   await expect(satir).toContainText("Katılamadı");
+  // İptal sonrası form yeniden çizilir; önceki kaydın başarı sonucu kalmaz.
+  await expect(page.getByRole("button", { name: "Katılımcıyı Kaydet" })).toBeVisible();
+  await expect(page.getByText("Katılımcı eklendi.")).toHaveCount(0);
 });
 
 test("kongre düzenlenir: kaydedilen Yurt dışı seçimi formda kalır; bildirim alanı yok", async ({ page }) => {

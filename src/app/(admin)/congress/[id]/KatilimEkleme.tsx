@@ -9,7 +9,8 @@ const BASARI = "Katılımcı eklendi.";
 /**
  * Seçili doktorun katılım formu (K-6-11). Sayfa doktor başına `key` verir: sonuç aynı doktorda kalır, başka doktor
  * seçilince sıfırlanır. Doktorun bu kongrede aktif katılımı varsa (`kayitli`) form çizilmez: kayıt az önce bu formla
- * yapıldıysa sonucu, adres elle açıldıysa "zaten kayıtlı" bilgisi görünür — ikinci kayıt gönderilemez.
+ * yapıldıysa sonucu, adres elle açıldıysa "zaten kayıtlı" bilgisi görünür — ikinci kayıt gönderilemez. Form yeniden
+ * çizildiğinde (katılım iptal edildi) önceki başarı sonucu gösterilmez: başarılı kayıt doktoru kayıtlı yapar.
  */
 export function KatilimEkleme({
   action,
@@ -50,7 +51,7 @@ export function KatilimEkleme({
       }}
     >
       {children}
-      <SonucGosterimi sonuc={sonuc} basari={() => BASARI} />
+      <SonucGosterimi sonuc={tamam ? null : sonuc} basari={() => BASARI} />
     </form>
   );
 }

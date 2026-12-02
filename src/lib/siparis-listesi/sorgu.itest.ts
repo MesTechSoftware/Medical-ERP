@@ -306,7 +306,7 @@ describe("Siparişlerim panelinin cari bağlantısı (Ü-32)", () => {
     expect(await bak(bayi.id)).toBe(false);
   });
 
-  it("cari sınıfı panele taşınır: personel paneli bayiyi /dealers'a, doktoru /doctors'a bağlar (X-8-14)", async () => {
+  it("cari sınıfı panel verisine taşınır (personel panelinin cari bağlantısı sınıfın ekranına gider — X-8-14)", async () => {
     const ayse = await satici("Ayşe");
     const yeni = async (ek: { ownerSellerId?: string | null; accountClass?: "DOKTOR" | "BAYI" }) => {
       no += 1;

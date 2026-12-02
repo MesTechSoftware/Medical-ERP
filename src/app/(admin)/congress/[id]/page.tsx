@@ -127,7 +127,7 @@ export default async function KongreDetayPage({ params, searchParams }: { params
               </div>
             )}
             <KatilimEkleme
-              key={`${secilen.id}:${secilen.kayitli}`}
+              key={secilen.id}
               action={katilimEkleAction.bind(null, c.id)}
               kayitli={secilen.kayitli ? secilen.fullName : null}
               className="grid gap-3 sm:grid-cols-3"
