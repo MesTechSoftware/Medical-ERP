@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { SonucGosterimi, type SonucDurumu } from "@/components/Sonuc";
 import type { IslemSonucu } from "@/lib/sonuc";
 
@@ -10,7 +10,8 @@ const BASARI = "Katılımcı eklendi.";
  * Seçili doktorun katılım formu (K-6-11). Sayfa doktor başına `key` verir: sonuç aynı doktorda kalır, başka doktor
  * seçilince sıfırlanır. Doktorun bu kongrede aktif katılımı varsa (`kayitli`) form çizilmez: kayıt az önce bu formla
  * yapıldıysa sonucu, adres elle açıldıysa "zaten kayıtlı" bilgisi görünür — ikinci kayıt gönderilemez. Form yeniden
- * çizildiğinde (katılım iptal edildi) önceki başarı sonucu gösterilmez: başarılı kayıt doktoru kayıtlı yapar.
+ * çizildiğinde (katılım iptal edildi) önceki başarı sonucu eskir ve bir daha gösterilmez — doktor başka yoldan yeniden
+ * kayıtlı olsa da: başarılı kayıt doktoru kayıtlı yapar. Bekleyen gönderim varken ikinci gönderim yapılmaz.
  */
 export function KatilimEkleme({
   action,
@@ -24,9 +25,14 @@ export function KatilimEkleme({
   className?: string;
   children: React.ReactNode;
 }) {
-  const [sonuc, formAction] = useActionState<SonucDurumu, FormData>(action, null);
+  const [ham, formAction, bekliyor] = useActionState<SonucDurumu, FormData>(action, null);
+  const [eskimis, setEskimis] = useState<SonucDurumu>(null);
+  const basarili = (r: SonucDurumu) => r?.durum === "BASARILI" || r?.durum === "BASARILI_UYARILI";
+  // Form yeniden çizilirken eldeki başarı eski kayda aittir (prop değişiminde durum ayarlama deseni).
+  if (kayitli === null && basarili(ham) && eskimis !== ham) setEskimis(ham);
+  const sonuc = ham === eskimis ? null : ham;
   const form = useRef<HTMLFormElement>(null);
-  const tamam = sonuc?.durum === "BASARILI" || sonuc?.durum === "BASARILI_UYARILI";
+  const tamam = basarili(sonuc);
   useEffect(() => {
     if (tamam) form.current?.reset();
   }, [tamam, sonuc]);
@@ -46,12 +52,13 @@ export function KatilimEkleme({
       className={className}
       onSubmit={(e) => {
         e.preventDefault();
+        if (bekliyor) return;
         const veri = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
         startTransition(() => formAction(veri));
       }}
     >
       {children}
-      <SonucGosterimi sonuc={tamam ? null : sonuc} basari={() => BASARI} />
+      <SonucGosterimi sonuc={sonuc} basari={() => BASARI} />
     </form>
   );
 }
