@@ -42,7 +42,7 @@ export default async function KongrePage({ searchParams }: { searchParams: Promi
   const etkinlikler = doktorGorunumu ? null : await etkinlikListesi(suzgec, { skip, take });
   const liste = doktorlar ?? etkinlikler!;
   const son = sayfaDisi(liste, perPage);
-  if (son !== null) redirect(kongreAdresi(suzgec, { ...yer, page: son }));
+  if (son !== null) redirect(kongreAdresi(suzgec, { ...yer, page: son, ...(detay ? { detay } : {}) }));
 
   const sekmeler = [
     { etiket: "Kongreler", adres: kongreAdresi(BOS_SUZGEC), etkin: !doktorGorunumu },

@@ -305,4 +305,19 @@ describe("Siparişlerim panelinin cari bağlantısı (Ü-32)", () => {
     expect(await bak(devredilmis.id)).toBe(false);
     expect(await bak(bayi.id)).toBe(false);
   });
+
+  it("cari sınıfı panele taşınır: personel paneli bayiyi /dealers'a, doktoru /doctors'a bağlar (X-8-14)", async () => {
+    const ayse = await satici("Ayşe");
+    const yeni = async (ek: { ownerSellerId?: string | null; accountClass?: "DOKTOR" | "BAYI" }) => {
+      no += 1;
+      const d = await prisma.doctor.create({ data: { ...yeniDoktorVerisi(`Dr. ${no}`), ...ek } });
+      return prisma.order.create({
+        data: { documentNo: `SIP-B-${no}`, doctorId: d.id, sellerId: ayse.id, paymentTermDays: 30, stage: "ONAYLI", status: "BEKLIYOR", orderDate: kasim(3) },
+      });
+    };
+    const doktor = await yeni({ ownerSellerId: ayse.id });
+    const bayi = await yeni({ ownerSellerId: null, accountClass: "BAYI" });
+    expect((await siparisPaneli(doktor.id, { tur: "tum" }))!.siparis.cari.sinif).toBe("DOKTOR");
+    expect((await siparisPaneli(bayi.id, { tur: "tum" }))!.siparis.cari.sinif).toBe("BAYI");
+  });
 });
