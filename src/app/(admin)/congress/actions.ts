@@ -43,8 +43,11 @@ export async function katilimEkleAction(congressId: string, _prev: unknown, fd: 
   try {
     sonuc = await prisma.$transaction((tx) => katilimEkle(congressId, veri, aktor(s), tx));
   } catch (e) {
-    // Eşzamanlı ikinci kayıt kısmi tekil indekse takılır (§5.24 (k)).
-    if (benzersizIhlali(e)) return engel("KONGRE_AYNI_DOKTOR", {}, "doctorId");
+    // Eşzamanlı ikinci kayıt kısmi tekil indekse takılır (§5.24 (k)); sayfa yenilenir, form yerine "zaten kayıtlı" görünür.
+    if (benzersizIhlali(e)) {
+      revalidatePath(`/congress/${congressId}`);
+      return engel("KONGRE_AYNI_DOKTOR", {}, "doctorId");
+    }
     throw e;
   }
   revalidatePath("/congress");
