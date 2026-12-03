@@ -54,9 +54,6 @@ services:
   caddy:
     image: caddy:2.10-alpine
     restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
     environment:
       DOMAIN: ${DOMAIN:?DOMAIN .env'de tanımlı olmalı}
     volumes:
