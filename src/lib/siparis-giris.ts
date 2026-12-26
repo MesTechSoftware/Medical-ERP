@@ -6,7 +6,7 @@ import { cozumleBirimFiyat } from "@/lib/fiyat";
 import { prisma } from "@/lib/db";
 import { riskBilgileri } from "@/lib/doctor-cari";
 import { formatla } from "@/lib/money";
-import { hesaplaStok, varsayilanDepoId } from "@/lib/stok";
+import { hesaplaKullanilabilirStok } from "@/lib/kullanilabilir-stok";
 import { IsHatasi } from "@/lib/hata";
 import { BEDELSIZ_ONAY_GEREKIR, blokKontrolleriniCalistir, type BlokIhlali } from "@/lib/onay-blogu";
 import { numuneSiniriIhlalleri } from "@/lib/numune-siniri";
@@ -185,7 +185,8 @@ export async function siparisFormuUrunleri() {
     orderBy: { name: "asc" },
     select: { id: true, name: true, code: true, taxRate: { select: { rate: true } } },
   });
-  const depoId = await varsayilanDepoId();
+  // B-4-13: depo stoğu ve açık sipariş kalanı bütün ürünler için tek seferde okunur.
+  const stoklar = await hesaplaKullanilabilirStok(urunler.map((u) => u.id));
   return Promise.all(
     urunler.map(async (u) => {
       const fiyat = await cozumleBirimFiyat(u.id, null, { miktar: 1, gun: bugun() });
@@ -195,7 +196,8 @@ export async function siparisFormuUrunleri() {
         code: u.code,
         listPrice: fiyat.durum === "TAMAM" ? formatla(fiyat.listeFiyat, "ham") : null,
         vatRate: formatla(u.taxRate.rate, "ham"),
-        stock: await hesaplaStok(u.id, depoId),
+        stock: stoklar.get(u.id)!.stok,
+        available: stoklar.get(u.id)!.kullanilabilir,
       };
     })
   );

@@ -3327,6 +3327,13 @@ D-2 ile biri eklendi:**
 Hiçbiri inline tekrarlanmaz.
 *(Modül tarafında ayrıca `hesaplaButceBakiye()` (K-6) vardır; çekirdek listesine girmez.)*
 
+> **✅ Ek (26.12.2026 · ürün sahibi kararı) — §(9) listesine 13. madde: `hesaplaKullanilabilirStok()`.**
+> Kullanılabilir stok = varsayılan depo stoğu (`hesaplaStok()`) − `ONAYLI` ve `BEKLIYOR`/`HAZIRLANIYOR`
+> siparişlerin kalanı (sipariş − sevk − kapatılan). Onay bekleyen sipariş (açık ya da `RED` kararlı bloklu)
+> iptal edilene kadar sayılır; teklif sayılmaz (A-5); konsinye stoğu katılmaz. Saklanmaz (B-4), yalnız
+> bilgidir: stok ayırmaz, siparişi engellemez. Eksi sonuç eksik adet olarak gösterilir. Liste böylece
+> **12'den 13'e** çıkar; modüllerin listeye ekleyememesi kuralı değişmez.
+
 **Config noktaları (belirlenir, açılmaz):**
 **`finance.odemeVadesiGunVarsayilan` (`30` — bugünkü kod değeri; 30.09.2026 kullanıcı teyidi, devreye almada yazılı teyit)** · `finance.vadeFarkiOrani` (`null`) ·
 `finance.vadeFarkiGunSayimBazi` · `finance.kredilimitiBloklar` (`false`) ·

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { startTransition, useActionState, useMemo, useRef, useState } from "react";
 import { SubmitButton } from "@/components/form";
+import { stokMetni } from "@/lib/stok-durumu";
 import { SonucGosterimi, type SonucDurumu } from "@/components/Sonuc";
 import type { IslemSonucu } from "@/lib/sonuc";
 import type { FiyatOnizlemeSonucu } from "@/lib/siparis-giris";
@@ -24,6 +25,7 @@ type Product = {
   listPrice: string | null;
   vatRate: string; // %, ham metin
   stock: number;
+  available: number;
 };
 
 /** Boş bırakılan fiyat = ürünün liste fiyatı. Bedelsiz satırın tutarı 0'dır (A-2). */
@@ -92,7 +94,7 @@ export default function OrderForm({
         id: p.id,
         etiket: `${p.name} (${p.code})`,
         arama: p.code,
-        ayrinti: `Stok: ${p.stock}`,
+        ayrinti: stokMetni(p.stock, p.available),
       })),
     [products]
   );
@@ -283,7 +285,7 @@ export default function OrderForm({
                     />
                     {p && (
                       <p className="mt-1 text-xs text-slate-500">
-                        Stok: {p.stock} · KDV %{p.vatRate.replace(/\.00$/, "")} · Liste:{" "}
+                        {stokMetni(p.stock, p.available)} · KDV %{p.vatRate.replace(/\.00$/, "")} · Liste:{" "}
                         {listeFiyat ? <Tutar deger={listeFiyat} taban={MATRAH} /> : "yok"}
                       </p>
                     )}
