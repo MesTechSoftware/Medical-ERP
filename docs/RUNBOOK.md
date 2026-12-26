@@ -51,3 +51,37 @@ Aşağıdakiler sunucuda elle kurulur; depoda betiği yoktur.
 4. **Saklama:** günlük 14 gün + haftalık 8 hafta + aylık 12 ay (§1.6(3)). Süresi dolan kopya silinir.
 5. **Yapılandırma:** `.env` (parolalar hariç tutulamıyorsa şifreli), `docker-compose` dosyası ve `Caddyfile` yedeğe girer.
 6. **Uyarı:** `npm run backup` sıfır dışı çıkarsa bildirim gönderilir (§1.6(7)).
+
+## 2. Dağıtım (`docker-compose.demo.yml`)
+
+Bu dosya **demo** kurulumudur; canlı kurulum değildir (imaj geliştirme bağımlılıkları taşır).
+
+### 2.1 Kurulum
+
+1. `.env` (`.env.demo.example`'dan): `POSTGRES_PASSWORD`, `DOMAIN`, demo parolaları.
+2. `docker compose -f docker-compose.demo.yml up -d --build`
+3. `migrate` servisi bekleyen migration'ları uygular; `app` başlarken `docker/entrypoint.sh` aynı komutu yeniden
+   çalıştırır (ikincisi boş geçer). Canlı kurulumda migration **elle** ve önce yedek alınarak yapılır (§1.6(4)).
+
+### 2.2 Sunucu kontrol listesi (sunucuda doğrulanacak)
+
+- [ ] 80 ve 443'ü hangi süreç tutuyor? (`ss -ltnp | grep -E ':(80|443) '`)
+- [ ] Depodaki compose dosyasında **hiçbir serviste port eşlemesi yok**. Caddy dışarıdan erişilecekse `80:80` ve
+      `443:443` eşlemesi ya da önündeki vekilin Caddy ağına bağlanması gerekir.
+- [ ] TLS nerede sonlanıyor (Caddy mi, sunucudaki başka bir vekil mi)?
+- [ ] Caddy sertifika alabiliyor mu? (alan adı sunucuya bakmalı; 80/443 erişilebilir olmalı; `docker compose logs caddy`)
+- [ ] Caddy'nin önünde ikinci bir vekil varsa denetim kaydındaki IP **yanlış** yazılır (ADR-011 en sağdaki
+      `x-forwarded-for`'u okur; X-18 (8)). Bu durumda kurulum yeniden değerlendirilir.
+- [ ] PostgreSQL portu dışarıya açık değil (`docker compose ps` çıktısında postgres için host portu olmamalı).
+
+### 2.3 Yerelde doğrulananlar (26.12.2026, `next start` + Caddy `tls internal`, test veritabanı)
+
+| Denetim | Sonuç |
+|---|---|
+| Oturum çerezi | `Secure`, `HttpOnly`, `SameSite=Lax` |
+| Server action, yabancı `Origin` | Reddedildi (500, "Aborting the action") |
+| Server action, doğru köken | Kabul edildi |
+| Denetim IP'si, istemci sahte `X-Forwarded-For` gönderirken | Caddy'nin gördüğü adres yazıldı, sahte değer yazılmadı |
+| PostgreSQL portu | Compose dosyasında eşleme yok |
+
+Sunucu tarafı (yukarıdaki liste) **doğrulanmadı**.
