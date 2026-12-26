@@ -18,15 +18,18 @@
  */
 import "dotenv/config";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+
+import { pgOrtami } from "../src/lib/yedek-baglanti";
 
 const CONTAINER = process.env.PG_CONTAINER ?? "medikal_postgres";
 
 /** Host'ta verilen komut var mı? */
 function hasOnHost(cmd: string): boolean {
   try {
-    execFileSync("which", [cmd], { stdio: "ignore" });
+    // `which` Windows'ta yoktur; aracın kendisi çağrılır.
+    execFileSync(cmd, ["--version"], { stdio: "ignore" });
     return true;
   } catch {
     return false;
@@ -57,15 +60,6 @@ function timestamp(): string {
 function main() {
   const rawUrl = process.env.DATABASE_URL;
   if (!rawUrl) throw new Error("DATABASE_URL tanımlı değil.");
-  if (!rawUrl.startsWith("postgres")) {
-    throw new Error(`Yalnızca PostgreSQL destekleniyor, gelen: ${rawUrl}`);
-  }
-
-  // Prisma'ya özel `schema` sorgu parametresini ayıkla: libpq (pg_dump) onu
-  // tanımıyor ve "invalid URI query parameter" hatası veriyor.
-  const parsed = new URL(rawUrl);
-  parsed.searchParams.delete("schema");
-  const url = parsed.toString();
 
   const backupsDir = resolve(process.cwd(), "backups");
   mkdirSync(backupsDir, { recursive: true });
@@ -85,18 +79,23 @@ function main() {
       : "pg_dump host'ta bulundu."
   );
 
+  // Bağlantı `PG*` ortam değişkenleriyle verilir: parola argümanda (süreç listesinde) görünmez.
+  // `docker exec -e AD` değeri çağıranın ortamından alır. Prisma'nın `schema` parametresi taşınmaz.
+  const pg = pgOrtami(rawUrl, useContainer);
+  const env = { ...process.env, ...pg };
+  const dockerExec = ["exec", "-i", ...Object.keys(pg).flatMap((ad) => ["-e", ad]), CONTAINER];
+
   // 1) Tutarlı online yedek (MVCC snapshot). Container modunda arşiv stdout'a
   //    yazılır (container dosya sistemine değil) ve host'ta dosyaya kaydedilir.
-  const dumpArgs = ["--format=custom", url];
   if (useContainer) {
-    const archive = execFileSync(
-      "docker",
-      ["exec", CONTAINER, "pg_dump", ...dumpArgs],
-      { maxBuffer: 512 * 1024 * 1024 }
-    );
+    const archive = execFileSync("docker", [...dockerExec, "pg_dump", "--format=custom"], {
+      env,
+      maxBuffer: 512 * 1024 * 1024,
+    });
     writeFileSync(destPath, archive);
   } else {
-    execFileSync("pg_dump", ["--file", destPath, ...dumpArgs], {
+    execFileSync("pg_dump", ["--file", destPath, "--format=custom"], {
+      env,
       stdio: ["ignore", "ignore", "inherit"],
     });
   }
@@ -104,11 +103,10 @@ function main() {
   // 2) Gömülü doğrulama: arşivin içindekiler listesi okunabiliyor mu ve
   //    beklediğimiz tablo arşivde var mı? (yedeği geri OKUYARAK doğrula)
   const toc = useContainer
-    ? execFileSync(
-        "sh",
-        ["-c", `docker exec -i ${CONTAINER} pg_restore --list < "${destPath}"`],
-        { encoding: "utf8" }
-      )
+    ? execFileSync("docker", ["exec", "-i", CONTAINER, "pg_restore", "--list"], {
+        input: readFileSync(destPath),
+        encoding: "utf8",
+      })
     : execFileSync("pg_restore", ["--list", destPath], { encoding: "utf8" });
   if (!/\bTABLE DATA\b.*\bUser\b/.test(toc)) {
     throw new Error(
