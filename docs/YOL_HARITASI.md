@@ -3,7 +3,9 @@
 > **Bu dosya ana plandır.** Yeni bir sohbete başlarken önce bunu ver.
 > Sıra bağlayıcıdır — bir faz bitmeden sonrakine geçilmez, faz atlanmaz.
 >
-> Son güncelleme: 13 Ekim 2026 · **Faz 1A KAPANDI (07.10.2026 — C0…C10, `CM`; PR #15)** · **şu an Faz 1B — başlamadı.** ~~Önünde karar engeli: X-16 + X-15 §(5) + ADR-006~~ → **13.10.2026: karara bağlandı** (KARARLAR §5.20, X-15 §(5) 🟦, `docs/adr/ADR-006`) — **1B'nin önünde karar engeli yok** · 1B ilk tahmini §8'de
+> Son güncelleme: 26 Aralık 2026 · **Faz 1B iş listesi (`FAZ1_UYGULAMA_KAPSAMI.md` madde 1–10) tamamlandı (21.10.2026); faz çıkışı ayrıca ilan edilmedi.** Ardından demo revizyonları ve §5.24–§5.25; şu an **Aşama 1 canlıya hazırlık** (`asama1/canliya-hazirlik` dalı).
+>
+> *13 Ekim 2026 durumu (tarihçe):* **Faz 1A KAPANDI (07.10.2026 — C0…C10, `CM`; PR #15)** · **şu an Faz 1B — başlamadı.** ~~Önünde karar engeli: X-16 + X-15 §(5) + ADR-006~~ → **13.10.2026: karara bağlandı** (KARARLAR §5.20, X-15 §(5) 🟦, `docs/adr/ADR-006`) — **1B'nin önünde karar engeli yok** · 1B ilk tahmini §8'de
 >
 > *16 Eylül 2026 durumu:* **Faz 0 KAPANDI · Faz 1A commit dizisi yazıldı (`FAZ1_UYGULAMA_KAPSAMI.md` §D) → Şerit A (PRD taraması) ve C0…C7b başlayabilir · Şerit A ✅ kapandı · X-8…X-15 ✅ · ADR-001…005 ✅ · **açık karar yok** — C0…C7b başlayabilir, `CM` onların ardından
 >

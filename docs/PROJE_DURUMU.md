@@ -1,10 +1,16 @@
 # Proje Durumu — Medikal Satış Operasyon Yönetim Sistemi
 
-_Son güncelleme: 2026-10-13 · Sürüm: 3.0 · Durum: **Faz 1A kapandı (söküm + şema)** · Faz 1B (yeniden inşa) başlamadı · canlı veri yok_
+_Son güncelleme: 2026-12-26 · Sürüm: 3.1 · Durum: **Faz 1A kapandı · Faz 1B iş listesi (madde 1–10) kodda, faz çıkışı ayrıca ilan edilmedi** · canlı veri yok_
 
 > **Bu dosya kodda fiilen ne varsa onu anlatır** (`YOL_HARITASI.md` §7.1 — Sınıf 3, ayna).
 > Ticari/kapsam kararları burada tekrarlanmaz; kaynak `KARARLAR.md`'dir. Kararlaştırılmış ama
 > henüz yazılmamış iş **yapılmış gibi gösterilmez.**
+>
+> **26.12.2026 — güncelleme.** Aşağıdaki gövde 13.10.2026 ölçümüdür ve o günkü hâli anlatır; **yeniden ölçülmedi.**
+> O tarihten sonra `main`'e girenler: Faz 1B maddeleri (21.10.2026'ya kadar), demo öncesi ve sonrası revizyonlar,
+> Bayiler sayfası ve kongre modülü (KARARLAR §5.24–§5.25). `asama1/canliya-hazirlik` dalında (henüz `main`'de değil):
+> numune sınırı (A-2-3), numune raporu (A-2-4), kullanılabilir stok (B-4-13), kapsamlı rol dalları (D-2-6), yedek
+> betiği düzeltmeleri ve `docs/RUNBOOK.md`. Kapı sonuçları: `docs/ASAMA1_KONTROL_RAPORU.md`.
 >
 > **13.10.2026 — Faz 1A kapanışı.** Dosya 16.09'dan beri güncellenmemişti; `CM`, C8, C9 ve
 > C10 hiç yansımamıştı (hâlâ `BigInt` kuruş, 25 model, eski migration ve "geri çekilecek"
