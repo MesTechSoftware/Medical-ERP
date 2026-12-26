@@ -12,6 +12,7 @@ import { BEDELSIZ_ONAY_GEREKIR, blokKontrolleriniCalistir, type BlokIhlali } fro
 import { numuneSiniriIhlalleri } from "@/lib/numune-siniri";
 import { policy } from "@/lib/policy";
 import { personelSiparisSaticisi, siparisSahibiniKilitle } from "@/lib/sahiplik";
+import { taninmayanRol } from "@/lib/roles";
 import { engel, sert, yumusak, type Bildirim, type IslemSonucu } from "@/lib/sonuc";
 import { birimFiyatPozitifMi, iskontoTavaniAsimi } from "@/lib/satir-tutarlari";
 import { priceSchema, quantitySchema } from "@/lib/validation";
@@ -71,14 +72,22 @@ export async function siparisAc(
   // Kilit sırası: doktor satırı → belge sayacı (ADR-008 §(1)); stok yazılmadığı için ürün kilidi yok.
   // Satıcı: sahip kilit altında yeniden okunur; arada devir olduysa reddedilir (X-17 §(8)).
   let saticiId: string | null;
-  if (g.yapan.rol === "SATICI") {
-    const sahip = await siparisSahibiniKilitle(tx, g.doktorId, g.yapan.id);
-    if (sahip.durum === "HATA") throw new IsHatasi([sert(sahip.kuralKodu)]);
-    saticiId = g.yapan.id;
-  } else {
-    const s = await personelSiparisSaticisi(tx, g.doktorId);
-    if (s.durum === "HATA") throw new IsHatasi([sert(s.kuralKodu, {}, "doctorId")]);
-    saticiId = s.saticiId;
+  switch (g.yapan.rol) {
+    case "SATICI": {
+      const sahip = await siparisSahibiniKilitle(tx, g.doktorId, g.yapan.id);
+      if (sahip.durum === "HATA") throw new IsHatasi([sert(sahip.kuralKodu)]);
+      saticiId = g.yapan.id;
+      break;
+    }
+    case "YONETICI":
+    case "OPERASYON": {
+      const s = await personelSiparisSaticisi(tx, g.doktorId);
+      if (s.durum === "HATA") throw new IsHatasi([sert(s.kuralKodu, {}, "doctorId")]);
+      saticiId = s.saticiId;
+      break;
+    }
+    default:
+      return taninmayanRol(g.yapan.rol);
   }
   const doktor = await tx.doctor.findUniqueOrThrow({ where: { id: g.doktorId }, select: { fullName: true, paymentTermDays: true } });
 

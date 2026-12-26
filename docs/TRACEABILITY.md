@@ -6,7 +6,7 @@
 > Kod yeri, kriter metninde anılan fonksiyonun tanımlandığı dosyadır. Eski PRD matrisi (8 Ağustos 2026)
 > `docs/arsiv/TRACEABILITY_PRD_V2.md`'dedir.
 
-**Özet:** 232 KANITLI · 0 TESTSIZ · 0 YOK · 13 KAPSAM DIŞI — **TESTSIZ oranı %0.0** (Faz 1 çıkış sınırı %15; YOL_HARITASI §3).
+**Özet:** 233 KANITLI · 0 TESTSIZ · 0 YOK · 13 KAPSAM DIŞI — **TESTSIZ oranı %0.0** (Faz 1 çıkış sınırı %15; YOL_HARITASI §3).
 
 | Kriter | Karar | Durum | Kod yeri | Test | Kriter metni |
 |---|---|---|---|---|---|
@@ -156,6 +156,7 @@
 | D-2-3 | D-2 | KANITLI | — | `src/lib/kullanici-listesi/sorgu.itest.ts`<br>`src/lib/kullanici-listesi/suzgec.test.ts`<br>`e2e/operasyon/operasyon.spec.ts` | Kullanıcılar ekranında OPERASYON yalnız satıcıları görür: liste, KPI ve yan panel aynı kapsam koşulundandır; OPERASYON'a yönetici/operasy… |
 | D-2-4 | D-2 | KANITLI | — | `src/lib/dashboard.itest.ts`<br>`e2e/operasyon/operasyon.spec.ts` | OPERASYON dashboard'unda Ciro ve Tahsilat KPI'ları yoktur; Bekleyen sipariş, Kargolanacak, Kritik stok ve onay bekleyen / kalanı açık sip… |
 | D-2-5 | D-2 | KANITLI | — | `src/lib/reports-service.itest.ts`<br>`e2e/seller/satici-tahsilat.spec.ts` | `SATICI` Raporum dönem tahsilatları yalnız tahsilat anında sahibi olduğu doktorların `AKTIF` tahsilatlarını listeler; başka satıcının ve… |
+| D-2-6 | D-2 | KANITLI | `src/lib/doctor.ts`<br>`src/lib/siparis-giris.ts`<br>`src/lib/reports-service.ts` | `src/lib/rol-kapsami.itest.ts` | Rol ayrımı yapan okuma ve yazım yolları (`kapsamliDoktorlariGetir`, `siparisAc`, `getSellerReports`) her rolü açıkça ele alır; katalogda… |
 | D-3-1 | D-3 | KANITLI | `src/lib/kargo.ts` | `src/lib/kargo.test.ts`<br>`src/lib/sevkiyat.itest.ts`<br>`src/lib/sevk-et.itest.ts` | Sevkiyat kargo firmasını (tanım tablosu), takip numarasını (elle, isteğe bağlı; en çok 64 karakter — uzunu `TAKIP_NO_UZUN` ile reddedilir… |
 | D-3-2 | D-3 | KANITLI | — | `src/lib/kargo-listesi/sorgu.itest.ts` | Kargo ekranının sevkiyat listesi gönderi anını (`shippedAt`) İstanbul günüyle süzer; "Bugün kargolanan" kartı bugünün süzgecinin satır sa… |
 | D-3-3 | D-3 | KANITLI | `src/app/(admin)/shipping/actions.ts` | `src/lib/sevkiyat-duzelt.itest.ts`<br>`src/lib/yetki.test.ts` | `updateShipmentTracking` yalnız firma, takip no ve harici irsaliye no'yu değiştirir; `SATICI` reddedilir; pasif firma reddedilir; takip n… |

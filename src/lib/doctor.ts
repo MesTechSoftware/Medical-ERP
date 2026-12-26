@@ -1,5 +1,6 @@
 import type { Prisma } from "@/generated/prisma/client";
 import type { Role } from "@/generated/prisma/enums";
+import { taninmayanRol } from "@/lib/roles";
 
 /**
  * Doktor sahipliği kuralları — TEK KAYNAK.
@@ -46,5 +47,13 @@ export function canSellerOrderForDoctor(
  * - `YONETICI` ve `OPERASYON` bütün carileri görür.
  */
 export function kapsamliDoktorlariGetir(kullanici: { id: string; role: Role }): Prisma.DoctorWhereInput {
-  return kullanici.role === "SATICI" ? { ownerSellerId: kullanici.id, accountClass: "DOKTOR" } : {};
+  switch (kullanici.role) {
+    case "SATICI":
+      return { ownerSellerId: kullanici.id, accountClass: "DOKTOR" };
+    case "YONETICI":
+    case "OPERASYON":
+      return {};
+    default:
+      return taninmayanRol(kullanici.role);
+  }
 }

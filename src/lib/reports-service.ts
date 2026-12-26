@@ -2,6 +2,7 @@ import Decimal from "decimal.js";
 import { Prisma } from "@/generated/prisma/client";
 import type { AccountClass, Role } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/db";
+import { taninmayanRol } from "@/lib/roles";
 import { hesaplaSatirTutarlari, type SatirGirdisi } from "@/lib/satir-tutarlari";
 import { sayilanBelgeler } from "@/lib/sayilan-belgeler";
 import type { Ay, Kova } from "@/lib/donem";
@@ -198,8 +199,19 @@ export async function getSellerReports(
   donem: Donem,
   okuma?: PaylasilanOkuma
 ): Promise<SellerReport[]> {
-  if (kullanici.role === "OPERASYON") throw new Error("Prim raporu OPERASYON'a kapalıdır (X-1 §(8)).");
-  const satici = kullanici.role === "SATICI";
+  let satici: boolean;
+  switch (kullanici.role) {
+    case "SATICI":
+      satici = true;
+      break;
+    case "YONETICI":
+      satici = false;
+      break;
+    case "OPERASYON":
+      throw new Error("Prim raporu OPERASYON'a kapalıdır (X-1 §(8)).");
+    default:
+      return taninmayanRol(kullanici.role);
+  }
   const kapsam: KpiKapsami = satici ? { tur: "satici", saticiId: kullanici.id } : { tur: "sirket" };
 
   const sellers = await prisma.user.findMany({

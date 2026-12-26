@@ -17,6 +17,11 @@ export function homeFor(role: Role): string {
   return ROLE_HOME[role] ?? "/login";
 }
 
+/** Kapsamlı `switch` sonu: yeni rol derlemede yakalanır; tanınmayan değer çalışırken hata verir (D-2-6). */
+export function taninmayanRol(rol: never): never {
+  throw new Error(`Tanınmayan rol: ${String(rol)}`);
+}
+
 /** Rolün ekranda görünen adı. */
 export const ROLE_LABEL: Record<Role, string> = {
   YONETICI: "Yönetici",
