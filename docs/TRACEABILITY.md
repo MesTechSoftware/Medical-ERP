@@ -6,7 +6,7 @@
 > Kod yeri, kriter metninde anılan fonksiyonun tanımlandığı dosyadır. Eski PRD matrisi (8 Ağustos 2026)
 > `docs/arsiv/TRACEABILITY_PRD_V2.md`'dedir.
 
-**Özet:** 233 KANITLI · 0 TESTSIZ · 0 YOK · 13 KAPSAM DIŞI — **TESTSIZ oranı %0.0** (Faz 1 çıkış sınırı %15; YOL_HARITASI §3).
+**Özet:** 234 KANITLI · 0 TESTSIZ · 0 YOK · 13 KAPSAM DIŞI — **TESTSIZ oranı %0.0** (Faz 1 çıkış sınırı %15; YOL_HARITASI §3).
 
 | Kriter | Karar | Durum | Kod yeri | Test | Kriter metni |
 |---|---|---|---|---|---|
@@ -48,6 +48,7 @@
 | A-2-1 | A-2 | KANITLI | — | `src/app/(seller)/my-orders/orders.itest.ts`<br>`src/lib/sevkiyat.itest.ts` | Bedelsiz satır sipariş satırında bayrak + kapalı listeden sebep taşır (`NUMUNE` · `PROMOSYON` · `MAL_FAZLASI` · `DIGER`; `DIGER`'de açıkl… |
 | A-2-2 | A-2 | KANITLI | — | `src/app/(seller)/my-orders/orders.itest.ts`<br>`src/lib/sevkiyat.itest.ts`<br>`e2e/seller/orders.spec.ts` | Sınır içindeki (A-2-3) numune onaysız kaydolur *(26.12.2026 güncellemesi)*. Diğer sebepler gerekçesiz `ONAY_GEREKLI` · `YUMUSAK` `BEDELSI… |
 | A-2-3 | A-2 | KANITLI | — | `src/lib/numune-siniri.itest.ts`<br>`src/lib/policy.test.ts` | Numune sınırı (A-2 eki 26.12.2026): siparişte bir ürünün numune toplamı `policy.numune.siparisteUrunSiniri`'ni (2) ya da doktorun İstanbu… |
+| A-2-4 | A-2 | KANITLI | `src/lib/doctor.ts` | `src/lib/numune-raporu.itest.ts` | Numune raporu Raporlar'dan açılan ayrı bölümdür (`/reports/numune`, `YONETICI`; satıcıda `/my-report/numune`): doktor × ürün × satıcı baş… |
 | A-3-1 | A-3 | KANITLI | `src/lib/satir-tutarlari.ts` | `src/lib/sevkiyat.itest.ts`<br>`src/app/(seller)/my-orders/orders.itest.ts`<br>`e2e/admin/sevkiyat.spec.ts` | Bir sipariş satırına birden çok sevkiyat bağlanabilir; sevkiyat yalnız `ONAYLI` · `HAZIRLANIYOR` siparişte, kalem başına kalan miktarı aş… |
 | A-3-2 | A-3 | KANITLI | `src/lib/siparis.ts` | `src/lib/siparis.test.ts`<br>`src/lib/siparis-listesi/sorgu.itest.ts` | Siparişler ekranında kalem başına sevk edilen, kalan (sipariş − sevk) ve iade edilen miktar tek fonksiyondan okunur; iade kalanı değiştir… |
 | A-3-3 | A-3 | KANITLI | `src/lib/sevk-et.ts` | `src/lib/sevk-et.itest.ts`<br>`src/lib/kargo-listesi/suzgec.test.ts` | Toplu kargo seçilen her siparişin kalan adetlerinin tamamını **ayrı işlemle** sevk eder: kargo firması ortak, takip ve irsaliye numarası… |

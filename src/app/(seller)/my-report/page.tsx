@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import { buton } from "@/components/stil";
+import { Ikon } from "@/components/Ikon";
 import { requireSeller } from "@/lib/session";
 import { donemBitisAyi, donemCoz, karsilastirmaAraliklari, karsilastirmaNotu, sonAylar } from "@/lib/donem";
 import { kpiGetir } from "@/lib/kpi/getir";
@@ -89,7 +92,16 @@ export default async function MyReportPage({
 
   return (
     <div>
-      <PageHeader title="Raporum" description="Dönem cirom, hakedişim ve tahsilatım" />
+      <PageHeader
+        title="Raporum"
+        description="Dönem cirom, hakedişim ve tahsilatım"
+        action={
+          <Link href="/my-report/numune" className={buton("ikincil")}>
+            <Ikon ad="detay" />
+            Numune raporu
+          </Link>
+        }
+      />
       {/* Dönem değişince arama ve sayfa boyu korunur (arama formu ve Temizle gibi). */}
       <DonemSecici anahtar={donem.anahtar} yol={YOL} korunan={{ ...korunanlar(suzgec), ...(yer.per ? { per: String(yer.per) } : {}) }} />
       <KpiSatiri>

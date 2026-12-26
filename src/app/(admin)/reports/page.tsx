@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import { buton } from "@/components/stil";
+import { Ikon } from "@/components/Ikon";
 import { requireAdmin } from "@/lib/session";
 import { BRUT, MATRAH } from "@/lib/taban";
 import { donemBitisAyi, donemCoz, karsilastirmaAraliklari, karsilastirmaNotu, sonAylar } from "@/lib/donem";
@@ -117,6 +120,12 @@ export default async function ReportsPage({
       <PageHeader
         title="Raporlar"
         description="Ciro ve performans"
+        action={
+          <Link href="/reports/numune" className={buton("ikincil")}>
+            <Ikon ad="detay" />
+            Numune raporu
+          </Link>
+        }
       />
 
       <div className="mb-4">
