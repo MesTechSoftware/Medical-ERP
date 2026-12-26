@@ -23,8 +23,8 @@ type Db = Prisma.TransactionClient | typeof prisma;
 export type BlokKuralKodu = Extract<KuralKodu, "NEGATIF_STOK" | "BEDELSIZ_ONAYI" | "ISKONTO_TAVANI">;
 
 /**
- * A-2 eki (20.10.2026): bedelsiz satırın onay kuralı sebebe bağlıdır — numune onaysız geçer,
- * diğer sebepler `BEDELSIZ_ONAYI` bloğu açar. Kodda kapalıdır.
+ * A-2 eki (20.10.2026): bedelsiz satırın onay kuralı sebebe bağlıdır — numune sebep olarak onaysızdır,
+ * diğer sebepler `BEDELSIZ_ONAYI` bloğu açar. Numunenin adet sınırı ayrıdır (`numune-siniri.ts`, A-2 eki 26.12.2026). Kodda kapalıdır.
  */
 export const BEDELSIZ_ONAY_GEREKIR: Record<FreeReason, boolean> = {
   NUMUNE: false,

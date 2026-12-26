@@ -131,7 +131,12 @@ export const KURAL_METNI: Record<KuralKodu, (p: Parametreler) => string> = {
   STOK_KONUMU_BULUNAMADI: () => "Bu kodla aktif stok konumu yok.",
   ACILIS_STOGU_TEKRAR: (p) => `Aynı ürün ve konum dosyada birden çok kez geçiyor (satır ${p.satirlar}).`,
   NEGATIF_STOK: (p) => `Stok yetersiz${p.urun ? ` (${p.urun})` : ""}: işlem sonrası stok ${p.sonra} adet olur.`,
-  BEDELSIZ_ONAYI: (p) => `Bedelsiz satır (${p.urun}, ${BEDELSIZ_SEBEP_ADI[p.sebep as FreeReason] ?? p.sebep}) yönetici onayı gerektirir.`,
+  BEDELSIZ_ONAYI: (p) =>
+    p.sinir === "aylik"
+      ? `Numune sınırı aşıldı: bu ay doktor için ${p.adet} adet (sınır ${p.azami}); yönetici onayı gerektirir.`
+      : p.sinir === "siparis"
+        ? `Numune sınırı aşıldı (${p.urun}: siparişte ${p.adet} adet, sınır ${p.azami}); yönetici onayı gerektirir.`
+        : `Bedelsiz satır (${p.urun}, ${BEDELSIZ_SEBEP_ADI[p.sebep as FreeReason] ?? p.sebep}) yönetici onayı gerektirir.`,
   ISKONTO_TAVANI: (p) => `İskonto tavanı aşıldı (${p.urun}: %${p.oran}, tavan %${p.tavan}); yönetici onayı gerektirir.`,
   BIRIM_FIYAT_GECERSIZ: (p) => `Birim fiyat sıfırdan büyük olmalı${p.urun ? ` (${p.urun})` : ""}; ücretsiz kalem için Bedelsiz seçin.`,
   NEGATIF_STOK_YONETICI_GEREKIR: (p) =>

@@ -8,7 +8,7 @@ import type { FaturaSablonu } from "@/lib/disa-aktarim";
  * `SystemSetting` tablosu C7'de söküldü (tablo CM'de şemadan çıkar).
  *
  * Anahtar adları normatiftir (ADR-001: Türkçe, ASCII, noktalı camelCase);
- * liste `FAZ1_UYGULAMA_KAPSAMI.md` §B.7'dir (23 anahtar). Değeri henüz belli
+ * liste `FAZ1_UYGULAMA_KAPSAMI.md` §B.7'dir (25 anahtar). Değeri henüz belli
  * olmayanlar `null` — doldurulacağı an yanlarında yazılı.
  */
 export const policy = {
@@ -35,6 +35,12 @@ export const policy = {
     fiyatGirisiKdvDahil: false,
     /** #9 — Seed'in açtığı listenin kodu (X-10). `CM`'de doldu: `cozumleBirimFiyat()` ilk sürümü okur. */
     varsayilanFiyatListesiKodu: "VARSAYILAN",
+  },
+  numune: {
+    /** #24 — Bir siparişte bir üründen onaysız numune adedi (A-2 eki 26.12.2026). Aşan `BEDELSIZ_ONAYI` ister. */
+    siparisteUrunSiniri: 2,
+    /** #25 — Doktor başına İstanbul takvim ayında, bütün ürünlerin toplamı (A-2 eki 26.12.2026). */
+    doktorAylikSiniri: 5,
   },
   tax: {
     /** #10 — (C-6) */

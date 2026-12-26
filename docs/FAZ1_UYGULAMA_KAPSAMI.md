@@ -239,7 +239,7 @@ Bayi için **ayrı fonksiyon yazılmaz** (X-8 §(2)). Liste **12'de kapalıdır*
 - `bugun()` · `gunAraligi()` · `takvimYili()` — E-1, `CM` (`format.ts` `timeZone`)
 - modül tarafında `hesaplaButceBakiye()` — K-6, Faz 3+
 
-### §B.7 · `policy.ts` anahtarları — **23** *(normatif ad — `docs/adr/ADR-001`; 16.09: X-14 ile 22 → 23)*
+### §B.7 · `policy.ts` anahtarları — **25** *(normatif ad — `docs/adr/ADR-001`; 16.09: X-14 ile 22 → 23; 26.12: A-2 eki ile 23 → 25)*
 
 İskelet **C7**'de yazılır; değeri belli olmayanlar `null` bırakılır.
 *"Belirlenir, açılmaz"*: kullanıcıya ayar ekranı yoktur (GÇ-11).
@@ -269,6 +269,8 @@ Bayi için **ayrı fonksiyon yazılmaz** (X-8 §(2)). Liste **12'de kapalıdır*
 | 21 | `auth.girisKilitDakika` | `10` — eski `LoginAttempt` kodundan *(C7b'de dolduruldu)* | **C7b — 1A çıkışı** | **X-9** |
 | 22 | `import.azamiDosyaBoyutMb` | `5` *(1B-7f1'de dolduruldu; devreye almada gözden geçirilir)* | **1B madde 7 (D-6) öncesi** — 1A çıkışında değil | E-3 |
 | 23 | `finance.primOraniVarsayilan` | `5.00` — bugünkü `DEFAULT_COMMISSION_RATE`; devreye almada yazılı teyit | **C7 — 1A çıkışı** | **X-14** §(1) |
+| 24 | `numune.siparisteUrunSiniri` | `2` | 26.12.2026 — Aşama 1 | **A-2 eki** — siparişte ürün başına onaysız numune |
+| 25 | `numune.doktorAylikSiniri` | `5` | 26.12.2026 — Aşama 1 | **A-2 eki** — doktor başına takvim ayında, bütün ürünler |
 
 ---
 

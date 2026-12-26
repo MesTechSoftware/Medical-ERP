@@ -9,6 +9,7 @@ import { formatla } from "@/lib/money";
 import { hesaplaStok, varsayilanDepoId } from "@/lib/stok";
 import { IsHatasi } from "@/lib/hata";
 import { BEDELSIZ_ONAY_GEREKIR, blokKontrolleriniCalistir, type BlokIhlali } from "@/lib/onay-blogu";
+import { numuneSiniriIhlalleri } from "@/lib/numune-siniri";
 import { policy } from "@/lib/policy";
 import { personelSiparisSaticisi, siparisSahibiniKilitle } from "@/lib/sahiplik";
 import { engel, sert, yumusak, type Bildirim, type IslemSonucu } from "@/lib/sonuc";
@@ -85,6 +86,7 @@ export async function siparisAc(
   const tavan = g.iskontoTavani === undefined ? policy.pricing.iskontoTavani : g.iskontoTavani;
   const items = [];
   const ihlaller: BlokIhlali[] = [];
+  const numuneler: { urunId: string; urunAdi: string; adet: number }[] = [];
   // Kalem hataları toplanır, hepsi birlikte döner (X-4 §(7)).
   const hatalar: Bildirim[] = [];
   for (const line of g.satirlar) {
@@ -128,11 +130,14 @@ export async function siparisAc(
     // A-10-4: tavan doluysa ve satırın iskontosu onu aşıyorsa onay bloğu; bedelsiz satıra dokunmaz.
     const asim = line.bedelsiz ? null : iskontoTavaniAsimi(fiyat.listeFiyat, birimFiyat, tavan);
     if (asim) ihlaller.push({ kuralKodu: "ISKONTO_TAVANI", parametreler: { urun: product.name, oran: asim, tavan: tavan! } });
+    if (line.bedelsiz?.sebep === "NUMUNE") numuneler.push({ urunId: product.id, urunAdi: product.name, adet: line.quantity });
     if (line.bedelsiz && BEDELSIZ_ONAY_GEREKIR[line.bedelsiz.sebep]) {
       ihlaller.push({ kuralKodu: "BEDELSIZ_ONAYI", parametreler: { urun: product.name, sebep: line.bedelsiz.sebep } });
     }
   }
   if (hatalar.length > 0) throw new IsHatasi(hatalar);
+  // A-2-3: sınır sayımı doktor kilidi altında, sipariş yazılmadan önce.
+  ihlaller.push(...(await numuneSiniriIhlalleri(tx, g.doktorId, numuneler)));
 
   const documentNo = await uretBelgeNo("SIP", tx);
   const order = await tx.order.create({
