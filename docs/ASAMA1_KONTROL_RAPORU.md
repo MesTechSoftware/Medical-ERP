@@ -8,7 +8,7 @@ Tarih: 28.12.2026. Bu belge durum raporudur, karar üretmez.
 |---|---|
 | Başlangıç | `f602b45` (`main`; `origin/main` ile aynı, ilerlememiş) |
 | Dal | `asama1/canliya-hazirlik` |
-| Son kod commit'i | `a977f0e` (rapor güncellemesi onun üstünde ayrı commit'tir) |
+| Son kod commit'i | K3 geri alma commit'i (rapor güncellemesi onun üstünde) |
 | Push / birleştirme | Yapılmadı |
 | Dokunulmayan yerel dosyalar | `docker-compose.yml`, `ERP_ANALIZ_PAKETI.md` |
 
@@ -25,7 +25,7 @@ Tarih: 28.12.2026. Bu belge durum raporudur, karar üretmez.
 | A7 dağıtım | Kısmen | K-9, X-18 (8) | Yerelde Caddy arkasında doğrulama; sunucu kontrol listesi | `docs/RUNBOOK.md` | Elle deneme (RUNBOOK §2.3) | **Sunucu kısmı doğrulanmadı** |
 | A8 satır sonu | Doğru | — | `.gitattributes` yalnız `docs/TRACEABILITY.md` | `.gitattributes` | `izlenebilirlik.test.ts` yeşil | Bitti |
 | A9 belgeler | Doğru | — | ADR listesi, tarihler, durum başlıkları | `AGENTS.md`, `PROJE_DURUMU.md`, `YOL_HARITASI.md` | — | Bitti. `PROJE_DURUMU.md` gövdesi yeniden ölçülmedi |
-| K3 kongre kapatma | — | §5.24 (g) eki 28.12 | `modules.congress = false`; veri silinmedi; açık hâlin testleri ayrı koşuda ve CI'da | `policy.ts`, `playwright.kongre.config.ts`, `scripts/e2e-kongre-acik.ts`, `ci.yml` | `policy.test.ts`, `modul.test.ts`, `kongre-kapali.spec.ts`; açık koşu 13/13 | Bitti |
+| K3 kongre kapatma | — | §5.24 (g) (değişmedi) | Uygulandı, sonra ürün sahibi isteğiyle **tamamen geri alındı**; modül açık | — | Açık modülün uçtan uca testleri 13/13 | **Yapılmayacak** |
 | ADIM 4 saha tasarımı | — | — | Yalnız tasarım | `docs/SAHA_MODULU_TASARIM.md` | — | Bitti |
 
 ### A6 — politikayla (§1.6(3)) kalan farklar
@@ -54,7 +54,7 @@ düşüldü (37 tablo, 202 satır, aynı); **canlı yedekle tatbikat yapılmadı
   | satıcı + operasyon + misafir | 66 geçti |
   | telefon (iPhone / Android) | 34 + 34 geçti, 1 + 1 atlandı |
   | tablet (iPad) | 32 geçti, 3 atlandı |
-  | kongre modülü açık | 13 geçti |
+  | kongre ekranları (modül açık) | 13 geçti |
 
 - Yerelde görülen ortam sorunu: Windows'ta test sunucusu zorla kapanınca `.next/dev` önbelleği bozulup sonraki
   koşuda her sayfa 404 dönüyor. Koşudan önce klasörü silmek çözüyor. Linux CI'da denenmedi.
@@ -75,8 +75,9 @@ düşüldü (37 tablo, 202 satır, aynı); **canlı yedekle tatbikat yapılmadı
 
 ### 5.1 Kongre modülü
 
-Kapalı teslim edilir (§5.24 (g) eki 28.12.2026). Açık hâli `npm run test:e2e:kongre` dener. Koşu zorla
-öldürülürse `policy.ts` `congress: true` kalabilir; commit'ten önce `git status` bakılır.
+`modules.congress = true`: modül **bütün kurulumlarda açıktır** (§5.24 (g)). `SOZLESME_EKI.md` 9. madde ve
+`YOL_HARITASI.md` §5.2, müşterinin hukuk danışmanının yazılı görüşü dosyada değilse canlıda kapatılmasını ister;
+bu koşul açık durmaktadır.
 
 ### 5.2 Mevzuat riski — Tıbbi Cihaz Satış, Reklam ve Tanıtım Yönetmeliği m.21
 
@@ -134,6 +135,7 @@ yapılan toplantılarda kullanılabilir."*
 ## 6. Canlıya çıkış kararı: **HAZIR DEĞİL**
 
 - CI bu dalda koşmadı.
+- Kongre modülü açık; hukuk danışmanı görüşü dosyada mı, doğrulanmadı.
 - Otomatik, şifreli, ayrı konuma yedek ve saklama kurulu değil (§1.6(3)).
 - Sunucu, TLS ve port durumu doğrulanmadı; demo compose dosyası canlı kurulum değildir.
 - G-1…G-8'in hiçbiri tamamlanmadı.
