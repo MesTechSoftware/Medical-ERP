@@ -6,7 +6,7 @@
 > Kod yeri, kriter metninde anılan fonksiyonun tanımlandığı dosyadır. Eski PRD matrisi (8 Ağustos 2026)
 > `docs/arsiv/TRACEABILITY_PRD_V2.md`'dedir.
 
-**Özet:** 235 KANITLI · 0 TESTSIZ · 0 YOK · 13 KAPSAM DIŞI — **TESTSIZ oranı %0.0** (Faz 1 çıkış sınırı %15; YOL_HARITASI §3).
+**Özet:** 236 KANITLI · 0 TESTSIZ · 0 YOK · 13 KAPSAM DIŞI — **TESTSIZ oranı %0.0** (Faz 1 çıkış sınırı %15; YOL_HARITASI §3).
 
 | Kriter | Karar | Durum | Kod yeri | Test | Kriter metni |
 |---|---|---|---|---|---|
@@ -26,6 +26,7 @@
 | K-4-5 | K-4 | KANITLI | — | `e2e/admin/kargo-fatura-capa.spec.ts`<br>`e2e/seller/fatura-karti.spec.ts` | Her Fatura Hazırlık Kartı `id="fatura-<belgeNo>"` taşır; Sevkiyatlar satırı, sipariş paneli (yönetim) ve sevk başarı bildirimi `/orders/<… |
 | K-4-6 | K-4 | KANITLI | — | `src/lib/fatura-karti-metni.test.ts`<br>`e2e/admin/kargo-fatura-capa.spec.ts` | "Tümünü Kopyala" panoya kartın muhatap, satır, KDV kırılımı, toplam ve "Bilgi amaçlıdır — mali belge değildir" metnini koyar; `ExportLog`… |
 | K-4-7 | K-4 | KANITLI | — | `src/lib/disa-aktarim.itest.ts`<br>`src/lib/fatura-karti-metni.test.ts` | Fatura hazırlık dosyası muhasebe cari kodunu taşır. Dosyada bu sütun varsa ve dönemin muhataplarından kodu boş olan varsa sayısıyla `BILG… |
+| K-4-8 | K-4 | KANITLI | — | `src/lib/disa-aktarim.itest.ts` | Fatura hazırlık dosyası dönemin iadelerini de taşır: satır `sayilanBelgeler.iadeSatiri`'ndan, dönemi iade belgesinin İstanbul günüdür. `İ… |
 | K-5-1 | K-5 | KAPSAM DIŞI | — | — | — |
 | K-6-1 | K-6 | KANITLI | — | `src/lib/modul.test.ts`<br>`src/lib/policy.test.ts` | ~~Kongre modülü kapalı teslim edilir: `modulAcikMi("congress")` `false` döner (`policy.modules.congress`).~~ *→ 30.11.2026 (KARARLAR §5.2… |
 | K-6-2 | K-6 | KANITLI | — | `src/lib/kongre/kongre.itest.ts`<br>`src/lib/kongre/form.test.ts` | Kongre katılımcısı yalnız aktif `DOKTOR` carisidir: `BAYI` için `KONGRE_YALNIZ_DOKTOR`, pasif cari için `DOKTOR_PASIF` ile `ENGELLENDI` d… |

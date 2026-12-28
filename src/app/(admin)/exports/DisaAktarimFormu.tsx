@@ -20,7 +20,7 @@ const TANIM: Record<VeriSeti, { ad: string; aciklama: string }> = {
   SIPARIS: { ad: "Sipariş", aciklama: "Sayılan siparişlerin satırları ürün, fiyat ve KDV'siyle; bedelsiz işaretli." },
   STOK: { ad: "Stok miktarı", aciklama: "Gün sonu itibarıyla ürün ve konum başına miktar; tutar yok, yıl içi düzeltmeler işaretli." },
   DOKTOR_LISTESI: { ad: "Doktor listesi", aciklama: "Cariler fatura bilgileri ve sorumlu satıcısıyla." },
-  FATURA_HAZIRLIK: { ad: "Fatura hazırlık (sevk günü)", aciklama: "Sevk günündeki satırlar; muhatap, muhasebe cari kodu, tutar ve KDV'siyle." },
+  FATURA_HAZIRLIK: { ad: "Fatura hazırlık", aciklama: "Dönemin sevkiyatları ve iadeleri, işlem tipi ayrı; muhatap, muhasebe cari kodu, tutar ve KDV'siyle." },
 };
 /** Dönem rozeti sunucunun aralık listesinden türer: dönem alanlarının görünmesi ile sunucunun istemesi aynı kaynaktır. */
 const rozet = (kod: VeriSeti): Rozet => (ARALIKLI.includes(kod) ? "Dönem ister" : kod === "STOK" ? "Gün sonu" : "Anlık");

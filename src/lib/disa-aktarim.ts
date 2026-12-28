@@ -345,6 +345,9 @@ async function doktorListesi(db: Db): Promise<VeriSetiCiktisi> {
  * Şablon tanımsızken dosyanın kendi düzenidir (KARARLAR §5.26).
  */
 export const FATURA_KOLONLARI = {
+  ISLEM_TIPI: metin("İşlem Tipi"),
+  BELGE_TARIHI: tarih("Belge Tarihi"),
+  BELGE_NO: metin("Belge No"),
   SEVK_TARIHI: tarih("Sevk Tarihi"),
   SEVK_BELGE_NO: metin("Sevk Belge No"),
   HARICI_IRSALIYE_NO: metin("Harici İrsaliye No"),
@@ -374,6 +377,77 @@ export type FaturaSablonu = { sutunlar: { baslik: string; kaynak: FaturaKolonu }
 /** Fatura hazırlık süzgeci: dışa aktarımda tarih aralığı; Fatura Hazırlık Kartında tek sevkiyat (K-4 §(6)-k). */
 type FaturaSuzgeci = Aralik | { sevkiyatId: string };
 
+/** Satış ve iade satırının ortak okuması: fiyat sipariş satırından, muhatap A-13 alanlarından. */
+const FATURA_SIPARIS_KALEMI = {
+  unitPrice: true,
+  listPrice: true,
+  vatRate: true,
+  product: { select: { code: true, name: true } },
+  order: {
+    select: {
+      documentNo: true,
+      doctor: {
+        select: {
+          accountingCode: true,
+          partyType: true,
+          taxId: true,
+          invoiceTitle: true,
+          taxOffice: true,
+          invoiceAddress: true,
+          invoiceDistrict: true,
+          invoiceCity: true,
+        },
+      },
+    },
+  },
+} satisfies Prisma.OrderItemSelect;
+
+type FaturaBelgesi = Pick<
+  Record<FaturaKolonu, Hucre>,
+  "ISLEM_TIPI" | "BELGE_TARIHI" | "BELGE_NO" | "SEVK_TARIHI" | "SEVK_BELGE_NO" | "HARICI_IRSALIYE_NO"
+>;
+type FaturaKalemi = {
+  orderItem: Prisma.OrderItemGetPayload<{ select: typeof FATURA_SIPARIS_KALEMI }>;
+  quantity: number;
+  vatRate: Prisma.Decimal;
+};
+
+/** Tek belgenin satırları: her belge kendi satırlarını yuvarlar (A-3 C-6 eki); belge toplamı = Σ satır (§(6)-f). */
+function faturaSatirlari(belge: FaturaBelgesi, kalemler: readonly FaturaKalemi[]): Hucre[][] {
+  const { satirlar: tutarlar } = hesaplaSatirTutarlari(
+    kalemler.map((k) => ({
+      birimFiyat: k.orderItem.unitPrice,
+      listeFiyat: k.orderItem.listPrice,
+      miktar: k.quantity,
+      kdvOrani: k.vatRate,
+    }))
+  );
+  return kalemler.map((k, n) => {
+    const d = k.orderItem.order.doctor;
+    const deger: Record<FaturaKolonu, Hucre> = {
+      ...belge,
+      SIPARIS_BELGE_NO: k.orderItem.order.documentNo,
+      MUHASEBE_CARI_KODU: d.accountingCode,
+      CARI_TIPI: d.partyType,
+      VKN_TCKN: d.taxId,
+      FATURA_UNVANI: d.invoiceTitle,
+      VERGI_DAIRESI: d.taxOffice,
+      FATURA_ADRESI: d.invoiceAddress,
+      FATURA_ILCE: d.invoiceDistrict,
+      FATURA_IL: d.invoiceCity,
+      URUN_KODU: k.orderItem.product.code,
+      URUN_ADI: k.orderItem.product.name,
+      MIKTAR: String(k.quantity),
+      BIRIM_FIYAT: k.orderItem.unitPrice.toFixed(4),
+      KDV_ORANI: k.vatRate.toFixed(2),
+      MATRAH: tutarlar[n].matrah.toFixed(2),
+      KDV_TUTARI: tutarlar[n].kdvTutar.toFixed(2),
+      TOPLAM: tutarlar[n].toplam.toFixed(2),
+    };
+    return (Object.keys(FATURA_KOLONLARI) as FaturaKolonu[]).map((kod) => deger[kod]);
+  });
+}
+
 async function faturaHazirlik(a: FaturaSuzgeci, db: Db): Promise<VeriSetiCiktisi> {
   // Sevk günü `date` kolonudur; aralığın İstanbul günleri gün tarihine çevrilir (E-1 §(1)/(4)).
   const sevkSuzgeci: Prisma.ShipmentWhereInput =
@@ -387,77 +461,64 @@ async function faturaHazirlik(a: FaturaSuzgeci, db: Db): Promise<VeriSetiCiktisi
       shipmentId: true,
       quantity: true,
       shipment: { select: { documentNo: true, shippedOn: true, externalDispatchNo: true } },
-      orderItem: {
-        select: {
-          unitPrice: true,
-          listPrice: true,
-          vatRate: true,
-          product: { select: { code: true, name: true } },
-          order: {
-            select: {
-              documentNo: true,
-              doctor: {
-                select: {
-                  accountingCode: true,
-                  partyType: true,
-                  taxId: true,
-                  invoiceTitle: true,
-                  taxOffice: true,
-                  invoiceAddress: true,
-                  invoiceDistrict: true,
-                  invoiceCity: true,
-                },
-              },
-            },
-          },
-        },
-      },
+      orderItem: { select: FATURA_SIPARIS_KALEMI },
     },
   });
-  // Her sevkiyat kendi satırlarını yuvarlar (A-3 C-6 eki); belge toplamı = Σ satır (§(6)-f).
   const sevkiyatlar = new Map<string, typeof satirlar>();
   for (const s of satirlar) sevkiyatlar.set(s.shipmentId, [...(sevkiyatlar.get(s.shipmentId) ?? []), s]);
-  const cikti: Hucre[][] = [];
-  for (const grup of sevkiyatlar.values()) {
-    const { satirlar: tutarlar } = hesaplaSatirTutarlari(
-      grup.map((s) => ({
-        birimFiyat: s.orderItem.unitPrice,
-        listeFiyat: s.orderItem.listPrice,
-        miktar: s.quantity,
-        kdvOrani: s.orderItem.vatRate,
-      }))
+  const cikti = [...sevkiyatlar.values()].flatMap((grup) => {
+    const { documentNo, shippedOn, externalDispatchNo } = grup[0].shipment;
+    return faturaSatirlari(
+      {
+        ISLEM_TIPI: "Satış",
+        BELGE_TARIHI: gunKolonu(shippedOn),
+        BELGE_NO: documentNo,
+        SEVK_TARIHI: gunKolonu(shippedOn),
+        SEVK_BELGE_NO: documentNo,
+        HARICI_IRSALIYE_NO: externalDispatchNo,
+      },
+      grup.map((s) => ({ ...s, vatRate: s.orderItem.vatRate }))
     );
-    grup.forEach((s, n) => {
-      const d = s.orderItem.order.doctor;
-      const deger: Record<FaturaKolonu, Hucre> = {
-        SEVK_TARIHI: gunKolonu(s.shipment.shippedOn),
-        SEVK_BELGE_NO: s.shipment.documentNo,
-        HARICI_IRSALIYE_NO: s.shipment.externalDispatchNo,
-        SIPARIS_BELGE_NO: s.orderItem.order.documentNo,
-        MUHASEBE_CARI_KODU: d.accountingCode,
-        CARI_TIPI: d.partyType,
-        VKN_TCKN: d.taxId,
-        FATURA_UNVANI: d.invoiceTitle,
-        VERGI_DAIRESI: d.taxOffice,
-        FATURA_ADRESI: d.invoiceAddress,
-        FATURA_ILCE: d.invoiceDistrict,
-        FATURA_IL: d.invoiceCity,
-        URUN_KODU: s.orderItem.product.code,
-        URUN_ADI: s.orderItem.product.name,
-        MIKTAR: String(s.quantity),
-        BIRIM_FIYAT: s.orderItem.unitPrice.toFixed(4),
-        KDV_ORANI: s.orderItem.vatRate.toFixed(2),
-        MATRAH: tutarlar[n].matrah.toFixed(2),
-        KDV_TUTARI: tutarlar[n].kdvTutar.toFixed(2),
-        TOPLAM: tutarlar[n].toplam.toFixed(2),
-      };
-      cikti.push((Object.keys(FATURA_KOLONLARI) as FaturaKolonu[]).map((k) => deger[k]));
-    });
-  }
+  });
+  // Kart tek sevkiyatlıktır; iade sevkiyata bağlı olmadığından yalnız dönem dosyasında çıkar (K-4-8).
+  if (!("sevkiyatId" in a)) cikti.push(...(await faturaIadeleri(a, db)));
   return {
     kolonlar: (Object.entries(FATURA_KOLONLARI) as [FaturaKolonu, Kolon][]).map(([kod, k]) => ({ ...k, kod })),
     satirlar: cikti,
   };
+}
+
+/**
+ * Dönemin iadeleri (KARARLAR §5.26): artı tutarla, `İade` işlem tipiyle. İade sipariş satırına bağlıdır; hangi
+ * sevkiyatın iade edildiği bilinmez, sevkiyat alanları boş kalır.
+ */
+async function faturaIadeleri(a: Aralik, db: Db): Promise<Hucre[][]> {
+  const satirlar = await db.returnNoteItem.findMany({
+    where: { AND: [sayilanBelgeler.iadeSatiri, { returnNote: { createdAt: araliktaki(a) } }] },
+    orderBy: [{ returnNote: { createdAt: "asc" } }, { returnNote: { documentNo: "asc" } }, { id: "asc" }],
+    select: {
+      returnNoteId: true,
+      quantity: true,
+      vatRate: true,
+      returnNote: { select: { documentNo: true, createdAt: true } },
+      orderItem: { select: FATURA_SIPARIS_KALEMI },
+    },
+  });
+  const iadeler = new Map<string, typeof satirlar>();
+  for (const s of satirlar) iadeler.set(s.returnNoteId, [...(iadeler.get(s.returnNoteId) ?? []), s]);
+  return [...iadeler.values()].flatMap((grup) =>
+    faturaSatirlari(
+      {
+        ISLEM_TIPI: "İade",
+        BELGE_TARIHI: yerelGunMetni(grup[0].returnNote.createdAt),
+        BELGE_NO: grup[0].returnNote.documentNo,
+        SEVK_TARIHI: null,
+        SEVK_BELGE_NO: null,
+        HARICI_IRSALIYE_NO: null,
+      },
+      grup
+    )
+  );
 }
 
 export type FaturaKartiKdv = { oran: string; matrah: string; kdv: string; toplam: string };
@@ -518,7 +579,8 @@ export function sablonUygula(c: VeriSetiCiktisi, sablon: FaturaSablonu): VeriSet
 
 /**
  * K-4 §(6)-d: e-Fatura geriye dönük en fazla `export.faturaGeriyeDonukUyariGun` gün düzenlenir.
- * Sevk günü bugünden bu kadar günden eskiyse `BILGI` — engellenmez, `OnayBlogu` yok. Takvim günüyle sayılır.
+ * Sevk günü bugünden bu kadar günden eskiyse `BILGI` — engellenmez, `OnayBlogu` yok. Takvim günüyle sayılır;
+ * iade satırında sevk günü yoktur, sayılmaz.
  */
 export function faturaGeriyeDonukUyarisi(
   c: VeriSetiCiktisi,
@@ -531,22 +593,12 @@ export function faturaGeriyeDonukUyarisi(
   return adet > 0 ? bilgi("FATURA_GERIYE_DONUK", { adet, gun: sinir }) : null;
 }
 
-/** Fatura hazırlık dosyasında satırı olan cariler. */
-const faturaMuhataplari = (a: Aralik): Prisma.DoctorWhereInput => ({
-  orders: {
-    some: {
-      items: {
-        some: {
-          shipmentItems: {
-            some: {
-              AND: [sayilanBelgeler.sevkSatiri, { shipment: { shippedOn: { gte: bugun(a.baslangic), lt: bugun(a.bitis) } } }],
-            },
-          },
-        },
-      },
-    },
-  },
-});
+/** Fatura hazırlık dosyasında satırı olan cariler: dönemde sevk ya da iade satırı. */
+const faturaMuhataplari = (a: Aralik): Prisma.DoctorWhereInput => {
+  const sevk = { AND: [sayilanBelgeler.sevkSatiri, { shipment: { shippedOn: { gte: bugun(a.baslangic), lt: bugun(a.bitis) } } }] };
+  const iade = { AND: [sayilanBelgeler.iadeSatiri, { returnNote: { createdAt: araliktaki(a) } }] };
+  return { orders: { some: { items: { some: { OR: [{ shipmentItems: { some: sevk } }, { returnItems: { some: iade } }] } } } } };
+};
 
 /** K-4-7: muhasebe cari kodu boş muhatap sayısı (`BILGI`, engellemez) — KARARLAR §5.26. */
 export async function eksikMuhasebeKoduUyarisi(a: Aralik, db: Db = prisma): Promise<Bildirim | null> {
@@ -556,7 +608,7 @@ export async function eksikMuhasebeKoduUyarisi(a: Aralik, db: Db = prisma): Prom
 
 /**
  * A-13 §(5): dışa aktarım çıktısında eksik fatura bilgisi uyarısı (`BILGI`, engellemez). Doktor
- * listesinde bütün cariler; fatura hazırlıkta aralıkta sevk satırı olan muhataplar sayılır.
+ * listesinde bütün cariler; fatura hazırlıkta aralıkta sevk ya da iade satırı olan muhataplar sayılır.
  * Tanım `EKSIK_FATURA_BILGISI`'dir (`cari.ts`).
  */
 export async function eksikFaturaBilgisiUyarisi(

@@ -135,11 +135,11 @@ T4 denemeyi beklemez; sonuç beklenirken yapılabilir. **T3 ve sonrası deneme s
 **Veri yapısı:** Şema değişmez. Yeni sütunlar: `ISLEM_TIPI` (Satış / İade), `BELGE_TARIHI`, `BELGE_NO`. Satışta belge no sevkiyat no, iadede iade no'dur. Sipariş no ikisinde de yazılır; iadede sevkiyat alanları boş kalır.
 
 **Görevler**
-1. [ ] Kriterleri ekle (K-4 altında).
-2. [ ] Testleri yaz, kırmızı gör.
-3. [ ] İade satırlarını `sayilanBelgeler.iadeSatiri` ve `ReturnNote.createdAt` ile oku.
-4. [ ] Tutarları **iade belgesi başına** `hesaplaSatirTutarlari()` ile hesapla; KDV `ReturnNoteItem.vatRate`, birim fiyat sipariş satırından.
-5. [ ] Uyarıları yalnız iadesi olan carileri de kapsayacak biçimde genişlet; 7 gün uyarısı sevkiyatla sınırlı kalsın.
+1. [x] Kriterleri ekle (K-4 altında).
+2. [x] Testleri yaz, kırmızı gör.
+3. [x] İade satırlarını `sayilanBelgeler.iadeSatiri` ve `ReturnNote.createdAt` ile oku.
+4. [x] Tutarları **iade belgesi başına** `hesaplaSatirTutarlari()` ile hesapla; KDV `ReturnNoteItem.vatRate`, birim fiyat sipariş satırından.
+5. [x] Uyarıları yalnız iadesi olan carileri de kapsayacak biçimde genişlet; 7 gün uyarısı sevkiyatla sınırlı kalsın.
 
 **Kabul kriterleri**
 - İade belgesinin dosyadaki toplamı, yazdığı cari alacakla kuruşu kuruşuna aynıdır.
@@ -167,6 +167,7 @@ Ben uydurma veriyle dosyayı üretirim: **3 cari, 5 satış satırı, 1 iade**. 
 
 **Çıkış koşulu:** Beş cevap ve kullanılan program sürümü bu bölüme yazılır, sen "T3'e geç" dersin.
 
+- [x] Deneme dosyası üretildi (28.12.2026, depo dışında `zirve-denemesi/` klasörü)
 - [ ] Sonuç: *bekleniyor*
 
 ## 8. T4 — En düşük satış fiyatı

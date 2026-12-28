@@ -9,6 +9,7 @@ import {
   sablonUygula,
   type FaturaSablonu,
 } from "@/lib/disa-aktarim";
+import { iadeYaz } from "@/lib/iade";
 import { bugun } from "@/lib/zaman";
 import { referansVeri, yeniDoktorVerisi } from "../../test/integration/referans";
 
@@ -313,6 +314,78 @@ describe("fatura hazırlık veri seti (K-4-1)", () => {
     expect(kart.geriyeDonuk).toMatchObject({ kural_kodu: "FATURA_GERIYE_DONUK" });
     // K-4-4: kart kütüğe yazmaz.
     expect(await prisma.exportLog.count()).toBe(0);
+  });
+
+  describe("iadeler (K-4-8)", () => {
+    const sutunlar = (c: Awaited<ReturnType<typeof calistirDisaAktarim>>, ...kodlar: string[]) =>
+      c.satirlar.map((r) => kodlar.map((k) => r[c.kolonlar.findIndex((x) => x.kod === k)]));
+    /** Gerçek iade yolundan yazar, belge anını sabitler. */
+    async function iade(sevk: { orderId: string }, miktar: number, createdAt: string, bedelsiz = false) {
+      const k = await prisma.orderItem.findFirstOrThrow({ where: { orderId: sevk.orderId, isFree: bedelsiz } });
+      const { iadeId } = await prisma.$transaction((tx) =>
+        iadeYaz(tx, { siparisId: sevk.orderId, kalemler: [{ siparisKalemiId: k.id, miktar }], sebep: "Yanlış ölçü", yapanId: s.admin.id })
+      );
+      return prisma.returnNote.update({ where: { id: iadeId }, data: { createdAt: new Date(createdAt) } });
+    }
+
+    it("iade ayrı işlem tipiyle, artı tutarla ve kendi belge no'suyla çıkar; sevkiyat alanı boş; toplam cari alacağa eşit", async () => {
+      const a = await sevkiyat("SVK-1", new Date("2026-10-05T00:00:00Z"));
+      const iad = await iade(a, 2, "2026-10-20T09:00:00Z");
+      const c = await calistirDisaAktarim({ kod: "FATURA_HAZIRLIK", aralik: EKIM });
+      expect(
+        sutunlar(c, "ISLEM_TIPI", "BELGE_TARIHI", "BELGE_NO", "SIPARIS_BELGE_NO", "SEVK_TARIHI", "SEVK_BELGE_NO", "HARICI_IRSALIYE_NO", "MIKTAR", "BIRIM_FIYAT", "MATRAH", "KDV_TUTARI", "TOPLAM")
+      ).toEqual([
+        ["Satış", "2026-10-05", "SVK-1", "SIP-SVK-1", "2026-10-05", "SVK-1", "IRS-SVK-1", "3", "33.3350", "100.01", "20.00", "120.01"],
+        ["İade", "2026-10-20", iad.documentNo, "SIP-SVK-1", null, null, null, "2", "33.3350", "66.67", "13.33", "80.00"],
+      ]);
+      const alacak = await prisma.ledgerEntry.findFirstOrThrow({ where: { returnNoteId: iad.id } });
+      expect(alacak.amount.toFixed(2)).toBe("80.00");
+    });
+
+    it("KDV iade satırının donmuş oranından; fiyat sipariş satırından okunur", async () => {
+      const a = await sevkiyat("SVK-1", new Date("2026-10-05T00:00:00Z"));
+      const iad = await iade(a, 1, "2026-10-20T09:00:00Z");
+      await prisma.returnNoteItem.updateMany({ where: { returnNoteId: iad.id }, data: { vatRate: "10" } });
+      const c = await calistirDisaAktarim({ kod: "FATURA_HAZIRLIK", aralik: EKIM });
+      expect(sutunlar(c, "KDV_ORANI", "MATRAH", "KDV_TUTARI")[1]).toEqual(["10.00", "33.34", "3.33"]);
+    });
+
+    it("dönem sınırı İstanbul günüdür: 01.10 00:00 dahil, 01.11 00:00 hariç", async () => {
+      const a = await sevkiyat("SVK-1", new Date("2026-09-01T00:00:00Z"));
+      await iade(a, 1, "2026-09-30T20:59:59Z"); // 30.09 23:59
+      const ilk = await iade(a, 1, "2026-09-30T21:00:00Z"); // 01.10 00:00
+      const son = await iade(a, 1, "2026-10-31T20:59:59Z"); // 31.10 23:59
+      const b = await sevkiyat("SVK-2", new Date("2026-09-01T00:00:00Z"));
+      await iade(b, 1, "2026-10-31T21:00:00Z"); // 01.11 00:00
+      const c = await calistirDisaAktarim({ kod: "FATURA_HAZIRLIK", aralik: EKIM });
+      expect(sutunlar(c, "BELGE_NO", "BELGE_TARIHI")).toEqual([
+        [ilk.documentNo, "2026-10-01"],
+        [son.documentNo, "2026-10-31"],
+      ]);
+    });
+
+    it("bedelsiz satırın iadesi dosyaya girmez; kartta iade yoktur", async () => {
+      const a = await sevkiyat("SVK-1", new Date("2026-10-05T00:00:00Z"));
+      await iade(a, 1, "2026-10-20T09:00:00Z", true);
+      expect((await calistirDisaAktarim({ kod: "FATURA_HAZIRLIK", aralik: EKIM })).satirlar).toHaveLength(1);
+      await iade(a, 1, "2026-10-21T09:00:00Z");
+      expect((await faturaKartiVerisi(a.id)).veri.satirlar).toHaveLength(1);
+    });
+
+    it("yalnız iadesi olan cari uyarılarda sayılır; 7 gün uyarısı iadeye uygulanmaz", async () => {
+      const a = await sevkiyat("SVK-1", new Date("2026-09-01T00:00:00Z"));
+      await iade(a, 1, "2026-10-20T09:00:00Z");
+      const r = await disaAktar(
+        null,
+        (() => {
+          const fd = new FormData();
+          for (const [k, v] of Object.entries({ kod: "FATURA_HAZIRLIK", bicim: "csv", baslangic: "2026-10-01", bitis: "2026-10-31" })) fd.set(k, v);
+          return fd;
+        })()
+      );
+      expect(r.bildirimler.map((b) => b.kural_kodu)).toEqual(["MUHASEBE_KODU_EKSIK", "EKSIK_FATURA_BILGISI"]);
+      expect(r.parametreler).toEqual({ satir: 1 });
+    });
   });
 
   it("kart KDV kırılımı oranları sayısal sıralar (%8, %10, %20 — alfabetik değil)", async () => {
