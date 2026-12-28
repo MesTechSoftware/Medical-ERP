@@ -3,8 +3,6 @@ import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { Client } from "pg";
 
-import { policy } from "../../src/lib/policy";
-
 /**
  * D-5-1 · D-5-2 — yönetici veri setini dosya olarak indirir; dosya sunucuda saklanmaz,
  * her indirme kütüğe yazılır.
@@ -53,14 +51,22 @@ test("aralık okuyan veri seti dönemsiz çalışmaz; alanın altında gösteril
   await expect(page.getByLabel("Başlangıç günü")).toHaveValue("2026-10-31");
 });
 
-test("dönem kısayolu alanları doldurur; fatura hazırlık şablona bağlı; geçmiş yok (D-5-3)", async ({ page }) => {
+test("fatura hazırlık dosyası ek ayar olmadan iner (K-4-1)", async ({ page }) => {
+  await page.goto("/exports");
+  await page.getByRole("radiogroup", { name: "Veri seti" }).getByLabel(/Fatura hazırlık/).check();
+  await page.getByRole("radiogroup", { name: "Biçim" }).getByLabel("CSV (.csv)").check();
+  await page.getByLabel("Tüm zamanlar").check();
+  const indirme = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Dosyayı İndir" }).click();
+  const icerik = readFileSync((await (await indirme).path())!, "utf8");
+  expect(icerik.split("\r\n")[0]).toContain("Muhasebe Cari Kodu");
+});
+
+test("dönem kısayolu alanları doldurur; bütün setler seçilebilir; geçmiş yok (D-5-3)", async ({ page }) => {
   await page.goto("/exports");
   const setler = page.getByRole("radiogroup", { name: "Veri seti" });
   await expect(setler.getByRole("radio")).toHaveCount(6);
-  // Kart, kurulumun şablon tanımına bağlıdır (K-4 §(6)-b): beklenti ortamın policy değerinden okunur.
-  const faturaKarti = setler.getByLabel(/Fatura hazırlık/);
-  if (policy.export.sablonTanimi === null) await expect(faturaKarti).toBeDisabled();
-  else await expect(faturaKarti).toBeEnabled();
+  await expect(setler.getByLabel(/Fatura hazırlık/)).toBeEnabled();
   await setler.getByLabel(/Tahsilat hareket listesi/).check();
   await page.getByRole("group", { name: "Dönem kısayolları" }).getByRole("button", { name: "Geçen ay" }).click();
   const baslangic = await page.getByLabel("Başlangıç günü").inputValue();

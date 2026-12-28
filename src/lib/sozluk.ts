@@ -104,8 +104,7 @@ export const KURAL_METNI: Record<KuralKodu, (p: Parametreler) => string> = {
     `${String(p.limit).replace(/[.,]0+$/, "") === "0" ? "Peşin çalışılan cari. " : ""}Limit aşıldı: risk ${formatla(p.risk)} / limit ${formatla(p.limit)}`,
   VADESI_GECMIS_BORC: (p) =>
     `Vadesi geçmiş borç var (en eski vade: ${String(p.enEskiVade).split("-").reverse().join(".")})`,
-  FATURA_SABLONU_TANIMSIZ: () =>
-    "Fatura hazırlık şablonu tanımlı değil; dosya, entegratörün sütun eşlemesi kurulumda girildikten sonra üretilir.",
+  MUHASEBE_KODU_EKSIK: (p) => `${p.sayi} carinin muhasebe kodu boş; muhasebe programında eşleşmeyebilir. Kod cari kartından girilir.`,
   // K-4 §(6)-d: sistem tarih hesaplar, vergisel sonucu hesaplamaz.
   FATURA_GERIYE_DONUK: (p) =>
     `${p.adet} satırın sevk tarihi ${p.gun} günden eski; e-Fatura geriye dönük en fazla ${p.gun} gün düzenlenebilir.`,

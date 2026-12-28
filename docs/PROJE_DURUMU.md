@@ -204,7 +204,7 @@ ya da kolon başlığında gösterilir; cari/tahsilat brüt, ciro/hakediş matra
 **Nakit tevsik uyarısı (A-15, 1B-4f):** tahsilat kaydında aynı cari + aynı gün nakit toplamı limiti aşarsa `BILGI`
 şeridi; kayıt engellenmez. Limit (`finance.nakitTevsikLimiti`) devreye almada dolar — bugün `null`, uyarı kapalı.
 **Dışa aktarım (D-5 + K-4 §(6), 1B-6):** `/exports` (yalnız `YONETICI`) — cari hareket, tahsilat, sipariş, stok, doktor listesi,
-fatura hazırlık (şablon `export.sablonTanimi` devreye almada girilir; o güne kadar reddedilir); Excel/CSV;
+fatura hazırlık (`export.sablonTanimi` boşsa kendi sütun düzeniyle iner); Excel/CSV;
 her indirme `ExportLog` kütüğüne yazılır, dosya sunucuda saklanmaz.
 **Vade uyarısı (X-6 §(6), 1B-4g):** cari borçluyken vadesi geçmiş borç hareketi varsa doktor kartında ve tahsilat
 sonucunda `BILGI` (en eski vade; tutar yok).

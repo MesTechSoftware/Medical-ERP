@@ -20,7 +20,7 @@ const TANIM: Record<VeriSeti, { ad: string; aciklama: string }> = {
   SIPARIS: { ad: "Sipariş", aciklama: "Sayılan siparişlerin satırları ürün, fiyat ve KDV'siyle; bedelsiz işaretli." },
   STOK: { ad: "Stok miktarı", aciklama: "Gün sonu itibarıyla ürün ve konum başına miktar; tutar yok, yıl içi düzeltmeler işaretli." },
   DOKTOR_LISTESI: { ad: "Doktor listesi", aciklama: "Cariler fatura bilgileri ve sorumlu satıcısıyla." },
-  FATURA_HAZIRLIK: { ad: "Fatura hazırlık (sevk günü)", aciklama: "Sevk günündeki satırlar, kurulumdaki şablonun sütun eşlemesiyle." },
+  FATURA_HAZIRLIK: { ad: "Fatura hazırlık (sevk günü)", aciklama: "Sevk günündeki satırlar; muhatap, muhasebe cari kodu, tutar ve KDV'siyle." },
 };
 /** Dönem rozeti sunucunun aralık listesinden türer: dönem alanlarının görünmesi ile sunucunun istemesi aynı kaynaktır. */
 const rozet = (kod: VeriSeti): Rozet => (ARALIKLI.includes(kod) ? "Dönem ister" : kod === "STOK" ? "Gün sonu" : "Anlık");
@@ -40,10 +40,10 @@ function indir(dosya: NonNullable<DisaAktarimSonucu["dosya"]>) {
 
 /**
  * Dışa aktarım formu (spec Ü-29): açıklamalı veri seti kartları, dönem isteyen sette kısayollar (Bu ay, Geçen ay,
- * Bu yıl, Geçen yıl) ve "Tüm zamanlar", biçim. Fatura hazırlık şablonu tanımsızsa kart pasiftir (K-4 §(6)-b).
+ * Bu yıl, Geçen yıl) ve "Tüm zamanlar", biçim.
  * Geçmiş listesi yoktur (D-5).
  */
-export default function DisaAktarimFormu({ bugun, faturaSablonuVar }: { bugun: string; faturaSablonuVar: boolean }) {
+export default function DisaAktarimFormu({ bugun }: { bugun: string }) {
   const [state, formAction] = useActionState<DisaAktarimSonucu | null, FormData>(disaAktar, null);
   const [kod, setKod] = useState<VeriSeti>("CARI_HAREKET");
   const [tumZamanlar, setTumZamanlar] = useState(false);
@@ -70,23 +70,21 @@ export default function DisaAktarimFormu({ bugun, faturaSablonuVar }: { bugun: s
         <legend className="mb-2 text-sm font-medium text-slate-700">Veri seti</legend>
         <div role="radiogroup" aria-label="Veri seti" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {VERI_SETLERI.map((v) => {
-            const pasif = v === "FATURA_HAZIRLIK" && !faturaSablonuVar;
             const secilen = kod === v;
             return (
               <label
                 key={v}
-                className={`flex gap-3 rounded-xl border p-4 text-sm transition ${
+                className={`flex cursor-pointer gap-3 rounded-xl border p-4 text-sm transition ${
                   secilen ? "border-information bg-information-bg" : "border-slate-200 bg-white hover:border-slate-300"
-                } ${pasif ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
+                }`}
               >
-                <input type="radio" name="kod" value={v} checked={secilen} disabled={pasif} onChange={() => setKod(v)} className="mt-0.5" />
+                <input type="radio" name="kod" value={v} checked={secilen} onChange={() => setKod(v)} className="mt-0.5" />
                 <span className="min-w-0">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="font-medium text-slate-900">{TANIM[v].ad}</span>
                     <StatusChip ton="notr">{rozet(v)}</StatusChip>
                   </span>
                   <span className="mt-1 block text-slate-500">{TANIM[v].aciklama}</span>
-                  {pasif && <span className="mt-1 block text-slate-500">Kurulumda fatura şablonu tanımlanmadığı için seçilemez.</span>}
                 </span>
               </label>
             );

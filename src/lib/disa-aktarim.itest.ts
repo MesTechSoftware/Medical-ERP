@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "@/lib/db";
 import {
+  FATURA_KOLONLARI,
   calistirDisaAktarim,
   faturaGeriyeDonukUyarisi,
   faturaKartiVerisi,
@@ -16,7 +17,7 @@ const h = vi.hoisted(() => ({ adminId: "", sablon: null as unknown }));
 vi.mock("@/lib/session", () => ({
   requireAdmin: async () => ({ user: { id: h.adminId, role: "YONETICI" } }),
 }));
-// `export.sablonTanimi` kurulumda `null`'dır; testte çalışma anında okunan değer verilir.
+// `export.sablonTanimi` varsayılanı `null`'dır; testte çalışma anında okunan değer verilir.
 vi.mock("@/lib/policy", async (asil) => {
   const m = await asil<typeof import("@/lib/policy")>();
   return {
@@ -327,7 +328,7 @@ describe("fatura hazırlık veri seti (K-4-1)", () => {
     expect(kart.kdvKirilimi.map((r) => r.oran)).toEqual(["8.00", "10.00", "20.00"]);
   });
 
-  it("şablon tanımsızken dosya verilmez ve kütüğe yazılmaz; tanımlıyken şablonla iner, uyarı sonuçla döner", async () => {
+  it("şablon tanımsızken dosya kendi başlıklarıyla iner; tanımlıyken şablonla; uyarılar sonuçla döner, ikisi de kütüğe yazılır (K-4-1, K-4-7)", async () => {
     await sevkiyat("SVK-1", new Date("2020-01-15T00:00:00Z"));
     await sevkiyat("SVK-4", bugun());
     const fd = new FormData();
@@ -335,18 +336,27 @@ describe("fatura hazırlık veri seti (K-4-1)", () => {
     fd.set("bicim", "csv");
     fd.set("tumZamanlar", "on");
 
-    const red = await disaAktar(null, fd);
-    expect(red.bildirimler.map((b) => b.kural_kodu)).toEqual(["FATURA_SABLONU_TANIMSIZ"]);
-    expect(red.dosya).toBeUndefined();
-    expect(await prisma.exportLog.count()).toBe(0);
+    const genel = await disaAktar(null, fd);
+    expect(genel).toMatchObject({ durum: "BASARILI_UYARILI", kademe: "BILGI", parametreler: { satir: 2 } });
+    expect(genel.bildirimler.map((b) => b.kural_kodu)).toEqual(["FATURA_GERIYE_DONUK", "MUHASEBE_KODU_EKSIK", "EKSIK_FATURA_BILGISI"]);
+    const genelCsv = Buffer.from(genel.dosya!.icerik, "base64").toString("utf8");
+    expect(genelCsv.split("\r\n")[0].slice(1).split(";")).toEqual(Object.values(FATURA_KOLONLARI).map((k) => k.baslik));
+    expect(await prisma.exportLog.count()).toBe(1);
+
+    // Kod doluysa sütunda çıkar, uyarı düşer.
+    await prisma.doctor.update({ where: { id: s.doktor.id }, data: { accountingCode: "120.01.001" } });
+    const kodlu = await disaAktar(null, fd);
+    expect(kodlu.bildirimler.map((b) => b.kural_kodu)).not.toContain("MUHASEBE_KODU_EKSIK");
+    expect(Buffer.from(kodlu.dosya!.icerik, "base64").toString("utf8")).toContain(";120.01.001;");
+    await prisma.doctor.update({ where: { id: s.doktor.id }, data: { accountingCode: null } });
 
     h.sablon = SABLON;
     const r = await disaAktar(null, fd);
     expect(r).toMatchObject({ durum: "BASARILI_UYARILI", kademe: "BILGI", parametreler: { satir: 2 } });
-    // Muhatabın fatura bilgisi eksik (A-13 §(5)) — ikisi de BILGI, dosya iner.
+    // Muhatabın fatura bilgisi eksik (A-13 §(5)) — ikisi de BILGI, dosya iner. Şablonda muhasebe kodu yok: uyarısı da yok.
     expect(r.bildirimler.map((b) => b.kural_kodu)).toEqual(["FATURA_GERIYE_DONUK", "EKSIK_FATURA_BILGISI"]);
     const csv = Buffer.from(r.dosya!.icerik, "base64").toString("utf8");
     expect(csv.split("\r\n")[0]).toBe("\uFEFFAlıcı VKN;Mal Hizmet;Miktar;KDV Oranı;Mal Hizmet Tutarı");
-    expect(await prisma.exportLog.count()).toBe(1);
+    expect(await prisma.exportLog.count()).toBe(3);
   });
 });

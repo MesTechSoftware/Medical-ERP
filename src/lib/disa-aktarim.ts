@@ -340,12 +340,16 @@ async function doktorListesi(db: Db): Promise<VeriSetiCiktisi> {
 
 // --- Fatura hazırlık — K-4 §(6) ------------------------------------------------------
 
-/** Fatura hazırlık veri setinin kolon kataloğu — kodda kapalı; şablon bunlardan seçer ve adlandırır. */
+/**
+ * Fatura hazırlık veri setinin kolon kataloğu — kodda kapalı; şablon bunlardan seçer ve adlandırır.
+ * Şablon tanımsızken dosyanın kendi düzenidir (KARARLAR §5.26).
+ */
 export const FATURA_KOLONLARI = {
   SEVK_TARIHI: tarih("Sevk Tarihi"),
   SEVK_BELGE_NO: metin("Sevk Belge No"),
   HARICI_IRSALIYE_NO: metin("Harici İrsaliye No"),
   SIPARIS_BELGE_NO: metin("Sipariş Belge No"),
+  MUHASEBE_CARI_KODU: metin("Muhasebe Cari Kodu"),
   CARI_TIPI: metin("Cari Tipi"),
   VKN_TCKN: metin("VKN / TCKN"),
   FATURA_UNVANI: metin("Fatura Unvanı"),
@@ -394,6 +398,7 @@ async function faturaHazirlik(a: FaturaSuzgeci, db: Db): Promise<VeriSetiCiktisi
               documentNo: true,
               doctor: {
                 select: {
+                  accountingCode: true,
                   partyType: true,
                   taxId: true,
                   invoiceTitle: true,
@@ -429,6 +434,7 @@ async function faturaHazirlik(a: FaturaSuzgeci, db: Db): Promise<VeriSetiCiktisi
         SEVK_BELGE_NO: s.shipment.documentNo,
         HARICI_IRSALIYE_NO: s.shipment.externalDispatchNo,
         SIPARIS_BELGE_NO: s.orderItem.order.documentNo,
+        MUHASEBE_CARI_KODU: d.accountingCode,
         CARI_TIPI: d.partyType,
         VKN_TCKN: d.taxId,
         FATURA_UNVANI: d.invoiceTitle,
@@ -525,6 +531,29 @@ export function faturaGeriyeDonukUyarisi(
   return adet > 0 ? bilgi("FATURA_GERIYE_DONUK", { adet, gun: sinir }) : null;
 }
 
+/** Fatura hazırlık dosyasında satırı olan cariler. */
+const faturaMuhataplari = (a: Aralik): Prisma.DoctorWhereInput => ({
+  orders: {
+    some: {
+      items: {
+        some: {
+          shipmentItems: {
+            some: {
+              AND: [sayilanBelgeler.sevkSatiri, { shipment: { shippedOn: { gte: bugun(a.baslangic), lt: bugun(a.bitis) } } }],
+            },
+          },
+        },
+      },
+    },
+  },
+});
+
+/** K-4-7: muhasebe cari kodu boş muhatap sayısı (`BILGI`, engellemez) — KARARLAR §5.26. */
+export async function eksikMuhasebeKoduUyarisi(a: Aralik, db: Db = prisma): Promise<Bildirim | null> {
+  const sayi = await db.doctor.count({ where: { AND: [faturaMuhataplari(a), { accountingCode: null }] } });
+  return sayi > 0 ? bilgi("MUHASEBE_KODU_EKSIK", { sayi }) : null;
+}
+
 /**
  * A-13 §(5): dışa aktarım çıktısında eksik fatura bilgisi uyarısı (`BILGI`, engellemez). Doktor
  * listesinde bütün cariler; fatura hazırlıkta aralıkta sevk satırı olan muhataplar sayılır.
@@ -534,27 +563,7 @@ export async function eksikFaturaBilgisiUyarisi(
   p: { kod: "DOKTOR_LISTESI" } | { kod: "FATURA_HAZIRLIK"; aralik: Aralik },
   db: Db = prisma
 ): Promise<Bildirim | null> {
-  const kapsam: Prisma.DoctorWhereInput =
-    p.kod === "DOKTOR_LISTESI"
-      ? {}
-      : {
-          orders: {
-            some: {
-              items: {
-                some: {
-                  shipmentItems: {
-                    some: {
-                      AND: [
-                        sayilanBelgeler.sevkSatiri,
-                        { shipment: { shippedOn: { gte: bugun(p.aralik.baslangic), lt: bugun(p.aralik.bitis) } } },
-                      ],
-                    },
-                  },
-                },
-              },
-            },
-          },
-        };
+  const kapsam = p.kod === "DOKTOR_LISTESI" ? {} : faturaMuhataplari(p.aralik);
   const sayi = await db.doctor.count({ where: { AND: [kapsam, EKSIK_FATURA_BILGISI] } });
   return sayi > 0 ? bilgi("EKSIK_FATURA_BILGISI", { sayi }) : null;
 }

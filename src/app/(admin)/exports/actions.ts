@@ -7,6 +7,7 @@ import {
   VERI_SETLERI,
   calistirDisaAktarim,
   eksikFaturaBilgisiUyarisi,
+  eksikMuhasebeKoduUyarisi,
   faturaGeriyeDonukUyarisi,
   sablonUygula,
   type DisaAktarimParametresi,
@@ -33,9 +34,6 @@ export async function disaAktar(_prev: unknown, formData: FormData): Promise<Dis
   const bicim = String(formData.get("bicim") ?? "xlsx") as Bicim;
   if (!VERI_SETLERI.includes(kod)) return engel("ALAN_ZORUNLU", {}, "kod");
   if (!(bicim in BICIM)) return engel("ALAN_ZORUNLU", {}, "bicim");
-  // K-4 §(6)-b: sütun eşlemesi kurulumda girilmeden fatura hazırlık çıktısı verilmez.
-  const sablon = policy.export.sablonTanimi;
-  if (kod === "FATURA_HAZIRLIK" && !sablon) return engel("FATURA_SABLONU_TANIMSIZ", {}, "kod");
 
   let parametre: DisaAktarimParametresi;
   let kutukParametresi: Record<string, string>;
@@ -73,10 +71,16 @@ export async function disaAktar(_prev: unknown, formData: FormData): Promise<Dis
   const veri = await calistirDisaAktarim(parametre);
   const uyarilar: Bildirim[] = [];
   let cikti = veri;
-  if (kod === "FATURA_HAZIRLIK" && sablon) {
+  if (parametre.kod === "FATURA_HAZIRLIK") {
+    // K-4 §(6)-b, KARARLAR §5.26: tanım varsa onun sütunları; yoksa veri setinin kendi düzeni.
+    const sablon = policy.export.sablonTanimi;
     const uyari = faturaGeriyeDonukUyarisi(veri);
     if (uyari) uyarilar.push(uyari);
-    cikti = sablonUygula(veri, sablon);
+    if (!sablon || sablon.sutunlar.some((s) => s.kaynak === "MUHASEBE_CARI_KODU")) {
+      const kodsuz = await eksikMuhasebeKoduUyarisi(parametre.aralik);
+      if (kodsuz) uyarilar.push(kodsuz);
+    }
+    if (sablon) cikti = sablonUygula(veri, sablon);
   }
   // A-13 §(5): eksik fatura bilgisi — engellemez, sayısı gösterilir.
   const eksik =

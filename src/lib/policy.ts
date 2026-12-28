@@ -52,9 +52,9 @@ export const policy = {
   },
   export: {
     /**
-     * #12 — Fatura hazırlık sütun eşlemesi (K-4 §(6)-b): entegratörün toplu yükleme şablonundaki
-     * sütun başlıkları ve sırası. Kodda "standart" şablon yazılmaz; devreye almada dolar.
-     * `null` iken fatura hazırlık dosyası verilmez.
+     * #12 — Fatura hazırlık sütun eşlemesi (K-4 §(6)-b): karşı programın içe alma şablonundaki
+     * sütun başlıkları ve sırası; gerekiyorsa devreye almada dolar. `null` iken dosya veri setinin
+     * kendi düzeniyle verilir (KARARLAR §5.26).
      */
     sablonTanimi: null as FaturaSablonu | null,
     /** #13 — (K-4 §6-d) */

@@ -97,7 +97,7 @@ export const KURAL_KODLARI = [
   "LIMIT_ASILDI",
   "VADESI_GECMIS_BORC",
   // Dışa aktarım (D-5, K-4 §(6))
-  "FATURA_SABLONU_TANIMSIZ",
+  "MUHASEBE_KODU_EKSIK",
   "FATURA_GERIYE_DONUK",
   // İçe aktarım (D-6, X-16, E-3)
   "ICE_AKTARIM_DOSYA_GECERSIZ",
