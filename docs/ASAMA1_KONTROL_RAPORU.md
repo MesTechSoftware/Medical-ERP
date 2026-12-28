@@ -1,6 +1,6 @@
 # Aşama 1 kontrol raporu — canlıya hazırlık
 
-Tarih: 26.12.2026. Bu belge durum raporudur, karar üretmez.
+Tarih: 28.12.2026. Bu belge durum raporudur, karar üretmez.
 
 ## 1. Sürüm ve dal
 
@@ -8,7 +8,7 @@ Tarih: 26.12.2026. Bu belge durum raporudur, karar üretmez.
 |---|---|
 | Başlangıç | `f602b45` (`main`; `origin/main` ile aynı, ilerlememiş) |
 | Dal | `asama1/canliya-hazirlik` |
-| Son kod/belge commit'i | `74fbf24` (bu rapor onun üstünde ayrı commit'tir) |
+| Son kod commit'i | `a977f0e` (rapor güncellemesi onun üstünde ayrı commit'tir) |
 | Push / birleştirme | Yapılmadı |
 | Dokunulmayan yerel dosyalar | `docker-compose.yml`, `ERP_ANALIZ_PAKETI.md` |
 
@@ -25,7 +25,7 @@ Tarih: 26.12.2026. Bu belge durum raporudur, karar üretmez.
 | A7 dağıtım | Kısmen | K-9, X-18 (8) | Yerelde Caddy arkasında doğrulama; sunucu kontrol listesi | `docs/RUNBOOK.md` | Elle deneme (RUNBOOK §2.3) | **Sunucu kısmı doğrulanmadı** |
 | A8 satır sonu | Doğru | — | `.gitattributes` yalnız `docs/TRACEABILITY.md` | `.gitattributes` | `izlenebilirlik.test.ts` yeşil | Bitti |
 | A9 belgeler | Doğru | — | ADR listesi, tarihler, durum başlıkları | `AGENTS.md`, `PROJE_DURUMU.md`, `YOL_HARITASI.md` | — | Bitti. `PROJE_DURUMU.md` gövdesi yeniden ölçülmedi |
-| K3 kongre kapatma | — | §5.24 (g) eki onaylı | **Uygulanmadı**: bayrağın testte açılma yöntemi onay bekliyor (§5) | — | — | **Bekliyor** |
+| K3 kongre kapatma | — | §5.24 (g) eki 28.12 | `modules.congress = false`; veri silinmedi; açık hâlin testleri ayrı koşuda ve CI'da | `policy.ts`, `playwright.kongre.config.ts`, `scripts/e2e-kongre-acik.ts`, `ci.yml` | `policy.test.ts`, `modul.test.ts`, `kongre-kapali.spec.ts`; açık koşu 13/13 | Bitti |
 | ADIM 4 saha tasarımı | — | — | Yalnız tasarım | `docs/SAHA_MODULU_TASARIM.md` | — | Bitti |
 
 ### A6 — politikayla (§1.6(3)) kalan farklar
@@ -41,10 +41,23 @@ düşüldü (37 tablo, 202 satır, aynı); **canlı yedekle tatbikat yapılmadı
 | typecheck, lint | geçti | geçti | yeşil |
 | birim | 648 geçti, 1 kaldı (CRLF) | 653 geçti, 0 kaldı | 649 geçti |
 | entegrasyon | 546 geçti | 569 geçti | 546 geçti |
-| uçtan uca | **çalıştırılmadı** | **çalıştırılmadı** | 370 geçti, 5 atlandı |
+| uçtan uca | **çalıştırılmadı** | aşağıda; sonunda düşen yok | 370 geçti, 5 atlandı |
 | `next build` | — | başarılı | — |
 
-- Uçtan uca testler yerelde koşmadı: Prisma, `migrate reset`'i yapay zekâ çağırdığında ayrı açık onay istiyor.
+- Uçtan uca testler 28.12'de ürün sahibi onayıyla `localhost:5433/medikal_test` üzerinde **parça parça** koştu
+  (bellek yetmediği için tek koşu durduruldu). Her parça giriş hazırlığı adımlarını da sayar, toplamlar CI ile
+  birebir karşılaştırılmaz:
+
+  | Parça | Sonuç |
+  |---|---|
+  | yönetici | 206 geçti, 2 düştü; ikisi (`csrf`, `denetim-ekrani`) tek başına yeniden koşunca geçti |
+  | satıcı + operasyon + misafir | 66 geçti |
+  | telefon (iPhone / Android) | 34 + 34 geçti, 1 + 1 atlandı |
+  | tablet (iPad) | 32 geçti, 3 atlandı |
+  | kongre modülü açık | 13 geçti |
+
+- Yerelde görülen ortam sorunu: Windows'ta test sunucusu zorla kapanınca `.next/dev` önbelleği bozulup sonraki
+  koşuda her sayfa 404 dönüyor. Koşudan önce klasörü silmek çözüyor. Linux CI'da denenmedi.
 - Dal push edilmediği için **bu dalın CI sonucu yoktur**.
 - Bir koşuda `tasarim.test.ts` (`100vh`) zaman aşımına benzer biçimde bir kez düştü (5,7 sn), sonraki koşularda geçti.
 - Test sunucuları `localhost:5433` (`medikal_itest`, `medikal_test`). `medikal_test`'e bekleyen bir migration
@@ -60,22 +73,10 @@ düşüldü (37 tablo, 202 satır, aynı); **canlı yedekle tatbikat yapılmadı
 
 ## 5. Yapılmayanlar, riskler, açık sorular
 
-### 5.1 K3 — bayrağın testte açılma yöntemi (uygulanmadı, onay bekliyor)
+### 5.1 Kongre modülü
 
-Ürün kodu ortam değişkeni **okumaz** (§1.3 §(5) korunur). Yalnız test koşucusu dosyayı geçici değiştirir:
-
-- `scripts/e2e-kongre-acik.ts`: `policy.ts`'te çalışma kopyasında değişiklik varsa durur → `congress: false`'u
-  `true` yapar → `playwright test --config playwright.kongre.config.ts` → `finally` içinde dosyayı geri yazar.
-  Süreç zorla öldürülürse dosya `true` kalabilir; `git status` gösterir, `policy.test.ts` kırmızı olur.
-- `playwright.kongre.config.ts`: ana ayarı devralır, yalnız `setup` + `admin`, `operasyon`, `seller` kongre
-  spec'lerini koşar (`e2e/admin/kongre.spec.ts`, `e2e/operasyon/kongre.spec.ts`, `e2e/seller/kongre.spec.ts`).
-- Varsayılan koşu: admin ve operasyon kongre spec'leri `testIgnore`; `seller/kongre.spec.ts` burada da koşar;
-  yeni `e2e/admin/kongre-kapali.spec.ts` "menüde Pazarlama yok, `/congress` 404" der.
-- CI: `ci.yml`'e "E2E testler" adımından sonra `npm run test:e2e:kongre` adımı.
-- `policy.test.ts` ve `modul.test.ts` beklentisi `false` olur (karar eki §5.24 (g) atfıyla);
-  `kongre.itest.ts` ve `menu.test.ts` modülü taklit ettiği için değişmez.
-
-**Bugün kodda `modules.congress = true`'dur.** Bu dal olduğu gibi kurulursa kongre modülü açık gider.
+Kapalı teslim edilir (§5.24 (g) eki 28.12.2026). Açık hâli `npm run test:e2e:kongre` dener. Koşu zorla
+öldürülürse `policy.ts` `congress: true` kalabilir; commit'ten önce `git status` bakılır.
 
 ### 5.2 Mevzuat riski — Tıbbi Cihaz Satış, Reklam ve Tanıtım Yönetmeliği m.21
 
@@ -108,7 +109,6 @@ yapılan toplantılarda kullanılabilir."*
 - Numune sınırı yalnız sipariş açılırken denetlenir; ay, kayıt anına göredir.
 - Kullanılabilir stok bilgidir; iki satıcı aynı stoğa sipariş girebilir.
 - `entrypoint.sh` migration'ı kendiliğinden uygular; canlıda bu imaj kullanılırsa §1.6(4) ile çelişir.
-- Uçtan uca testler bu dalda koşmadı.
 
 ### 5.4 Canlıya geçiş listesi (`YOL_HARITASI.md`)
 
@@ -125,18 +125,15 @@ yapılan toplantılarda kullanılabilir."*
 
 ### 5.5 Sorular
 
-1. K3 yöntemi (§5.1) uygun mu?
-2. K2: %10 tavanı onaylanacak mı? Tavan, **doktorun kendi fiyat listesi ve barem fiyatına göre** ölçülür
+1. K2: %10 tavanı onaylanacak mı? Tavan, **doktorun kendi fiyat listesi ve barem fiyatına göre** ölçülür
    (`cozumleBirimFiyat(doktorId)`); varsayılan listeye göre değil. A-10 ek taslağı: *"`pricing.iskontoTavani` = 10.
    İskonto, satırın doktorun atanmış fiyat listesinden ve miktar baremine göre çözülen liste fiyatına göre ölçülür.
    Aşan bedelli satır `ISKONTO_TAVANI` onayı ister. Bütün kurulumlara uygulanır."*
-3. §5.2 bildirim eki yazılsın mı?
-4. Uçtan uca testler için `medikal_test` sıfırlamasına onay.
+2. §5.2 bildirim eki yazılsın mı?
 
 ## 6. Canlıya çıkış kararı: **HAZIR DEĞİL**
 
-- Kongre modülü kodda hâlâ açık; hukuk görüşü yok (K3 uygulanmadı).
-- Uçtan uca testler ve CI bu dalda koşmadı.
+- CI bu dalda koşmadı.
 - Otomatik, şifreli, ayrı konuma yedek ve saklama kurulu değil (§1.6(3)).
 - Sunucu, TLS ve port durumu doğrulanmadı; demo compose dosyası canlı kurulum değildir.
 - G-1…G-8'in hiçbiri tamamlanmadı.
