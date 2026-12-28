@@ -5337,6 +5337,14 @@ gövdesi değişmez; ekler tarihlidir. Kabul kriterleri `KABUL_KRITERLERI.md`'de
 >   doktor cari kartına kongre alanı eklenmez; kongre ile ciroyu birleştiren rapor yapılmaz; sistem öneri veya otomatik
 >   atama yapmaz; TİTCK'ya gönderim yoktur (§(7)); "uyumlu / sizi korur" türü metin yoktur (§(11)).
 
+> **✅ Ek (28.12.2026 · ürün sahibi kararı) — §5.24 (g) revizyonu: kongre modülü kapalı teslim edilir.**
+> · `policy.modules.congress = false`. Hukuk danışmanının yazılı görüşü gelene kadar modül kapalıdır. Değer kodda
+>   olduğu için (§1.3 §(5)) **bütün kurulumlarda** kapalı gider.
+> · **Veri silinmez:** tablolar ve kayıtlar yerinde kalır; modül açılınca aynen görünür.
+> · Kod ve testler korunur: kapalı hâl varsayılan uçtan uca koşuda, açık hâl ayrı koşuda (`npm run test:e2e:kongre`)
+>   ve CI'da denenir. Ürün kodu ortam değişkeni okumaz; bayrağı yalnız test koşucusu geçici olarak değiştirir.
+> · (h)–(n) ve §5.25 hükümleri modül açıkken aynen geçerlidir.
+
 > **✅ Ek (30.11.2026 · ürün sahibi kararı) — X-18 denetim modülü kataloğu.** `AuditModule` kapalı kataloğuna
 > **`KONGRE`** (Kongre) eklenir — çekirdek enum, migration. Kongre olayları (etkinlik açma/düzenleme, katılım
 > ekleme/iptal) bu modüle yazılır; sınır aşım gerekçesi olay verisindedir. §(3)'teki modül listesi böylece sekiz değerdir.

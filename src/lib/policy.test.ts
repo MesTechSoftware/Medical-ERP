@@ -55,7 +55,7 @@ describe("policy.ts — §B.7 sözleşmesi", () => {
     expect(policy.pricing.fiyatGirisiKdvDahil).toBe(false);
     expect(policy.tax.varsayilanVergiOraniKodu).toBe("KDV20");
     expect(policy.kvkk.saklamaSuresiYil).toBe(10);
-    expect(policy.modules.congress).toBe(true); // K-6 varsayılan revizyonu — KARARLAR §5.24 (g)
+    expect(policy.modules.congress).toBe(false); // KARARLAR §5.24 (g) revizyonu 28.12.2026
     expect(policy.zaman.saatDilimi).toBe("Europe/Istanbul");
     expect(policy.numune).toEqual({ siparisteUrunSiniri: 2, doktorAylikSiniri: 5 }); // KARARLAR A-2 eki 26.12.2026
     expect(policy.auth.oturumHareketsizlikSaat).toBe(4);
