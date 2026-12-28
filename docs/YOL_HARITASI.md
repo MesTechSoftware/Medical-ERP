@@ -436,7 +436,7 @@ Sırayı beklemeyen, canlıdan **önce** tamamlanması gereken kalemler:
 - [ ] **Üç kalemli teklif şablonu** hazır (K-8: devreye alma · abonelik · opsiyonel modül) + veri standardizasyonu **görünen satır** (K-7).
 - [ ] **Sözleşmeye eklendi:** askıya alma + giderme süresi · askıya alma ≠ imha · hesap paylaşımı yasağı (D-2 §8) · beyan dili (K-7 §5).
 - [ ] **Devreye alma notuna eklendi:** ilk `YONETICI` hesabının açılması · **10 dakikalık OS ekran kilidi önerisi** (E-2 §4-a) · `finance.nakitTevsikLimiti` ve `import.azamiDosyaBoyutMb` değerlerinin doldurulması.
-- [ ] **Kongre modülü:** müşterinin hukuk danışmanının yazılı görüşü dosyada mı? Değilse `modules.congress = false` kalır *(28.12.2026'dan beri kapalı teslim edilir)*; görüş geldiyse açmak ayrı bir karardır *(30.11.2026 — KARARLAR §5.24 (g); K-6 kilitlenme anı = canlıya geçiş; `SOZLESME_EKI.md` 9. madde)*.
+- [ ] **Kongre modülü:** müşterinin hukuk danışmanının yazılı görüşü dosyada mı? Değilse `modules.congress = false` yapılır *(30.11.2026 — KARARLAR §5.24 (g); K-6 kilitlenme anı = canlıya geçiş; `SOZLESME_EKI.md` 9. madde)*.
 - [ ] **Canlı sonrası ilk dönem sonunda** üç veri seti çıktısı müşavire gönderildi, geri bildirim alındı (C-2 numune yöntemi).
 
 ### 5.3 Faz 3+ opsiyonel paketler — **ertelenmiş modüller** (ayrı kalem, tekrar satılabilir)

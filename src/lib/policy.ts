@@ -70,11 +70,11 @@ export const policy = {
   },
   modules: {
     /**
-     * #16 — Kongre modülü (K-6). KARARLAR §5.24 (g) revizyonu (28.12.2026): hukuk danışmanının yazılı görüşü gelene
-     * kadar kapalı teslim edilir; değer kodda olduğu için bütün kurulumlarda kapalıdır. Kayıtlar silinmez.
-     * Açık hâlin uçtan uca testleri: `npm run test:e2e:kongre`.
+     * #16 — Kongre modülü (K-6). K-6 varsayılan revizyonu — KARARLAR §5.24 (g): açık teslim edilir; değer kodda olduğu
+     * için canlı dahil her kurulumda açıktır. Canlıda müşterinin hukuk danışmanının yazılı görüşü yoksa `false` yapılır
+     * (YOL_HARITASI §5.2 kontrol listesi).
      */
-    congress: false,
+    congress: true,
   },
   zaman: {
     /** #17 — Dilim adı, ofset değil (E-1). */

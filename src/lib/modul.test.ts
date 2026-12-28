@@ -6,8 +6,8 @@ import { policy } from "@/lib/policy";
 // `modulAcikMi(kod)` — KABUL_KRITERLERI §1.3-1, K-6-1.
 
 describe("modulAcikMi", () => {
-  it("kongre modülü kapalı teslim edilir (K-6-1, KARARLAR §5.24 (g) revizyonu)", () => {
-    expect(modulAcikMi("congress")).toBe(false);
+  it("kongre modülü açık teslim edilir (K-6-1, KARARLAR §5.24 (g))", () => {
+    expect(modulAcikMi("congress")).toBe(true);
   });
 
   it("değeri policy.modules'tan okur (§1.3-1)", () => {

@@ -56,8 +56,6 @@ export default defineConfig({
     {
       name: "admin",
       testMatch: "admin/**/*.spec.ts",
-      // Kongre modülü kapalı teslim edilir; açık hâli playwright.kongre.config.ts koşar.
-      testIgnore: "admin/kongre.spec.ts",
       dependencies: ["setup"],
       use: {
         ...devices["Desktop Chrome"],
@@ -76,7 +74,6 @@ export default defineConfig({
     {
       name: "operasyon",
       testMatch: "operasyon/**/*.spec.ts",
-      testIgnore: "operasyon/kongre.spec.ts",
       dependencies: ["setup"],
       use: {
         ...devices["Desktop Chrome"],
