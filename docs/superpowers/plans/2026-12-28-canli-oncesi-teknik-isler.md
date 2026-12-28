@@ -190,15 +190,17 @@ Ben uydurma veriyle dosyayı üretirim: **3 cari, 5 satış satırı, 1 iade**. 
 - `ISKONTO_TAVANI` okuma tarafında kalır: ad sözlüğü ve sevkiyat denetimi.
 
 **Görevler**
-1. [ ] K-C'yi işle; A-10-1 ve A-10-4'ü değiştir, yeni A-10 kriterlerini ekle.
-2. [ ] Migration ve `kisitlar.itest.ts` testleri.
-3. [ ] Tabanı fiyat çözümlemesine ekle; seçilen satırın tabanı döner.
-4. [ ] `siparisAc`'ta yüzdelik kuralı tabanla değiştir; yönetici girerse mevcut düzendeki gibi aynı işlemde onaylanır.
-5. [ ] Sevkiyatta `TABAN_FIYAT` bekliyor ya da ret ise durdur; eski `ISKONTO_TAVANI` denetimi kalsın.
-6. [ ] Fiyat listesi formu, tablo, içe aktarım ve denetim kaydı (önceki/sonraki; silme dahil).
-7. [ ] Ürün formu: liste fiyatı tabanın altına inerse açık mesajla ret; `updateProduct` iş hatasını yakalasın.
-8. [ ] Onay paneline "Tabanın altındaki satırlar": ürün, birim fiyat, güncel en düşük fiyat.
-9. [ ] `ISKONTO_TAVANI` testlerini yeni koda taşı; eski kaydın okunduğunu gösteren test bırak.
+1. [x] K-C'yi işle; A-10-1 ve A-10-4'ü değiştir, yeni A-10 kriterlerini ekle.
+2. [x] Migration ve `kisitlar.itest.ts` testleri.
+3. [x] Tabanı fiyat çözümlemesine ekle; seçilen satırın tabanı döner.
+4. [x] `siparisAc`'ta yüzdelik kuralı tabanla değiştir; yönetici girerse mevcut düzendeki gibi aynı işlemde onaylanır.
+5. [x] Sevkiyatta `TABAN_FIYAT` bekliyor ya da ret ise durdur; eski `ISKONTO_TAVANI` denetimi kalsın.
+6. [x] Fiyat listesi formu, tablo, içe aktarım ve denetim kaydı (önceki/sonraki; silme dahil).
+7. [x] Ürün formu: liste fiyatı tabanın altına inerse açık mesajla ret; `updateProduct` iş hatasını yakalasın.
+8. [x] Onay paneline "Tabanın altındaki satırlar": ürün, birim fiyat, güncel en düşük fiyat.
+9. [x] `ISKONTO_TAVANI` testlerini yeni koda taşı; eski kaydın okunduğunu gösteren test bırak.
+
+**Uygulama notu (28.12.2026):** Liste ekranında en düşük fiyat boş bırakılırsa kayıtlı değer korunur; kaldırmak için satır silinip yeniden eklenir. Aksi hâlde yalnız liste fiyatını güncellemek korumayı sessizce kaldırırdı.
 
 **Kabul kriterleri**
 - Tabana eşit fiyat geçer; bir kademe (0,0001) altı onaya düşer.

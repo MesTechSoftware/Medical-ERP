@@ -136,6 +136,9 @@ export const KURAL_METNI: Record<KuralKodu, (p: Parametreler) => string> = {
       : p.sinir === "siparis"
         ? `Numune sınırı aşıldı (${p.urun}: siparişte ${p.adet} adet, sınır ${p.azami}); yönetici onayı gerektirir.`
         : `Bedelsiz satır (${p.urun}, ${BEDELSIZ_SEBEP_ADI[p.sebep as FreeReason] ?? p.sebep}) yönetici onayı gerektirir.`,
+  // Sınırın tutarı yazılmaz: metni satıcı ve operasyon da görür (A-10-7).
+  TABAN_FIYAT: (p) => `Birim fiyat en düşük satış fiyatının altında (${p.urun}); yönetici onayı gerektirir.`,
+  LISTE_FIYATI_TABAN_ALTI: (p) => `Liste fiyatı en düşük satış fiyatının (${formatla(p.taban)}) altında olamaz.`,
   ISKONTO_TAVANI: (p) => `İskonto tavanı aşıldı (${p.urun}: %${p.oran}, tavan %${p.tavan}); yönetici onayı gerektirir.`,
   BIRIM_FIYAT_GECERSIZ: (p) => `Birim fiyat sıfırdan büyük olmalı${p.urun ? ` (${p.urun})` : ""}; ücretsiz kalem için Bedelsiz seçin.`,
   NEGATIF_STOK_YONETICI_GEREKIR: (p) =>
@@ -161,6 +164,7 @@ function yoneticiNotu(p: Parametreler): string {
 export const BLOK_KURAL_ADI: Record<BlokKuralKodu, string> = {
   NEGATIF_STOK: "Negatif stok",
   BEDELSIZ_ONAYI: "Bedelsiz satır",
+  TABAN_FIYAT: "En düşük satış fiyatı",
   ISKONTO_TAVANI: "İskonto tavanı",
 };
 

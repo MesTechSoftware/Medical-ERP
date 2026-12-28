@@ -13,6 +13,7 @@ const KOLONLAR: readonly Kolon[] = [
   { baslik: "Ürün kodu", alan: "productId", zorunlu: true, aciklama: "Kayıtlı bir ürünün kodu.", ornek: "MED-001", kaynak: "X-10 §(1)" },
   { baslik: "Min. adet", alan: "minQuantity", zorunlu: false, aciklama: "Barem alt sınırı; boşsa 1.", ornek: "10", kaynak: "B-6" },
   { baslik: "Liste fiyatı", alan: "listPrice", zorunlu: true, aciklama: `${TABAN_ETIKETI[MATRAH]}.`, ornek: "95.00", kaynak: "X-10 §(1)" },
+  { baslik: "En düşük satış fiyatı", alan: "floorPrice", zorunlu: false, aciklama: `${TABAN_ETIKETI[MATRAH]}. Altındaki satış yönetici onayına düşer; boşsa denetlenmez.`, ornek: "80.00", kaynak: "A-10 · §5.26" },
 ];
 
 export const FIYAT_LISTESI_TANIMI: IceAktarimTanimi<DenetlenmisFiyatSatiri> = {
@@ -23,7 +24,8 @@ export const FIYAT_LISTESI_TANIMI: IceAktarimTanimi<DenetlenmisFiyatSatiri> = {
   kumeKurallari: [
     { anahtar: "(liste, ürün, min_adet) — Faz 1'de tarih yok", kapsam: "veritabani+parti", kuralKodu: "FIYAT_SATIRI_CAKISIYOR", kisit: "PriceListItem_tarih_cakismasi_excl" },
   ],
-  importtanErisilemez: [],
+  // Satır kuralıdır (LISTE_FIYATI_TABAN_ALTI, GECERSIZ_TUTAR — `fiyatSatiriDenetle`); küme kuralı değildir.
+  importtanErisilemez: ["PriceListItem_taban_fiyat_check"],
 
   async denetle(db, satirlar) {
     const [listeler, urunler] = await Promise.all([
@@ -56,6 +58,7 @@ export const FIYAT_LISTESI_TANIMI: IceAktarimTanimi<DenetlenmisFiyatSatiri> = {
         productId: urun ?? "",
         minQuantity: d.minQuantity ?? "1",
         listPrice: d.listPrice ?? "",
+        floorPrice: d.floorPrice ?? "",
       });
       if (satir && mevcutId) on.push(sert("FIYAT_SATIRI_CAKISIYOR", {}, "minQuantity"));
       const alanlar = new Set(on.map((b) => b.alan));

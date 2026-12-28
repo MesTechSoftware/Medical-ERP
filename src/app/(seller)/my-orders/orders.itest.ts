@@ -8,7 +8,7 @@ import { referansVeri, yeniDoktorVerisi } from "../../../../test/integration/ref
 
 // Sipariş oluşturma — CM sonrası tek fiyat yolu (X-10), Decimal (X-5), belge no (A-14),
 // stok sipariş anında düşmez — çıkış sevkiyatta doğar (A-3, sevkiyat.itest.ts).
-// C6 (GÇ-8): taban fiyat reddi yok — iskonto tavanı yok, liste üstü satış serbest.
+// Liste altı satış reddedilmez; en düşük satış fiyatının altı onaya düşer (KARARLAR §5.26). Liste üstü serbest.
 const h = vi.hoisted(() => ({ sellerId: "" }));
 
 vi.mock("@/lib/session", () => ({
@@ -18,7 +18,7 @@ vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("next/navigation", () => ({ redirect: () => {} }));
 
 const { createOrder } = await import("./actions");
-const { siparisAc, siparisSatirlariniOku } = await import("@/lib/siparis-giris");
+const { siparisAc, siparisFiyatiOnizle, siparisFormuUrunleri, siparisSatirlariniOku } = await import("@/lib/siparis-giris");
 
 async function seed() {
   const ref = await referansVeri();
@@ -210,26 +210,25 @@ describe("birim fiyat ve iskonto tavanı (A-10-1, A-10-4, A-10-5)", () => {
     expect(r?.bildirimler[0].kural_kodu).toBe("BIRIM_FIYAT_GECERSIZ");
   });
 
-  it("varsayılan politikada tavan yoktur: %50 iskonto onay bloğu açmaz", async () => {
+  it("en düşük satış fiyatı girilmemişse %50 iskonto onay bloğu açmaz", async () => {
     expect(await createOrder(null, siparisFormu(s.doctor.id, s.product.id, "500"))).toBeUndefined();
     expect(await prisma.approvalBlock.count()).toBe(0);
   });
 
-  describe("ISKONTO_TAVANI (eşik testte verilir, tavan %10)", () => {
+  describe("TABAN_FIYAT (A-10-4, A-10-7)", () => {
+    beforeEach(async () => {
+      await prisma.priceListItem.updateMany({ data: { floorPrice: "876.5432" } });
+    });
     const ac = (ham: object[], gerekce: string | null, rol: "SATICI" | "YONETICI" = "SATICI") => {
       const okunan = siparisSatirlariniOku(JSON.stringify(ham));
       if ("hata" in okunan) throw new Error("satırlar okunamadı");
-      return prisma.$transaction((tx) =>
-        siparisAc(tx, { doktorId: s.doctor.id, satirlar: okunan.satirlar, gerekce, yapan: { id: h.sellerId, rol }, iskontoTavani: 10 })
-      );
+      return prisma.$transaction((tx) => siparisAc(tx, { doktorId: s.doctor.id, satirlar: okunan.satirlar, gerekce, yapan: { id: h.sellerId, rol } }));
     };
 
-    it("tavanı aşan satır gerekçesiz YUMUSAK döner; hiçbir şey yazılmaz", async () => {
-      const hata = await ac([{ productId: s.product.id, quantity: 1, birimFiyat: "800" }], null).catch((e) => e);
-      expect(hata.sonuc.durum).toBe("ONAY_GEREKLI");
-      expect(hata.sonuc.bildirimler.map((b: { kural_kodu: string; parametreler: unknown }) => [b.kural_kodu, b.parametreler])).toEqual([
-        ["ISKONTO_TAVANI", { urun: "Stent", oran: "20.00", tavan: 10 }],
-      ]);
+    it("0,0001 altı gerekçesiz YUMUSAK döner; yalnız ürün adını taşır, hiçbir şey yazılmaz", async () => {
+      const r = await createOrder(null, siparisFormu(s.doctor.id, s.product.id, "876.5431"));
+      expect(r?.durum).toBe("ONAY_GEREKLI");
+      expect(r?.bildirimler.map((b) => [b.kural_kodu, b.parametreler])).toEqual([["TABAN_FIYAT", { urun: "Stent" }]]);
       expect(await prisma.order.count()).toBe(0);
     });
 
@@ -237,25 +236,41 @@ describe("birim fiyat ve iskonto tavanı (A-10-1, A-10-4, A-10-5)", () => {
       const o = await ac([{ productId: s.product.id, quantity: 1, birimFiyat: "800" }], "Rakip teklifi");
       expect(o.onayaGonderildi).toBe(true);
       expect(await prisma.approvalBlock.findMany({ select: { documentId: true, ruleCode: true, openReason: true, decision: true } })).toEqual([
-        { documentId: o.id, ruleCode: "ISKONTO_TAVANI", openReason: "Rakip teklifi", decision: null },
+        { documentId: o.id, ruleCode: "TABAN_FIYAT", openReason: "Rakip teklifi", decision: null },
       ]);
     });
 
-    it("tavan sınırı, liste üstü fiyat ve numune blok açmaz", async () => {
+    it("eşit fiyat, liste üstü fiyat ve numune blok açmaz", async () => {
       await ac(
         [
-          { productId: s.product.id, quantity: 1, birimFiyat: "900" }, // tam %10: aşmaz
-          { productId: s.product.id, quantity: 1, birimFiyat: "1300" }, // liste üstü
-          { productId: s.product.id, quantity: 1, bedelsiz: { sebep: "NUMUNE" } }, // %100 ama bedelsiz
+          { productId: s.product.id, quantity: 1, birimFiyat: "876.5432" },
+          { productId: s.product.id, quantity: 1, birimFiyat: "1300" },
+          { productId: s.product.id, quantity: 1, bedelsiz: { sebep: "NUMUNE" } },
         ],
         null
       );
       expect(await prisma.approvalBlock.count()).toBe(0);
     });
 
+    it("barem satırının kendi en düşük fiyatı kullanılır", async () => {
+      await prisma.priceListItem.create({ data: { priceListId: s.ref.liste.id, productId: s.product.id, listPrice: "900", floorPrice: "700", minQuantity: 5 } });
+      await ac([{ productId: s.product.id, quantity: 5, birimFiyat: "700" }], null);
+      expect(await prisma.approvalBlock.count()).toBe(0);
+    });
+
     it("yönetici girerse blok aynı işlemde ONAY ile kapanır", async () => {
       await ac([{ productId: s.product.id, quantity: 1, birimFiyat: "800" }], "Anlaşma", "YONETICI");
       expect((await prisma.approvalBlock.findFirstOrThrow()).decision).toBe("ONAY");
+    });
+
+    it("tutar satıcıya ve operasyona dönen yanıtlarda geçmez", async () => {
+      const yanitlar = [
+        await siparisFormuUrunleri(),
+        await siparisFiyatiOnizle(s.doctor.id, s.product.id, 1),
+        await createOrder(null, siparisFormu(s.doctor.id, s.product.id, "800")),
+      ];
+      expect(yanitlar[1]).not.toBeNull();
+      expect(JSON.stringify(yanitlar)).not.toMatch(/876|floor|taban[A-Z]/);
     });
   });
 });

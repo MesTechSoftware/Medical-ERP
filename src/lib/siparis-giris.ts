@@ -14,7 +14,7 @@ import { policy } from "@/lib/policy";
 import { personelSiparisSaticisi, siparisSahibiniKilitle } from "@/lib/sahiplik";
 import { taninmayanRol } from "@/lib/roles";
 import { engel, sert, yumusak, type Bildirim, type IslemSonucu } from "@/lib/sonuc";
-import { birimFiyatPozitifMi, iskontoTavaniAsimi } from "@/lib/satir-tutarlari";
+import { birimFiyatPozitifMi, tabanAltiMi } from "@/lib/satir-tutarlari";
 import { priceSchema, quantitySchema } from "@/lib/validation";
 import { bugun } from "@/lib/zaman";
 
@@ -65,8 +65,6 @@ export async function siparisAc(
     satirlar: SiparisSatirlari;
     gerekce: string | null;
     yapan: { id: string; rol: "YONETICI" | "OPERASYON" | "SATICI" };
-    /** İskonto tavanı (yüzde). Verilmezse `policy.pricing.iskontoTavani` (varsayılan `null` = devrede değil); testte eşik verilir. */
-    iskontoTavani?: number | null;
   }
 ): Promise<{ id: string; documentNo: string; onayaGonderildi: boolean; bildirimler: Bildirim[] }> {
   // Kilit sırası: doktor satırı → belge sayacı (ADR-008 §(1)); stok yazılmadığı için ürün kilidi yok.
@@ -92,7 +90,6 @@ export async function siparisAc(
   const doktor = await tx.doctor.findUniqueOrThrow({ where: { id: g.doktorId }, select: { fullName: true, paymentTermDays: true } });
 
   const gun = bugun();
-  const tavan = g.iskontoTavani === undefined ? policy.pricing.iskontoTavani : g.iskontoTavani;
   const items = [];
   const ihlaller: BlokIhlali[] = [];
   const numuneler: { urunId: string; urunAdi: string; adet: number }[] = [];
@@ -136,9 +133,10 @@ export async function siparisAc(
       freeReason: line.bedelsiz?.sebep ?? null,
       freeNote: line.bedelsiz?.aciklama || null,
     });
-    // A-10-4: tavan doluysa ve satırın iskontosu onu aşıyorsa onay bloğu; bedelsiz satıra dokunmaz.
-    const asim = line.bedelsiz ? null : iskontoTavaniAsimi(fiyat.listeFiyat, birimFiyat, tavan);
-    if (asim) ihlaller.push({ kuralKodu: "ISKONTO_TAVANI", parametreler: { urun: product.name, oran: asim, tavan: tavan! } });
+    // A-10-4: en düşük satış fiyatının altı onay bloğu; bedelsiz satıra dokunmaz. Tutar bildirime konmaz (A-10-7).
+    if (!line.bedelsiz && tabanAltiMi(birimFiyat, fiyat.tabanFiyat)) {
+      ihlaller.push({ kuralKodu: "TABAN_FIYAT", parametreler: { urun: product.name } });
+    }
     if (line.bedelsiz?.sebep === "NUMUNE") numuneler.push({ urunId: product.id, urunAdi: product.name, adet: line.quantity });
     if (line.bedelsiz && BEDELSIZ_ONAY_GEREKIR[line.bedelsiz.sebep]) {
       ihlaller.push({ kuralKodu: "BEDELSIZ_ONAYI", parametreler: { urun: product.name, sebep: line.bedelsiz.sebep } });

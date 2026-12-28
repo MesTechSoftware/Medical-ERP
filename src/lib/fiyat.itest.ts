@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
-import { baremMatrisi, cozumleBirimFiyat, cozumleListeFiyatlari } from "@/lib/fiyat";
+import { baremMatrisi, cozumleBirimFiyat, cozumleListeFiyatlari, type FiyatSonucu } from "@/lib/fiyat";
 import { siparisFiyatiOnizle } from "@/lib/siparis-giris";
 import { referansVeri, yeniDoktorVerisi } from "../../test/integration/referans";
 
@@ -48,6 +48,27 @@ describe("barem — min_adet alt sınır satırları (B-6-1)", () => {
   it("miktarı karşılayan satır yoksa çözümlenemez; daha yüksek baremin fiyatına düşülmez", async () => {
     await satir("90", 10);
     expect(await fiyat(5)).toBe("FIYAT_COZUMLENEMEDI");
+  });
+
+  it("en düşük satış fiyatı seçilen satırınkidir: cari listesi, barem ve tarih (A-10-4)", async () => {
+    const ozel = await prisma.priceList.create({ data: { code: "TBN", name: "Taban" } });
+    const doktor = await prisma.doctor.create({ data: { ...yeniDoktorVerisi("Dr. Taban"), priceListId: ozel.id } });
+    const yaz = async (floorPrice: string | null, ...a: Parameters<typeof satir>) => {
+      const { id } = await satir(...a);
+      await prisma.priceListItem.update({ where: { id }, data: { floorPrice } });
+    };
+    await yaz("50", "100");
+    await yaz("60", "100", 1, undefined, "2026-10-01", ozel.id);
+    await yaz("70", "100", 1, "2026-10-01", undefined, ozel.id);
+    await yaz(null, "90", 10, undefined, undefined, ozel.id);
+    const taban = async (miktar: number, t: string, doktorId: string | null) => {
+      const r = await cozumleBirimFiyat(urunId, doktorId, { miktar, gun: gun(t) });
+      return r.durum === "TAMAM" ? (r.tabanFiyat?.toFixed(2) ?? null) : r.neden;
+    };
+    expect(await taban(1, "2026-10-20", null)).toBe("50.00");
+    expect(await taban(1, "2026-09-30", doktor.id)).toBe("60.00");
+    expect(await taban(1, "2026-10-01", doktor.id)).toBe("70.00");
+    expect(await taban(10, "2026-10-20", doktor.id)).toBeNull();
   });
 
   it("geçersiz miktar teknik hatadır", async () => {
@@ -109,7 +130,7 @@ describe("cozumleListeFiyatlari — toplu ≡ tekli (X-10-4)", () => {
         validTo: validTo ? gun(validTo) : null,
       },
     });
-  const ozet = (r: Awaited<ReturnType<typeof cozumleBirimFiyat>> | undefined) =>
+  const ozet = (r: FiyatSonucu | undefined) =>
     r?.durum === "TAMAM" ? `${r.listeFiyat.toFixed(4)}@${r.fiyatListesiId}` : r?.neden;
 
   it("her ürün için cozumleBirimFiyat(urun, null, …) ile aynı", async () => {

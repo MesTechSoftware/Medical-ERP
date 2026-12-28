@@ -6,7 +6,7 @@
 > Kod yeri, kriter metninde anılan fonksiyonun tanımlandığı dosyadır. Eski PRD matrisi (8 Ağustos 2026)
 > `docs/arsiv/TRACEABILITY_PRD_V2.md`'dedir.
 
-**Özet:** 236 KANITLI · 0 TESTSIZ · 0 YOK · 13 KAPSAM DIŞI — **TESTSIZ oranı %0.0** (Faz 1 çıkış sınırı %15; YOL_HARITASI §3).
+**Özet:** 239 KANITLI · 0 TESTSIZ · 0 YOK · 13 KAPSAM DIŞI — **TESTSIZ oranı %0.0** (Faz 1 çıkış sınırı %15; YOL_HARITASI §3).
 
 | Kriter | Karar | Durum | Kod yeri | Test | Kriter metni |
 |---|---|---|---|---|---|
@@ -96,13 +96,16 @@
 | A-8-15 | A-8 | KANITLI | — | `src/lib/onay-listesi/sorgu.itest.ts`<br>`e2e/operasyon/operasyon.spec.ts` | Yönetici menüsündeki "Onay Bekleyenler" sayısı `/approvals` bekleyen sekmesinin satır sayısına eşittir; 0'da rozet çizilmez; `OPERASYON`… |
 | A-8-16 | A-8 | KANITLI | — | `src/lib/kargo-listesi/sorgu.itest.ts` | Kargo "Onay bekleyen" kartı yalnız kararsız bloğu olan siparişleri sayar; son bloğu `RED` olan sipariş bu sayıya girmez, ayrı sayılır. |
 | A-8-17 | A-8 | KANITLI | — | `src/lib/siparis-listesi/sorgu.itest.ts`<br>`e2e/seller/satici-tahsilat.spec.ts` | Son bloğu `RED` olan siparişte karar notu ve tarihi Kargo kısmi sevk panelinde ve sipariş panelinde (yönetim) görünür; `SATICI` yalnız ke… |
-| A-8-18 | A-8 | KANITLI | — | `src/lib/kargo-listesi/sorgu.itest.ts`<br>`e2e/admin/kargo-red.spec.ts` | `BEDELSIZ_ONAYI` ya da `ISKONTO_TAVANI` son bloğu `RED` olan sipariş Kargo bekleyende seçilemez ve "iptal edilmeli" yönlendirmesiyle sipa… |
+| A-8-18 | A-8 | KANITLI | — | `src/lib/kargo-listesi/sorgu.itest.ts`<br>`e2e/admin/kargo-red.spec.ts` | `BEDELSIZ_ONAYI`, `TABAN_FIYAT` ya da eski `ISKONTO_TAVANI` son bloğu `RED` olan sipariş Kargo bekleyende seçilemez ve "iptal edilmeli" y… |
 | A-9-1 | A-9 | KAPSAM DIŞI | — | — | — |
-| A-10-1 | A-10 | KANITLI | — | `src/app/(seller)/my-orders/orders.itest.ts` | Taban fiyat reddi yoktur: liste altı ve liste üstü birim fiyat kabul edilir; liste ve birim fiyat ayrı donar. İskonto tavanı yalnız `poli… |
+| A-10-1 | A-10 | KANITLI | — | `src/app/(seller)/my-orders/orders.itest.ts` | En düşük satış fiyatı reddi yoktur, altı onaya düşer (A-10-4): liste altı ve liste üstü birim fiyat kabul edilir; liste ve birim fiyat ay… |
 | A-10-2 | A-10 | KANITLI | — | `src/lib/fiyat.itest.ts`<br>`e2e/seller/orders.spec.ts` | Sipariş formunda birim fiyat seçili cariye ve satır miktarına göre cari fiyat listesinden ve barem basamağından çözülür; ürünün liste fiy… |
 | A-10-3 | A-10 | KANITLI | — | `src/lib/satir-tutarlari.test.ts`<br>`e2e/seller/orders.spec.ts` | Birim fiyat liste fiyatından farklıysa satırda canlı yüzde fark görünür (liste altı iskonto, liste üstü artı); yüzde tek fonksiyondan gelir. |
-| A-10-4 | A-10 | KANITLI | — | `src/lib/onay-blogu.itest.ts`<br>`src/app/(seller)/my-orders/orders.itest.ts` | `ISKONTO_TAVANI` kuralı `BEDELSIZ_ONAYI` deseniyle yumuşak onay bloğu açar: iskontosu verilen eşiği aşan satırı olan sipariş yönetici ona… |
+| A-10-4 | A-10 | KANITLI | — | `src/app/(seller)/my-orders/orders.itest.ts`<br>`src/lib/onay-blogu.itest.ts`<br>`src/lib/sevkiyat.itest.ts`<br>`src/lib/fiyat.itest.ts` | Bedelsiz olmayan satırın birim fiyatı, fiyatı çözen liste satırının en düşük satış fiyatının altındaysa sipariş `TABAN_FIYAT` yumuşak ona… |
 | A-10-5 | A-10 | KANITLI | — | `src/app/(seller)/my-orders/orders.itest.ts`<br>`src/lib/kisitlar.itest.ts` | Bedelsiz olmayan satırda `birimFiyat <= 0` sunucuda sert reddedilir ve veritabanı `CHECK` kısıtı aynı koşulu zorlar; bedelsiz satır etkil… |
+| A-10-6 | A-10 | KANITLI | — | `src/lib/kisitlar.itest.ts`<br>`src/app/(admin)/price-lists/price-lists.itest.ts`<br>`src/lib/ice-aktarim/urun-fiyat.itest.ts` | En düşük satış fiyatı isteğe bağlıdır, sıfırdan büyüktür ve liste fiyatını aşamaz; kural liste ekranında, ürün formunda, içe aktarımda ve… |
+| A-10-7 | A-10 | KANITLI | — | `src/app/(seller)/my-orders/orders.itest.ts` | En düşük satış fiyatının tutarı `SATICI` ve `OPERASYON`'a dönen hiçbir yanıtta yoktur: sipariş formu ürünleri, fiyat önizlemesi ve onay b… |
+| A-10-8 | A-10 | KANITLI | — | `src/lib/onay-listesi/sorgu.itest.ts`<br>`src/lib/sevkiyat.itest.ts`<br>`e2e/admin/taban-fiyat.spec.ts` | `TABAN_FIYAT` onay panelinde en düşük fiyatın altındaki satırlar ürün, birim fiyat ve **güncel** en düşük fiyatla görünür. Eski `ISKONTO_… |
 | A-11-1 | A-11 | KANITLI | — | `src/app/(admin)/collections/collections.itest.ts`<br>`src/lib/satir-tutarlari.test.ts` | Tahsilatta ödeme yöntemi zorunludur; komisyon oranı yöntemden kayda kopyalanır ve donar, komisyon tutarı oran × tutar (2 hane, yarım sıfı… |
 | A-11-2 | A-11 | KANITLI | — | `src/lib/tahsilat-listesi/sorgu.itest.ts`<br>`e2e/admin/tahsilat-ekrani.spec.ts` | Tahsilat ekranının kartları süzgecin tarih aralığındaki (yoksa bu ayın) aktif tahsilatlarını `paidAt`'in İstanbul gününden toplar: toplam… |
 | A-11-3 | A-11 | KANITLI | — | `src/lib/tahsilat-listesi/sorgu.itest.ts`<br>`src/app/(admin)/collections/collections.itest.ts`<br>`e2e/admin/tahsilat-ekrani.spec.ts` | Tahsilat panelinde komisyon kayıttaki donmuş oran ve tutardır (yöntemin oranı sonradan değişse de). Tahsilat iptali gerekçe ister; gerekç… |

@@ -1,9 +1,11 @@
 import type Decimal from "decimal.js";
 import type { Prisma } from "@/generated/prisma/client";
 import { AUDIT_ACTIONS, createAuditLog } from "@/lib/audit";
+import { tabanAltiHatasi } from "@/lib/fiyat-listesi";
 import { policy } from "@/lib/policy";
 import { IsHatasi } from "@/lib/hata";
 import { sert, type Bildirim } from "@/lib/sonuc";
+import { tabanAltiMi } from "@/lib/satir-tutarlari";
 import { stokKilitle } from "@/lib/stok";
 import { priceSchema } from "@/lib/validation";
 
@@ -50,7 +52,7 @@ export async function urunAcmaDenetle(
   return { hatalar, urun: { veri: { name, code, taxRateId: g.taxRateId, status: g.status }, listeFiyati: fiyat.data } };
 }
 
-/** Varsayılan listenin 1 adetlik süresiz satırını yazar ya da günceller (X-10 §(5)). */
+/** Varsayılan listenin 1 adetlik süresiz satırını yazar ya da günceller (X-10 §(5)). En düşük satış fiyatının altına inemez (A-10-6). */
 export async function varsayilanListeFiyatiYaz(
   tx: Prisma.TransactionClient,
   productId: string,
@@ -64,8 +66,9 @@ export async function varsayilanListeFiyatiYaz(
   if (!liste) throw new Error("Varsayılan fiyat listesi tanımlı değil.");
   const satir = await tx.priceListItem.findFirst({
     where: { priceListId: liste.id, productId, minQuantity: 1, validFrom: null, validTo: null },
-    select: { id: true },
+    select: { id: true, floorPrice: true },
   });
+  if (satir?.floorPrice && tabanAltiMi(listPrice, satir.floorPrice)) throw new IsHatasi([tabanAltiHatasi(satir.floorPrice, "listPrice")]);
   if (satir) await tx.priceListItem.update({ where: { id: satir.id }, data: { listPrice } });
   else await tx.priceListItem.create({ data: { priceListId: liste.id, productId, listPrice, importBatchId: partiId ?? null } });
 }

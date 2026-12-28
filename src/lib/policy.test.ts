@@ -12,7 +12,6 @@ const B7_ANAHTARLARI = [
   "finance.kredilimitiBloklar",
   "finance.faturaBilgisiZorunlu",
   "finance.nakitTevsikLimiti",
-  "pricing.iskontoTavani",
   "pricing.fiyatGirisiKdvDahil",
   "pricing.varsayilanFiyatListesiKodu",
   "tax.varsayilanVergiOraniKodu",
@@ -42,8 +41,8 @@ function anahtarlar(obj: object, onEk = ""): string[] {
 }
 
 describe("policy.ts — §B.7 sözleşmesi", () => {
-  it("tam olarak 25 anahtar taşır, adları §B.7 ile birebir", () => {
-    expect(B7_ANAHTARLARI).toHaveLength(25);
+  it("tam olarak 24 anahtar taşır, adları §B.7 ile birebir", () => {
+    expect(B7_ANAHTARLARI).toHaveLength(24);
     expect(anahtarlar(policy).sort()).toEqual([...B7_ANAHTARLARI].sort());
   });
 
@@ -51,7 +50,6 @@ describe("policy.ts — §B.7 sözleşmesi", () => {
     expect(policy.finance.odemeVadesiGunVarsayilan).toBe(30);
     expect(policy.finance.primOraniVarsayilan).toBe(5);
     expect(policy.finance.vadeFarkiOrani).toBeNull();
-    expect(policy.pricing.iskontoTavani).toBeNull();
     expect(policy.pricing.fiyatGirisiKdvDahil).toBe(false);
     expect(policy.tax.varsayilanVergiOraniKodu).toBe("KDV20");
     expect(policy.kvkk.saklamaSuresiYil).toBe(10);

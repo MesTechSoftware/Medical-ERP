@@ -9,6 +9,11 @@ export type FiyatSonucu =
   | { durum: "TAMAM"; listeFiyat: Decimal; fiyatListesiId: string }
   | { durum: "HATA"; neden: "LISTE_YOK" | "FIYAT_COZUMLENEMEDI" };
 
+/** `tabanFiyat`: seçilen satırın en düşük satış fiyatı (A-10-4). Yalnız `YONETICI`'ye gösterilir; form yanıtına konmaz (A-10-7). */
+export type BirimFiyatSonucu =
+  | (Extract<FiyatSonucu, { durum: "TAMAM" }> & { tabanFiyat: Decimal | null })
+  | Extract<FiyatSonucu, { durum: "HATA" }>;
+
 /** Fiyat seçiminin koşulu: satır miktarı (barem, B-6) ve belge günü (B-5, E-1). */
 export type FiyatKosulu = {
   /** Satırın toplam miktarı; bedelsiz satır barem miktarına sayılmaz (B-6). */
@@ -36,7 +41,7 @@ export async function cozumleBirimFiyat(
   doktorId: string | null,
   kosul: FiyatKosulu,
   db: Db = prisma
-): Promise<FiyatSonucu> {
+): Promise<BirimFiyatSonucu> {
   if (!Number.isInteger(kosul.miktar) || kosul.miktar <= 0) {
     throw new Error(`Geçersiz miktar: ${kosul.miktar}`);
   }
@@ -54,10 +59,10 @@ export async function cozumleBirimFiyat(
     if (!fiyatListesiId) return { durum: "HATA", neden: "LISTE_YOK" };
   }
 
-  const listeFiyat = (await listedenFiyatlar(fiyatListesiId, [urunId], kosul, db)).get(urunId)?.fiyat;
-  if (!listeFiyat) return { durum: "HATA", neden: "FIYAT_COZUMLENEMEDI" };
+  const secim = (await listedenFiyatlar(fiyatListesiId, [urunId], kosul, db)).get(urunId);
+  if (!secim) return { durum: "HATA", neden: "FIYAT_COZUMLENEMEDI" };
 
-  return { durum: "TAMAM", listeFiyat, fiyatListesiId };
+  return { durum: "TAMAM", listeFiyat: secim.fiyat, tabanFiyat: secim.tabanFiyat, fiyatListesiId };
 }
 
 /**
@@ -106,8 +111,8 @@ export function gecerliSatir(gun: Date): Prisma.PriceListItemWhereInput {
   };
 }
 
-/** Seçilen satırın fiyatı ve eşiği. */
-type ListeSecimi = { fiyat: Decimal; minQuantity: number };
+/** Seçilen satırın fiyatı, en düşük satış fiyatı ve eşiği. */
+type ListeSecimi = { fiyat: Decimal; tabanFiyat: Decimal | null; minQuantity: number };
 
 /** Listede, `kosul`da geçerli satırlardan ürün başına en yüksek `min_adet`'linin fiyatı ve eşiği (B-5, B-6). */
 async function listedenFiyatlar(
@@ -124,11 +129,16 @@ async function listedenFiyatlar(
       AND: [gecerliSatir(kosul.gun)],
     },
     orderBy: { minQuantity: "desc" },
-    select: { productId: true, listPrice: true, minQuantity: true },
+    select: { productId: true, listPrice: true, floorPrice: true, minQuantity: true },
   });
   const fiyatlar = new Map<string, ListeSecimi>();
   for (const s of satirlar) {
-    if (!fiyatlar.has(s.productId)) fiyatlar.set(s.productId, { fiyat: new Decimal(s.listPrice), minQuantity: s.minQuantity });
+    if (fiyatlar.has(s.productId)) continue;
+    fiyatlar.set(s.productId, {
+      fiyat: new Decimal(s.listPrice),
+      tabanFiyat: s.floorPrice && new Decimal(s.floorPrice),
+      minQuantity: s.minQuantity,
+    });
   }
   return fiyatlar;
 }

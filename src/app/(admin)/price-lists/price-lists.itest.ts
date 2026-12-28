@@ -10,6 +10,7 @@ vi.mock("@/lib/session", () => ({ requireAdmin: async () => ({ user: { id: h.adm
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("next/navigation", () => ({ redirect: (yol: string) => void (h.yonlendirme = yol) }));
 const { createPriceList, setPriceListItem, deletePriceListItem } = await import("./actions");
+const { updateProduct } = await import("../products/actions");
 
 let s: Awaited<ReturnType<typeof seed>>;
 async function seed() {
@@ -71,6 +72,40 @@ describe("fiyat listesi ekranı (X-10-2)", () => {
     expect(await fiyat(10)).toBe("95.50");
     const izler = await prisma.auditLog.findMany({ where: { entityId: liste.id }, orderBy: { createdAt: "asc" }, select: { action: true } });
     expect(izler.map((i) => i.action)).toEqual(["PRICE_LIST_CREATE", "PRICE_LIST_ITEM_SET", "PRICE_LIST_ITEM_SET", "PRICE_LIST_ITEM_SET", "PRICE_LIST_ITEM_DELETE"]);
+  });
+
+  it("en düşük satış fiyatı: yazılır, boş bırakılınca korunur, liste fiyatını aşamaz; denetim kaydına girer (A-10-6)", async () => {
+    const yaz = (listPrice: string, floorPrice = "") =>
+      setPriceListItem(s.liste.id, null, form({ productId: s.urun.id, minQuantity: "1", listPrice, floorPrice }));
+    const taban = async () => (await prisma.priceListItem.findFirstOrThrow({ where: { productId: s.urun.id } })).floorPrice?.toFixed(4) ?? null;
+
+    expect((await yaz("100")).durum).toBe("BASARILI");
+    expect(await taban()).toBeNull();
+    expect((await yaz("100", "80,5")).durum).toBe("BASARILI");
+    expect(await taban()).toBe("80.5000");
+    expect((await yaz("90")).durum).toBe("BASARILI");
+    expect(await taban()).toBe("80.5000");
+
+    expect(kodlar(await yaz("90", "90.0001"))).toEqual([["LISTE_FIYATI_TABAN_ALTI", "floorPrice"]]);
+    expect(kodlar(await yaz("80"))).toEqual([["LISTE_FIYATI_TABAN_ALTI", "listPrice"]]);
+    expect(kodlar(await yaz("90", "0"))).toEqual([["GECERSIZ_TUTAR", "floorPrice"]]);
+
+    const satir = await prisma.priceListItem.findFirstOrThrow({ where: { productId: s.urun.id } });
+    await deletePriceListItem(satir.id);
+    const izler = await prisma.auditLog.findMany({ where: { entityId: s.liste.id }, orderBy: { seq: "asc" } });
+    expect(izler).toHaveLength(4);
+    expect(izler[1].afterData).toContain('"floorPrice":"80.5000"');
+    expect(izler[2].beforeData).toContain('"floorPrice":"80.5000"');
+    expect(izler[3].beforeData).toContain('"floorPrice":"80.5000"');
+  });
+
+  it("ürün formu liste fiyatını en düşük satış fiyatının altına indiremez; ürün de değişmez (A-10-6)", async () => {
+    await prisma.priceListItem.create({ data: { priceListId: s.liste.id, productId: s.urun.id, listPrice: "100", floorPrice: "80" } });
+    const guncelle = (listPrice: string) => updateProduct(s.urun.id, null, form({ name: "Yeni ad", code: "MED-001", taxRateId: s.kdv20.id, listPrice }));
+    expect(kodlar(await guncelle("79"))).toEqual([["LISTE_FIYATI_TABAN_ALTI", "listPrice"]]);
+    expect((await prisma.product.findUniqueOrThrow({ where: { id: s.urun.id } })).name).toBe("Stent");
+    await guncelle("80");
+    expect((await prisma.priceListItem.findFirstOrThrow({ where: { productId: s.urun.id } })).listPrice.toFixed(2)).toBe("80.00");
   });
 
   it("geçersiz fiyat ve miktar alan altında reddedilir; satır yazılmaz", async () => {

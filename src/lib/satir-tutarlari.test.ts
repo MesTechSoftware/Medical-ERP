@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { birimFiyatPozitifMi, hesaplaKomisyonTutari, hesaplaSatirTutarlari, iskontoTavaniAsimi, iskontoYuzdesi, type SatirGirdisi } from "@/lib/satir-tutarlari";
+import { birimFiyatPozitifMi, hesaplaKomisyonTutari, hesaplaSatirTutarlari, iskontoYuzdesi, tabanAltiMi, type SatirGirdisi } from "@/lib/satir-tutarlari";
 
 // `vat.test.ts`'in (15 test) Decimal karşılığı — C-6 §(5), X-5 §(7). FAZ1 §D.1 CM: "yeniden yazılır".
 const satir = (birimFiyat: string, miktar: number, kdvOrani: string, listeFiyat = birimFiyat): SatirGirdisi => ({
@@ -209,17 +209,16 @@ describe("iskontoYuzdesi — canlı yüzde tek fonksiyondan (A-10-3)", () => {
   });
 });
 
-describe("birimFiyatPozitifMi / iskontoTavaniAsimi (A-10-4, A-10-5)", () => {
+describe("birimFiyatPozitifMi / tabanAltiMi (A-10-4, A-10-5)", () => {
   it("sıfır ve negatif geçersizdir", () => {
     expect(birimFiyatPozitifMi("0")).toBe(false);
     expect(birimFiyatPozitifMi("-1")).toBe(false);
     expect(birimFiyatPozitifMi("0.0001")).toBe(true);
   });
 
-  it("tavan yalnız aşıldığında (>) yüzdeyi döner; null tavan devrede değildir; liste üstü aşmaz", () => {
-    expect(iskontoTavaniAsimi("1000", "800", 10)).toBe("20.00");
-    expect(iskontoTavaniAsimi("1000", "900", 10)).toBeNull();
-    expect(iskontoTavaniAsimi("1000", "800", null)).toBeNull();
-    expect(iskontoTavaniAsimi("1000", "1300", 10)).toBeNull();
+  it("en düşük fiyata eşitlik geçer, 0,0001 altı düşer; boş değer denetlenmez", () => {
+    expect(tabanAltiMi("800", "800")).toBe(false);
+    expect(tabanAltiMi("799.9999", "800")).toBe(true);
+    expect(tabanAltiMi("1", null)).toBe(false);
   });
 });

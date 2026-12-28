@@ -29,8 +29,6 @@ export const policy = {
     primOraniVarsayilan: 5,
   },
   pricing: {
-    /** #7 — İskonto tavanı yok (A-10). Dolu (yüzde) olursa `ISKONTO_TAVANI` onay bloğu devreye girer; liste üstü satış serbesttir. */
-    iskontoTavani: null,
     /** #8 — Fiyat girişi KDV hariç; AÇILMAZ (Ü-3 §(3)). */
     fiyatGirisiKdvDahil: false,
     /** #9 — Seed'in açtığı listenin kodu (X-10). `CM`'de doldu: `cozumleBirimFiyat()` ilk sürümü okur. */

@@ -1,11 +1,14 @@
 import type { Prisma } from "@/generated/prisma/client";
 import type { FreeReason, OrderStatus } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/db";
+import { cozumleBirimFiyat } from "@/lib/fiyat";
 import { icerirDesenleri } from "@/lib/liste/metin";
 import { BOS_SUZGEC, ESKI_ONAY_SAATI, type OnaySuzgeci } from "@/lib/onay-listesi/suzgec";
+import { tabanAltiMi } from "@/lib/satir-tutarlari";
 import { kalanMiktar } from "@/lib/siparis";
 import { gunleriAraliga } from "@/lib/liste/parametreler";
 import { hesaplaStoklar, varsayilanDepoId } from "@/lib/stok";
+import { bugun } from "@/lib/zaman";
 
 /**
  * Onay ekranı sorguları (spec Ü-25 §4). Tek `where` üreticisi (`onayKosulu`): kart, süzgeç ve dashboard
@@ -194,6 +197,8 @@ export type OnayPaneli = {
   negatifStok: { urun: string; kod: string; kalan: number; depo: number; yetmiyor: boolean }[] | null;
   /** BEDELSIZ_ONAYI (SIP): bedelsiz satırlar. */
   bedelsiz: { urun: string; adet: number; sebep: FreeReason; not: string | null }[] | null;
+  /** TABAN_FIYAT (SIP): birim fiyatı bugünkü en düşük satış fiyatının altında kalan satırlar (A-10-8). */
+  tabanAlti: { urun: string; adet: number; birimFiyat: Prisma.Decimal; enDusuk: Prisma.Decimal }[] | null;
   oncekiler: { id: string; ruleCode: string; decision: "ONAY" | "RED" | null; kararVeren: string | null; decisionNote: string | null; decidedAt: Date | null }[];
 };
 
@@ -211,10 +216,12 @@ export async function onayPaneli(id: string): Promise<OnayPaneli | null> {
           where: { id: b.documentId },
           select: {
             status: true,
+            doctorId: true,
             items: {
               orderBy: { id: "asc" },
               select: {
                 quantity: true,
+                unitPrice: true,
                 isFree: true,
                 freeReason: true,
                 freeNote: true,
@@ -252,11 +259,23 @@ export async function onayPaneli(id: string): Promise<OnayPaneli | null> {
       ? siparis.items.flatMap((k) => (k.isFree && k.freeReason ? [{ urun: k.product.name, adet: k.quantity, sebep: k.freeReason, not: k.freeNote }] : []))
       : null;
 
+  let tabanAlti: OnayPaneli["tabanAlti"] = null;
+  if (siparis && b.ruleCode === "TABAN_FIYAT") {
+    tabanAlti = [];
+    for (const k of siparis.items) {
+      if (k.isFree) continue;
+      const fiyat = await cozumleBirimFiyat(k.productId, siparis.doctorId, { miktar: k.quantity, gun: bugun() });
+      if (fiyat.durum !== "TAMAM" || !fiyat.tabanFiyat || !tabanAltiMi(k.unitPrice, fiyat.tabanFiyat)) continue;
+      tabanAlti.push({ urun: k.product.name, adet: k.quantity, birimFiyat: k.unitPrice, enDusuk: fiyat.tabanFiyat });
+    }
+  }
+
   return {
     blok,
     siparisDurumu: siparis?.status ?? null,
     negatifStok,
     bedelsiz,
+    tabanAlti,
     oncekiler: oncekiler.map((o) => ({
       id: o.id,
       ruleCode: o.ruleCode,

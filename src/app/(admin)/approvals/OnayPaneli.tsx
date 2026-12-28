@@ -1,11 +1,13 @@
 import { Panel, PanelBolumu as Bolum, PanelSatiri as Satir } from "@/components/panel/Panel";
 import { Ikon } from "@/components/Ikon";
 import { IslemFormu } from "@/components/Sonuc";
+import { Tutar } from "@/components/Tutar";
 import { KONTROL_COK_SATIR, buton } from "@/components/stil";
 import { LinkButton, StatusBadge, StatusChip } from "@/components/ui";
 import { formatDateTime } from "@/lib/format";
 import type { OnayPaneli as Veri } from "@/lib/onay-listesi/sorgu";
 import { BEDELSIZ_SEBEP_ADI } from "@/lib/sozluk";
+import { MATRAH } from "@/lib/taban";
 import { blokKarari } from "./actions";
 import { BelgeBaglantisi, KararRozeti, kuralAdi } from "./OnayTablosu";
 import { GEREKCE_AZAMI } from "@/lib/sonuc";
@@ -95,6 +97,26 @@ export function OnayPaneli({ veri, kapatAdresi }: { veri: Veri; kapatAdresi: str
               </li>
             ))}
           </ul>
+        </Bolum>
+      )}
+
+      {veri.tabanAlti && (
+        <Bolum baslik="En düşük fiyatın altındaki satırlar">
+          {veri.tabanAlti.length === 0 ? (
+            <p className="text-sm text-slate-500">Güncel fiyat listesine göre en düşük fiyatın altında satır kalmadı.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100 text-sm">
+              {veri.tabanAlti.map((k, i) => (
+                <li key={i} className="py-1.5">
+                  <span className="font-medium text-slate-900">{k.urun}</span>
+                  <span className="ml-2 text-slate-500">{k.adet} adet</span>
+                  <div className="text-slate-500">
+                    Birim fiyat <Tutar deger={k.birimFiyat} taban={MATRAH} /> · güncel en düşük <Tutar deger={k.enDusuk} taban={MATRAH} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </Bolum>
       )}
 

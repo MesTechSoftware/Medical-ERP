@@ -288,7 +288,7 @@ Demo verisi jenerik estetik/tıbbi cihaz kataloğudur (toksin ve gerçek marka y
 ## Demo öncesi revizyon (Ü-39 · 24.11.2026 — dal `revize/demo-oncesi-is-akisi`, Paket 0–16 kodda)
 
 Kapsam: `docs/superpowers/specs/2026-11-24-demo-oncesi-revizyon-karar-ozeti.md`. Kodda çalışan başlıca davranışlar:
-A-10 fiyat/iskonto formu ve `ISKONTO_TAVANI` (varsayılan `null`) · A-3 kalanı kapat ve tüm sevkiyatlar · A-12 limit/vade
+A-10 fiyat/iskonto formu ve en düşük satış fiyatı onayı (`TABAN_FIYAT`, 28.12.2026 — eski `ISKONTO_TAVANI` kuralının yerine) · A-3 kalanı kapat ve tüm sevkiyatlar · A-12 limit/vade
 bilgi şeridi · A-8 öksüz onay düşer · A-4 pasif doktora yeni çıkış SERT · X-18 konsinye/transfer/onay kararı denetimde ·
 D-2 OPERASYON panosu · C-3 ürün silme bağ kontrolü · güvenlik başlıkları · jenerik demo verisi · K-4 §(6)-k Fatura Hazırlık
 Kartı · sipariş sekmelerinde sayılar (ADR-013), tek "Dikkat gerektirenler" kartı, "Genel Bakış" · **marka sunucu ortamından**:

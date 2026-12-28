@@ -109,6 +109,7 @@ export async function updateProduct(
       );
     });
   } catch (e) {
+    if (e instanceof IsHatasi) return e.sonuc;
     if (benzersizIhlali(e)) return engel("URUN_KODU_KAYITLI", {}, "code");
     throw e;
   }
