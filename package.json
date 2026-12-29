@@ -24,7 +24,8 @@
     "test:e2e:cari": "tsx scripts/e2e-cari-acik.ts",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:report": "playwright show-report",
-    "backup": "tsx scripts/backup.ts"
+    "backup": "tsx scripts/backup.ts",
+    "guncelle": "tsx scripts/guncelle.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.9.0",

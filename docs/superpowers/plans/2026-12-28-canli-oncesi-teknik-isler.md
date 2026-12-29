@@ -305,11 +305,11 @@ Beş cevap ve kullanılan program sürümü gelince bu bölüme yazılır.
 **Veri yapısı:** Değişmez.
 
 **Görevler**
-1. [ ] `guncelle` sırasını test et, yaz.
-2. [ ] Başlangıç betiğini değiştir; varsayılan **güvenli** taraf (kendiliğinden uygulamaz).
+1. [x] `guncelle` sırasını test et, yaz.
+2. [x] Başlangıç betiğini değiştir; varsayılan **güvenli** taraf (kendiliğinden uygulamaz).
 3. [ ] Coolify demosunda ayarı **dağıtımdan önce** gir; yoksa bekleyen migration'da demo açılmaz.
-4. [ ] Yerelde üç deneme: ayar açık, ayar kapalı ve güncel şema, ayar kapalı ve eksik şema.
-5. [ ] Canlı güncelleme ve geri dönüş adımlarını yaz.
+4. [x] Yerelde üç deneme: ayar açık, ayar kapalı ve güncel şema, ayar kapalı ve eksik şema.
+5. [x] Canlı güncelleme ve geri dönüş adımlarını yaz.
 
 **Kabul kriterleri**
 - Yedek başarısızsa hiçbir migration uygulanmaz.

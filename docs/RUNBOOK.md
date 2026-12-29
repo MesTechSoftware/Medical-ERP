@@ -82,7 +82,8 @@ Bu dosya **demo** kurulumudur; canlı kurulum değildir (imaj geliştirme bağı
 1. `.env` (`.env.demo.example`'dan): `POSTGRES_PASSWORD`, `DOMAIN`, demo parolaları.
 2. `docker compose -f docker-compose.demo.yml up -d --build`
 3. `migrate` servisi bekleyen migration'ları uygular; `app` başlarken `docker/entrypoint.sh` aynı komutu yeniden
-   çalıştırır (ikincisi boş geçer). Canlı kurulumda migration **elle** ve önce yedek alınarak yapılır (§1.6(4)).
+   çalıştırır (ikincisi boş geçer). Bunu demo dosyasındaki `OTOMATIK_MIGRATION=evet` sağlar. Coolify demosunda aynı
+   ayar **dağıtımdan önce** elle girilir; yoksa bekleyen migration varken uygulama açılmaz.
 
 ### 2.2 Sunucu kontrol listesi (sunucuda doğrulanacak)
 
@@ -106,6 +107,22 @@ Bu dosya **demo** kurulumudur; canlı kurulum değildir (imaj geliştirme bağı
 | PostgreSQL portu | Compose dosyasında eşleme yok |
 
 Sunucu tarafı (yukarıdaki liste) **doğrulanmadı**.
+
+### 2.4 Canlıda güncelleme ve geri dönüş
+
+Canlıda `OTOMATIK_MIGRATION` **verilmez**: şema güncel değilse ya da veritabanına ulaşılamazsa uygulama açılmaz, nedeni
+günlüğe yazılır. Güncelleme kısa kesinti ister.
+
+1. Uygulamayı durdur.
+2. Yeni sürümün kodunda, `DATABASE_URL` canlıyı gösterirken `npm run guncelle` çalıştır. Önce yedek alınır ve
+   doğrulanır; yedek başarısızsa migration uygulanmaz.
+3. Yeni sürümü başlat; günlükte `Database schema is up to date!` görülmeli.
+
+**Geri dönüş:** uygulanmış migration geri sarılmaz. Uygulamayı durdur, 2. adımda alınan yedeği boş bir veritabanına
+yükle (§1.2; şifreliyse §1.4), eski sürümü bu veritabanıyla başlat. Güncellemeden sonra girilen kayıtlar kaybolur.
+
+29.12.2026'da yerelde gerçek imajla denendi: ayar yok + eksik şema → açılmadı, tablo oluşmadı; ayar yok + güncel şema →
+açıldı; `evet` + eksik şema → uygulandı ve açıldı; veritabanı yok → açılmadı.
 
 ## 3. Cari takibini sonradan açma
 
