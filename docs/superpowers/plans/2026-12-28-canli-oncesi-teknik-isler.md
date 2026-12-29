@@ -20,9 +20,9 @@ Cevap gelmezse öneriyle ilerlenmez; ilgili iş bekler. "Bekletir" sütunu hangi
 | S8 | Yedek nereye kopyalanacak? | Türkiye'de, sunucudan ayrı sağlayıcıda SFTP ya da S3 uyumlu bir alan | T5 |
 | S9 | Yedek hatası kime, nasıl bildirilecek? | Sunucudaki `cron` e-postası, tek sorumlu kişiye | T5 |
 | S10 | Şifre çözme anahtarını kim saklayacak? | Sunucu dışında iki ayrı kopya: sen ve belirlediğin ikinci kişi | T5 |
-| S11 | Canlı kurulum Coolify mı, compose mu? | Mevcut sunucu düzenine göre sen söyle; T5 ve T6 komutları buna göre kesinleşir | T5, T6 |
+| S11 | Canlı kurulum Coolify mı, compose mu? | **29.12.2026 (ürün sahibi): Coolify.** Kurulumu dağıtımdan sorumlu kişiyle yapılacak — RUNBOOK §2.5 | T5, T6 |
 | S12 | Demo kendiliğinden güncellenmeye devam etsin mi? | Evet, açık bir ortam ayarıyla | T6 |
-| S13 | Müşteri hangi kargo firmalarıyla çalışıyor? Her birinden bir gerçek takip no gerekir | Liste ve numaralar gelmeden adres yazılmaz | T8 |
+| S13 | Müşteri hangi kargo firmalarıyla çalışıyor? Her birinden bir gerçek takip no gerekir | **29.12.2026 (ürün sahibi): Yurtiçi Kargo kabul edilir; başka firma talep gelince eklenir** | T8 |
 | S14 | Dosya başlıkları (ör. KDV açıklamalı "Tutar") anlaşılır mı? | Zirve denemesinde bakılır | Bekletmez |
 
 ## 2. §G doğrulaması: farklı ya da eksik çıkanlar
@@ -280,7 +280,7 @@ Beş cevap ve kullanılan program sürümü gelince bu bölüme yazılır.
 2. [x] Şifreleme (`age`, açık anahtarla) ve kopyalama (`rclone`). Kopya boyut ve özetle doğrulanır; şifresiz dosya silinir.
 3. [x] Eski yedekler ancak yeni kopya doğrulandıktan sonra silinir.
 4. [ ] Sunucuda: anahtar çifti sunucu dışında üretilir, `cron` ve hata e-postası kurulur. **Sunucuya erişim ayrıca onayını ister.**
-5. [ ] Yapılandırma dosyalarını (`.env`, compose, Caddyfile) şifreli yedeğe ekle. *(S11'i bekliyor: dosyaların yeri kurulum türüne bağlı.)*
+5. [ ] Yapılandırma dosyalarını (`.env`, compose, Caddyfile) şifreli yedeğe ekle. *(Coolify'da bu dosyalar yok; ayarların yedeği RUNBOOK §2.5'te, kurulumda yapılır.)*
 6. [ ] Geri yükleme provası: uzaktaki şifreli dosyadan **boş** sunucuya; satır sayıları karşılaştırılır, `RUNBOOK.md` tablosuna yazılır.
 
 **Kabul kriterleri**
@@ -322,16 +322,18 @@ Beş cevap ve kullanılan program sürümü gelince bu bölüme yazılır.
 
 ## 12. T8 — Kargo takip adresleri
 
-**Amaç:** Müşterinin her firmasında takip bağlantısı doğru gönderiyi açar. **Ön koşul:** S13. Veri işidir; kod ve yönetim ekranı yok.
+**Amaç:** Müşterinin her firmasında takip bağlantısı doğru gönderiyi açar. **Ön koşul:** S13. Yönetim ekranı yok.
+
+**29.12.2026:** Yalnız Yurtiçi Kargo yapıldı. Adres firmanın kendi sayfasından doğrulandı: sayfanın betiği takip numarasını `code` parametresinden okuyor. Elle veri girişi yerine referans seed ve bir migration kullanıldı; böylece demo ve canlı aynı adresi kendiliğinden alır. Gerçek bir gönderi numarasıyla **denenmedi**.
 
 **Değişecekler:** Kurulumdaki `Carrier.trackingUrlTemplate` değerleri ve `docs/RUNBOOK.md`. Kod dosyası değişmez.
 **Veri yapısı:** Var olan alan; adres içinde `{takip_no}` geçer.
 
 **Görevler**
-1. [ ] Firma listesini ve her firmadan bir gerçek takip numarasını al.
-2. [ ] Adresi firmanın kendi sitesinden bul, numarayla dene.
-3. [ ] Yedekten sonra, onayınla kurulum veritabanına gir; önceki değerleri not et.
-4. [ ] Kargo, yönetici siparişi ve temsilci siparişi ekranlarından bağlantıyı aç.
+1. [x] Firma listesi: Yurtiçi Kargo. Gerçek takip numarası gelmedi.
+2. [x] Adres firmanın kendi sitesinden bulundu; sayfa uydurma numarayla açıldı.
+3. [x] Migration ile gelir; yalnız boş alan dolar.
+4. [ ] İlk gerçek gönderide bağlantıyı kargo, yönetici siparişi ve temsilci siparişi ekranlarından aç.
 
 **Kabul kriterleri:** Listedeki her firmada bağlantı doğru gönderiyi açar. Takip sayfası olmayan firmada ("Kurye", "Elden teslim") bağlantı çıkmaz.
 **Testler:** `kargo.test.ts` (mevcut) yeterli; gerisi elle.

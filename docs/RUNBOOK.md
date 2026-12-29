@@ -39,6 +39,7 @@ Her test aşağıdaki tabloya yazılır:
 | Tarih | Yedek dosyası | Tablo / satır | Sonuç | Yapan |
 |---|---|---|---|---|
 | 26.12.2026 | yerel geliştirme veritabanı yedeği | 37 / 202 | Aynı | geliştirme (yerel; canlı testi değildir) |
+| 29.12.2026 | yerel geliştirme veritabanı, **şifreli** kopyadan | 37 / 205 | Aynı | geliştirme (yerel; canlı testi değildir) |
 
 ### 1.3 Günlük çalıştırma, şifreleme, ayrı konum, saklama — **sunucuda henüz kurulu değil**
 
@@ -55,7 +56,7 @@ Her test aşağıdaki tabloya yazılır:
 4. **Saklama:** günlük 14 gün + haftalık 8 hafta + aylık 12 ay (§1.6(3)). Süresi dolan şifreli kopya, yeni kopya doğrulandıktan sonra
    uzakta ve `backups/` içinde silinir; adı `backup-….dump.age` olmayan dosyaya dokunulmaz. İlk çalıştırmadan önce
    `npm run backup -- --kuru` ile silinecekler görülür. Yedek alınmamış gün sayılmaz.
-5. **Yapılandırma:** `.env` (parolalar hariç tutulamıyorsa şifreli), `docker-compose` dosyası ve `Caddyfile` yedeğe girer.
+5. **Yapılandırma:** dağıtım Coolify'dadır; ayarlar dosyada değil Coolify'ın ortam değişkenlerindedir. Bkz. §2.5.
 6. **Uyarı:** `npm run backup` sıfır dışı çıkarsa bildirim gönderilir (§1.6(7)).
 
 ### 1.4 Şifreli yedekten geri yükleme
@@ -69,9 +70,9 @@ age --decrypt --identity anahtar.txt --output geri.dump backup-YYYY-AA-GG-SS-DD.
 
 `geri.dump` §1.2'deki gibi boş bir veritabanına yüklenir ve satır sayıları karşılaştırılır; iş bitince silinir.
 
-29.12.2026'da yerelde, geçici konteynerde denendi (test veritabanı, uzak hedef yerine yerel klasör): şifreleme, kopya
-karşılaştırması, saklama ve hatalı ayarda durma çalıştı; şifreli dosya açılıp arşivi okundu. Gerçek uzak hedef ve sunucu
-**denenmedi**.
+29.12.2026'da yerelde, geçici konteynerde denendi (uzak hedef yerine yerel klasör): şifreleme, kopya karşılaştırması,
+saklama ve hatalı ayarda durma çalıştı; şifreli kopya boş veritabanına yüklendi, satır sayıları aynı çıktı. Gerçek uzak
+hedef ve sunucu **denenmedi**.
 
 ## 2. Dağıtım (`docker-compose.demo.yml`)
 
@@ -123,6 +124,51 @@ yükle (§1.2; şifreliyse §1.4), eski sürümü bu veritabanıyla başlat. Gü
 
 29.12.2026'da yerelde gerçek imajla denendi: ayar yok + eksik şema → açılmadı, tablo oluşmadı; ayar yok + güncel şema →
 açıldı; `evet` + eksik şema → uygulandı ve açıldı; veritabanı yok → açılmadı.
+
+### 2.5 Coolify — dağıtımı yapacak kişiye devir listesi
+
+Depo tarafı hazırdır; aşağıdakilerin **hiçbiri sunucuda denenmedi**. İmaj `Dockerfile`'dan derlenir, değişken şablonu
+`.env.coolify.example`'dadır.
+
+**Karar verilecekler**
+
+- [ ] Yedeğin gideceği yer: Türkiye'de, sunucudan ayrı sağlayıcıda SFTP ya da S3 uyumlu alan.
+- [ ] Yedek hatasını alacak kişi ve bildirim yolu.
+- [ ] Çözme anahtarının iki kopyasını saklayacak iki kişi.
+- [ ] Canlı imaj: bugünkü `Dockerfile` geliştirme bağımlılıkları taşır (demo imajı).
+
+**Demo**
+
+- [ ] `OTOMATIK_MIGRATION=evet`, yeni sürüm dağıtılmadan **önce** girilir. Bekleyen iki migration vardır; ayar yoksa
+      uygulama açılmaz.
+- [ ] Cari takibi bu sürümde kapalıdır: tahsilat ve bakiye ekranları demoda da görünmez.
+
+**Canlı — ilk kurulum**
+
+- [ ] PostgreSQL 17; dışarı port açılmaz. `DATABASE_URL` iç adrestir.
+- [ ] Şema: boş veritabanına `npx prisma migrate deploy`, sonra `ILK_YONETICI_EPOSTA` ve `ILK_YONETICI_PAROLA` ile
+      `npm run db:seed`. **Demo seed'i (`db:seed:demo`, `db:seed:gecmis`) canlıda çalıştırılmaz.**
+- [ ] `OTOMATIK_MIGRATION` **verilmez**. Otomatik dağıtım (git push ile) kapatılır: migration içeren sürüm önce
+      `npm run guncelle` ister, yoksa yeni container açılmaz.
+- [ ] §2.2'deki vekil, TLS ve IP denetimleri Coolify'ın kendi vekiliyle yapılır (Caddy yalnız compose demosundadır).
+
+**Canlı — yedek ve güncelleme nerede çalışır**
+
+Uygulama imajında `pg_dump`, `age` ve `rclone` yoktur; container diski de kalıcı değildir. Bu yüzden iki komut sunucunun
+kendisinde, deponun bir kopyasından çalışır:
+
+- [ ] Sunucuya Node (`.nvmrc` sürümü), `age` ve `rclone` kurulur; depo klonlanır, `npm ci` çalıştırılır.
+- [ ] `PG_CONTAINER=<postgres container adı>` verilir; `pg_dump` o container'ın içinden çalışır.
+- [ ] `DATABASE_URL`'de iç servis adı sunucudan çözülmez. Container'ın o anki IP'si kullanılır; yeniden başlatmada
+      değişebildiği için her çalıştırmada okunur:
+      `docker inspect -f '{{range .NetworkSettings.Networks}}{{println .IPAddress}}{{end}}' <postgres container adı>`
+- [ ] Günlük `npm run backup` için `cron` (§1.3); her sürümde §2.4'teki sıra. Klon, dağıtılan commit ile aynı olmalı.
+- [ ] İlk uzak yedekten boş veritabanına geri yükleme (§1.4) yapılır, sonuç §1.2 tablosuna yazılır.
+
+**Ayarların yedeği**
+
+- [ ] Ortam değişkenleri ve `rclone` ayarı şifreli olarak sunucu dışında saklanır. Coolify'ın kendi yedeğinin nasıl
+      alındığı ve neyle açıldığı kurulan sürümün dokümanından doğrulanır.
 
 ## 3. Cari takibini sonradan açma
 
