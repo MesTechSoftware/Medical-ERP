@@ -1,6 +1,7 @@
 import Decimal from "decimal.js";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { modulAcikMi } from "@/lib/modul";
 import { sayilanBelgeler } from "@/lib/sayilan-belgeler";
 import { kalanMiktar, SIPARIS_SATIRI, siparisToplami } from "@/lib/siparis";
 import { bilgi, type Bildirim } from "@/lib/sonuc";
@@ -81,12 +82,13 @@ export async function bakiyeSerisi(doktorId: string, sinirlar: readonly Date[], 
  *
  * `bakiye` verilirse (aynı istekte riskle ya da kartla zaten hesaplanmışsa) yeniden hesaplanmaz ve vade okuması
  * onunla aynı turda gider. Verilmezse okumalar sıralıdır ve vade yalnız borçluyken okunur (transaction içinde
- * paralel sorgu gönderilmez).
+ * paralel sorgu gönderilmez). Cari takibi kapalıyken uyarı yoktur, hiçbir şey okunmaz (KARARLAR §5.26).
  */
 export async function vadesiGecmisUyarisi(
   doktorId: string,
   { gun = bugun(), db = prisma, bakiye }: { gun?: Date; db?: Db; bakiye?: Promise<Decimal> } = {}
 ): Promise<Bildirim | null> {
+  if (!modulAcikMi("receivables")) return null;
   const enEskiVade = () =>
     db.ledgerEntry.findFirst({
       where: { doctorId: doktorId, direction: "BORC", dueDate: { lt: gun }, reversal: { is: null } },
@@ -190,9 +192,10 @@ export async function hesaplaDoktorRiskleri(idler: readonly string[], db: Db = p
 /**
  * Sipariş ve sevkiyat sonucunun BİLGİ şeridi (A-12-6): limit aşılmışsa "Limit aşıldı: risk X / limit Y", vadesi geçmiş
  * borç varsa "Vadesi geçmiş borç var (en eski vade: …)". Borç tutarı yazılmaz (X-6 §(7)); hiçbir işlemi engellemez.
- * Okumalar sıralıdır (`db` transaction olabilir).
+ * Okumalar sıralıdır (`db` transaction olabilir). Cari takibi kapalıyken boştur, hiçbir şey okunmaz (KARARLAR §5.26).
  */
 export async function riskBilgileri(doktorId: string, db: Db = prisma): Promise<Bildirim[]> {
+  if (!modulAcikMi("receivables")) return [];
   const r = await hesaplaDoktorRisk(doktorId, db);
   const sonuc: Bildirim[] = [];
   if (r.limitAsildi && r.krediLimiti) {

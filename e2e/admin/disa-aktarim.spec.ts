@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { Client } from "pg";
 
+import { CARI_ACIK } from "../helpers";
+
 /**
  * D-5-1 · D-5-2 — yönetici veri setini dosya olarak indirir; dosya sunucuda saklanmaz,
  * her indirme kütüğe yazılır.
@@ -42,7 +44,7 @@ test("doktor listesi CSV olarak iner ve kütüğe yazılır (D-5-1, D-5-2)", asy
 
 test("aralık okuyan veri seti dönemsiz çalışmaz; alanın altında gösterilir (D-5-1)", async ({ page }) => {
   await page.goto("/exports");
-  await page.getByRole("radiogroup", { name: "Veri seti" }).getByLabel(/Tahsilat hareket listesi/).check();
+  await page.getByRole("radiogroup", { name: "Veri seti" }).getByLabel(/Fatura hazırlık/).check();
   await page.getByLabel("Başlangıç günü").fill("2026-10-31");
   await page.getByLabel("Bitiş günü (dahil)").fill("2026-10-01");
   await page.getByRole("button", { name: "Dosyayı İndir" }).click();
@@ -65,9 +67,9 @@ test("fatura hazırlık dosyası ek ayar olmadan iner (K-4-1)", async ({ page })
 test("dönem kısayolu alanları doldurur; bütün setler seçilebilir; geçmiş yok (D-5-3)", async ({ page }) => {
   await page.goto("/exports");
   const setler = page.getByRole("radiogroup", { name: "Veri seti" });
-  await expect(setler.getByRole("radio")).toHaveCount(6);
+  await expect(setler.getByRole("radio")).toHaveCount(CARI_ACIK ? 6 : 4);
   await expect(setler.getByLabel(/Fatura hazırlık/)).toBeEnabled();
-  await setler.getByLabel(/Tahsilat hareket listesi/).check();
+  await setler.getByLabel(CARI_ACIK ? /Tahsilat hareket listesi/ : /Fatura hazırlık/).check();
   await page.getByRole("group", { name: "Dönem kısayolları" }).getByRole("button", { name: "Geçen ay" }).click();
   const baslangic = await page.getByLabel("Başlangıç günü").inputValue();
   const bitis = await page.getByLabel("Bitiş günü (dahil)").inputValue();

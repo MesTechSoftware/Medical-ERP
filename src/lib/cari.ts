@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { AUDIT_ACTIONS, createAuditLog } from "@/lib/audit";
 import { IsHatasi } from "@/lib/hata";
+import { modulAcikMi } from "@/lib/modul";
 import { tryNormalizePhone } from "@/lib/phone";
 import { degistirDoktorSahibi } from "@/lib/sahiplik";
 import { sert, type Bildirim } from "@/lib/sonuc";
@@ -91,7 +92,8 @@ function ortakDenetle(v: Ortak, sinif: "DOKTOR" | "BAYI" | undefined, hatalar: B
   if (v.email && !z.string().email().safeParse(v.email).success) hatalar.push(sert("GECERSIZ_EPOSTA", {}, "email"));
   const vade = v.paymentTermDays === null ? null : /^\d{1,4}$/.test(v.paymentTermDays) ? parseInt(v.paymentTermDays, 10) : NaN;
   if (Number.isNaN(vade)) hatalar.push(sert("GECERSIZ_MIKTAR", {}, "paymentTermDays"));
-  const limit = v.creditLimit === null ? null : creditLimitSchema.safeParse(v.creditLimit);
+  // Cari takibi kapalıyken kredi limiti kabul edilmez (KARARLAR §5.26).
+  const limit = v.creditLimit === null || !modulAcikMi("receivables") ? null : creditLimitSchema.safeParse(v.creditLimit);
   if (limit && !limit.success) hatalar.push(sert("GECERSIZ_TUTAR", {}, "creditLimit"));
   return {
     telefon,
@@ -221,8 +223,10 @@ export async function cariDuzelt(
   }
   if (hatalar.length > 0 || !telefon) throw new IsHatasi(hatalar);
 
-  const sonra = await tx.doctor.update({ where: { id }, data: { ...veri, phoneNormalized: telefon } });
-  const degisen = degisenAlanlar(once, { ...veri, phoneNormalized: telefon });
+  // Cari takibi kapalıyken limit formda yoktur; kayıtlı değer korunur (KARARLAR §5.26).
+  const yeni = { ...veri, phoneNormalized: telefon, ...(modulAcikMi("receivables") ? {} : { creditLimit: once.creditLimit }) };
+  const sonra = await tx.doctor.update({ where: { id }, data: yeni });
+  const degisen = degisenAlanlar(once, yeni);
   if (degisen.length === 0) return;
   await createAuditLog(
     {

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { USERS, aramaliSec, ilkGiris, login, sorgu, yeniKullanici, sevkKartiAc } from "../helpers";
+import { CARI_ACIK, USERS, aramaliSec, ilkGiris, login, sorgu, yeniKullanici, sevkKartiAc } from "../helpers";
 
 /**
  * F-11 — uçtan uca kabul senaryosu (FAZ1 §D.3 madde 9, §C-e). Eski PRD senaryosu geri çekilen
@@ -105,15 +105,18 @@ test("kabul senaryosu (F-11)", async ({ page, browser }) => {
   ]);
   expect(await stok()).toBe("300");
 
+  // Cari takibi kapalıyken vade uzatma (7), tahsilat (8, 11) ve bakiye ekranda yoktur; cari hareketler yine yazılır.
   // 7 — vade uzatma
-  await page.goto(`/doctors/${doktorId}`);
-  const ilk = page.locator("tr[data-hareket-id]").filter({ hasText: "₺408.000,00" });
-  await ilk.getByText("Vade değiştir").click();
-  await ilk.getByLabel("Yeni vade").fill("2027-06-30");
-  await ilk.getByLabel("Vade gerekçesi").fill("Kongre dönemi");
-  await ilk.getByRole("button", { name: "Kaydet" }).click();
-  await expect(ilk.getByText("Vade değişti.")).toBeVisible();
-  expect(await sorgu(`SELECT 1 FROM "DueDateChange" c JOIN "LedgerEntry" l ON l.id = c."ledgerEntryId" WHERE l."doctorId" = $1`, [doktorId])).toHaveLength(1);
+  if (CARI_ACIK) {
+    await page.goto(`/doctors/${doktorId}`);
+    const ilk = page.locator("tr[data-hareket-id]").filter({ hasText: "₺408.000,00" });
+    await ilk.getByText("Vade değiştir").click();
+    await ilk.getByLabel("Yeni vade").fill("2027-06-30");
+    await ilk.getByLabel("Vade gerekçesi").fill("Kongre dönemi");
+    await ilk.getByRole("button", { name: "Kaydet" }).click();
+    await expect(ilk.getByText("Vade değişti.")).toBeVisible();
+    expect(await sorgu(`SELECT 1 FROM "DueDateChange" c JOIN "LedgerEntry" l ON l.id = c."ledgerEntryId" WHERE l."doctorId" = $1`, [doktorId])).toHaveLength(1);
+  }
 
   // 8 — tahsilat 714.000
   const tahsil = async (cari: string, tutar: string) => {
@@ -124,9 +127,11 @@ test("kabul senaryosu (F-11)", async ({ page, browser }) => {
     await page.getByRole("button", { name: "Tahsilat Kaydet" }).click();
     await expect(page.getByText(/kaydedildi/i).first()).toBeVisible();
   };
-  await tahsil(`${doktorAdi} — Merkez Klinik`, "714000");
-  await page.goto(`/doctors/${doktorId}`);
-  await expect(page.getByText("Bakiye kapalı")).toBeVisible();
+  if (CARI_ACIK) {
+    await tahsil(`${doktorAdi} — Merkez Klinik`, "714000");
+    await page.goto(`/doctors/${doktorId}`);
+    await expect(page.getByText("Bakiye kapalı")).toBeVisible();
+  }
 
   // 9 — satıcı A raporu
   const rapor = async (ciro: string, hakedis: string) => {
@@ -134,7 +139,7 @@ test("kabul senaryosu (F-11)", async ({ page, browser }) => {
     const satir = a.locator("tbody tr").first();
     await expect(satir).toContainText(ciro);
     await expect(satir).toContainText(hakedis);
-    await expect(satir).toContainText("₺714.000,00");
+    if (CARI_ACIK) await expect(satir).toContainText("₺714.000,00");
   };
   await rapor("₺595.000,00", "₺29.750,00");
 
@@ -180,10 +185,12 @@ test("kabul senaryosu (F-11)", async ({ page, browser }) => {
   expect(await tutarlar(bayiId)).toEqual([{ type: "SEVKIYAT", direction: "BORC", amount: "36000.00" }]);
   expect((await sorgu<{ c: string | null }>(`SELECT si."commissionRate"::text AS c FROM "ShipmentItem" si JOIN "Shipment" s ON s.id = si."shipmentId" JOIN "Order" o ON o.id = s."orderId" WHERE o."doctorId" = $1`, [bayiId]))[0].c).toBeNull();
 
-  await tahsil(bayiAdi, "20000");
-  await page.goto(`/dealers/${bayiId}`);
-  await expect(page.getByText("Bayi borçlu")).toBeVisible();
-  await expect(page.getByText("₺16.000,00").first()).toBeVisible();
+  if (CARI_ACIK) {
+    await tahsil(bayiAdi, "20000");
+    await page.goto(`/dealers/${bayiId}`);
+    await expect(page.getByText("Bayi borçlu")).toBeVisible();
+    await expect(page.getByText("₺16.000,00").first()).toBeVisible();
+  }
   expect(await stok()).toBe("350"); // 1000 − 700 + 100 iade − 50
 
   // Bayi satıcısızdır: A'nın raporu değişmez.

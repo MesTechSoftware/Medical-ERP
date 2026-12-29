@@ -1,9 +1,12 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "@/lib/db";
 import { hesaplaDoktorRisk, hesaplaDoktorRiskleri, riskBilgileri } from "@/lib/doctor-cari";
 import { bildirimMetni } from "@/lib/sozluk";
 import { referansVeri, yeniDoktorVerisi } from "../../test/integration/referans";
+
+// Cari takibi modülü açıkken (KARARLAR §5.26); kapalı hâl: cari-takip-kapali.itest.ts.
+vi.mock("@/lib/modul", () => ({ modulAcikMi: () => true }));
 
 // `hesaplaDoktorRisk(doktor)` — KABUL_KRITERLERI A-12-1…A-12-4; toplu sürüm A-12-5.
 

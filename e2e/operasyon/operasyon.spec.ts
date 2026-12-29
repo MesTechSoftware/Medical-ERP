@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { Client } from "pg";
-import { aramaliSec, sorgu, stoksuzSiparis, sevkKartiAc } from "../helpers";
+import { CARI_ACIK, aramaliSec, sorgu, stoksuzSiparis, sevkKartiAc } from "../helpers";
 
 /**
  * D-2-1 — OPERASYON ekran matrisi (D-2 §(1) ve 17.10 eki). Oturum `auth.setup.ts`'te
@@ -48,7 +48,7 @@ test("dashboard KPI'ları: Ciro ve Tahsilat yok; bekleyen, kargolanacak, kritik 
 test("dashboard: sayfa şeridi yalnız OPERASYON'un sayfaları (8); aktivite akışı ve onay istisnası yok (D-2)", async ({ page }) => {
   await page.goto("/dashboard");
   const kutular = page.locator("[data-sayfa-seridi] a");
-  await expect(kutular).toHaveCount(8);
+  await expect(kutular).toHaveCount(CARI_ACIK ? 8 : 7);
   expect(await kutular.evaluateAll((a) => a.map((e) => e.getAttribute("href")))).toEqual([
     "/orders",
     "/shipping",
@@ -56,7 +56,7 @@ test("dashboard: sayfa şeridi yalnız OPERASYON'un sayfaları (8); aktivite ak�
     "/products",
     "/doctors",
     "/dealers",
-    "/collections",
+    ...(CARI_ACIK ? ["/collections"] : []),
     "/users",
   ]);
   await expect(page.getByRole("region", { name: "Son hareketler" })).toHaveCount(0);

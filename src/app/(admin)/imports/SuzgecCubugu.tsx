@@ -6,6 +6,7 @@ import { AcilirPanel } from "@/components/liste/AcilirPanel";
 import { SuzgecFormu } from "@/components/liste/SuzgecFormu";
 import { KONTROL_TEK_SATIR, buton } from "@/components/stil";
 import { VERI_TIPI_ADI } from "@/lib/ice-aktarim/adlar";
+import { modulAcikMi } from "@/lib/modul";
 import { durumSekmeleri, etkinSuzgecler, partiAdresi, type PartiSuzgeci } from "@/lib/ice-aktarim-listesi/suzgec";
 import { SuzgecAlani } from "@/components/liste/SuzgecAlani";
 
@@ -37,7 +38,9 @@ export function SuzgecCubugu({ suzgec, per, sutunMenusu }: { suzgec: PartiSuzgec
               <SuzgecAlani id="parti-tur" etiket="Tür">
                 <select id="parti-tur" name="tur" defaultValue={suzgec.tur ?? ""} className={KONTROL_TEK_SATIR}>
                   <option value="">Tümü</option>
-                  {Object.entries(VERI_TIPI_ADI).map(([kod, ad]) => (
+                  {Object.entries(VERI_TIPI_ADI)
+                    .filter(([kod]) => kod !== "ACILIS_BAKIYESI" || modulAcikMi("receivables"))
+                    .map(([kod, ad]) => (
                     <option key={kod} value={kod}>
                       {ad}
                     </option>

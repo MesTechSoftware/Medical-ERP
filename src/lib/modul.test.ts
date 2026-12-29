@@ -10,6 +10,10 @@ describe("modulAcikMi", () => {
     expect(modulAcikMi("congress")).toBe(true);
   });
 
+  it("cari takibi kapalı teslim edilir (X-11-3, KARARLAR §5.26)", () => {
+    expect(modulAcikMi("receivables")).toBe(false);
+  });
+
   it("değeri policy.modules'tan okur (§1.3-1)", () => {
     for (const kod of Object.keys(policy.modules) as (keyof typeof policy.modules)[]) {
       expect(modulAcikMi(kod)).toBe(policy.modules[kod]);

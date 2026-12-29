@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { iskeletGercekleEslesir, iskeletiAc } from "../helpers";
+import { CARI_ACIK, iskeletGercekleEslesir, iskeletiAc } from "../helpers";
 
 /**
  * ADR-009 — masaüstü (fare) compact ritim: tablo satırı, başlık ve araç çubuğu 32 px;
@@ -26,7 +26,7 @@ test("masaüstünde kutucuk alanı büyümez", async ({ page }) => {
   expect((await alan.boundingBox())!.height).toBeLessThan(32);
 });
 
-for (const yol of ["/dashboard", "/orders", "/doctors", "/stock", "/audit-logs", "/collections", "/imports"]) {
+for (const yol of ["/dashboard", "/orders", "/doctors", "/stock", "/audit-logs", ...(CARI_ACIK ? ["/collections"] : []), "/imports"]) {
   test(`masaüstünde ${yol} yatay kaymaz`, async ({ page }) => {
     await page.goto(yol);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -122,7 +122,7 @@ test.describe("yükleme iskeleti ve hareket", () => {
 });
 
 /** Sayısal sütun başlığı değeriyle aynı yöne hizalı kalır (başlık solda, değer sağda kayması). */
-for (const yol of ["/products", "/stock", "/price-lists", "/users", "/doctors", "/orders", "/shipping", "/collections", "/approvals"]) {
+for (const yol of ["/products", "/stock", "/price-lists", "/users", "/doctors", "/orders", "/shipping", ...(CARI_ACIK ? ["/collections"] : []), "/approvals"]) {
   test(`${yol} tablo başlıkları sütun değerleriyle hizalı`, async ({ page }) => {
     await page.goto(yol);
     await expect(page.locator("table").first()).toBeVisible();

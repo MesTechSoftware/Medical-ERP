@@ -1530,6 +1530,7 @@ ekibin** yaptığı iş değildir.
 > stok düzeltme · tahsilat · fiyatlandırma ve barem · satıcı primi · belge numaralandırma ·
 > dışa aktarım (**altı veri seti, fatura hazırlık dâhil**) · roller ve oturum · hata ve uyarı
 > yüzeyi.
+> *→ 29.12.2026: doktor carisi bakiyesi ve tahsilat çekirdekten çıktı, kapatılabilir modül oldu (`modules.receivables`) — bkz. §5.26.*
 > **Opsiyonel modül:** kongre ve teşvik (K-6) · bildirim kademe 1+ (D-1) · kargo API (D-3) ·
 > dış sistem entegrasyonu / e-Fatura (K-4 §4) · izlenebilirlik (K-10) · KVKK veri imha
 > paketi (C-3 Faz 2) · **bayi paneli (D-2 §6)**.
@@ -4499,6 +4500,7 @@ Bugünkü şemada da karşılığı yok: cari, `Order` ve `DoctorPayment` üzeri
 
 > **KARAR (X-11):** **`CariHareket` yeni çekirdek tablodur.** *(Değerlendirilen (b) — tablo yok,
 > bakiye belgelerin toplamı, `ACL`/`VDF` için ayrı belge tabloları — reddedildi.)*
+> *→ 29.12.2026: tablo çekirdekte kalır ve yazılmayı sürdürür; okunduğu ekran ve işlemler `modules.receivables` modülüne bağlandı — bkz. §5.26.*
 >
 > **Gerekçe (Veysel, 16.09.2026):** Bu kitap `CariHareket`'in varlığını temel bir doğru olarak
 > kabul ediyor. `CariHareket.vade_tarihi` kolonu ile `ACILIS` ve `VADE_FARKI` hareket tipleri
@@ -5454,6 +5456,15 @@ güncelleme notlarıyla X-8-2, X-8-4, X-8-5, K-6-2, K-6-3, K-6-4, K-6-6, K-6-8, 
 > · Değer yalnız `YONETICI`'ye görünür. Diğer rollere sınırın tutarı bildirilmez.
 > · Yüzdelik iskonto sınırının (`pricing.iskontoTavani`) yerine geçer. Eski `ISKONTO_TAVANI` onay kayıtları geçerli ve
 >   okunabilir kalır.
+
+> **✅ Ek (29.12.2026 · ürün sahibi kararı) — cari takibi kapatılabilir modüldür.**
+> · Cari bakiye ve tahsilat §1.3 (12)'deki çekirdek listesinden çıkar; `modules.receivables` anahtarına bağlanır ve
+>   kapalı teslim edilir (demo dahil).
+> · Kapalıyken tahsilat, bakiye, risk, kredi limiti, vade farkı, ters kayıt, vade değişikliği, açılış bakiyesi ve ilgili
+>   dışa aktarımlar hiçbir rolde görünmez ve çalışmaz. Vade günü görünür kalır; kayıtlı kredi limiti silinmez.
+> · Sevkiyat ve iade cari hareket yazmaya devam eder.
+> · Sonradan açılırsa eski bakiye kullanılmaz: açılış günü için her cariye, o güne kadarki sistem bakiyesini gerçek
+>   bakiyeye getiren açılış kaydı girilir. Bu yapılmadan modül açılmaz (adımlar: `RUNBOOK.md` §3).
 
 ---
 

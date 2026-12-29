@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { requireStaff } from "@/lib/session";
 import { LinkButton, PageHeader } from "@/components/ui";
 import { ListeSayfalama } from "@/components/liste/ListeSayfalama";
 import { SutunSecici } from "@/components/liste/SutunSecici";
 import { gizliSutunlar } from "@/lib/liste/sutun-tercihi";
 import { kpiGetir } from "@/lib/kpi/getir";
+import { modulAcikMi } from "@/lib/modul";
 import { sayfaCoz, sayfaDisi } from "@/lib/liste/sayfa";
 import { tahsilatKpileri, tahsilatListesi, tahsilatPaneli } from "@/lib/tahsilat-listesi/sorgu";
 import { suzgecCoz, tahsilatAdresi, type Parametreler } from "@/lib/tahsilat-listesi/suzgec";
@@ -19,10 +20,12 @@ import { kpiAraligi } from "@/lib/liste/parametreler";
 /**
  * Tahsilatlar (spec Ü-26): dönemin tahsilatı ve yöntem kırılımı, süzgeçli liste ve toplamı, tahsilat paneli
  * (donmuş komisyon, carinin bakiyesi, gerekçeli iptal). Yeni tahsilat `/collections/new`'dedir.
+ * Cari takibi kapalıyken bulunamadı (KARARLAR §5.26).
  */
 export const metadata: Metadata = { title: "Tahsilatlar" };
 
 export default async function CollectionsPage({ searchParams }: { searchParams: Promise<Parametreler> }) {
+  if (!modulAcikMi("receivables")) notFound();
   const session = await requireStaff();
   const params = await searchParams;
   const bugun = yerelGunMetni(simdi());

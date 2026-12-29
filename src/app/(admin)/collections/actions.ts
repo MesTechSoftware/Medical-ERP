@@ -1,11 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { notFound } from "next/navigation";
 import { cariEkranlariniTazele } from "@/lib/cari-tazele";
 import { prisma } from "@/lib/db";
 import { requireAdmin, requireStaff } from "@/lib/session";
 import { amountSchema } from "@/lib/validation";
 import { AUDIT_ACTIONS, createAuditLog } from "@/lib/audit";
+import { modulAcikMi } from "@/lib/modul";
 import { simdi } from "@/lib/zaman";
 import { IsHatasi } from "@/lib/hata";
 import { type Bildirim, type IslemSonucu, basarili, engel, gerekceEngeli, sonucOlustur } from "@/lib/sonuc";
@@ -30,6 +32,7 @@ export async function recordCollection(
   _prev: unknown,
   formData: FormData
 ): Promise<IslemSonucu> {
+  if (!modulAcikMi("receivables")) notFound();
   const session = await requireStaff();
 
   const doctorId = (formData.get("doctorId") as string)?.trim();
@@ -85,6 +88,7 @@ export async function cancelCollection(
   _prev: unknown,
   formData: FormData
 ): Promise<IslemSonucu> {
+  if (!modulAcikMi("receivables")) notFound();
   const session = await requireStaff();
   const paymentId = (formData.get("paymentId") as string)?.trim();
   const reason = ((formData.get("reason") as string) || "").trim();
@@ -146,6 +150,7 @@ export async function changeDueDate(
   _prev: unknown,
   formData: FormData
 ): Promise<IslemSonucu> {
+  if (!modulAcikMi("receivables")) notFound();
   const session = await requireAdmin();
 
   const ledgerEntryId = (formData.get("ledgerEntryId") as string)?.trim();

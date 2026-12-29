@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { SEED_SELLER_NAME, sorgu } from "../helpers";
+import { CARI_ACIK, SEED_SELLER_NAME, sorgu } from "../helpers";
 
 /** Ü-27 — Raporlar: doktor ciro sıralaması (X-1-2) — satıcıdan süzgeç, dönem değişince süzgeç korunur, sütun seçici. */
 
@@ -123,15 +123,18 @@ test("sekmeler Tümü · Doktorlar · Bayiler; geçişte dönem korunur; başlı
   await expect(page.getByRole("form", { name: "Rapor süzgeci" }).getByLabel("Satıcı (carinin sahibi)")).toBeDisabled();
 });
 
+/** Kart cari takibi kapalıyken yoktur. */
+const tahsilatTutari = async (page: Page) => (CARI_ACIK ? kartTutari(page, "Dönem Tahsilatı") : 0);
+
 test("Doktorlar ve Bayiler sekmesinin cirosu Tümü'nün kırılım parçasıdır; ciro, tahsilat ve iade toplamı Tümü'dür", async ({ page }) => {
   await page.goto("/reports?donem=tum");
   const kirilim = await page.locator("[data-kirilim]").innerText();
   const parca = (sinif: string) => kurus(new RegExp(`${sinif} ([-−]?₺[\\d.]+,\\d{2})`).exec(kirilim)![1]);
-  const tum = { ciro: await kartTutari(page, "Dönem Cirosu"), tahsilat: await kartTutari(page, "Dönem Tahsilatı"), iade: await kartTutari(page, "Dönem İadesi") };
+  const tum = { ciro: await kartTutari(page, "Dönem Cirosu"), tahsilat: await tahsilatTutari(page), iade: await kartTutari(page, "Dönem İadesi") };
 
   const sekme = async (sinif: string) => {
     await page.goto(`/reports?donem=tum&sinif=${sinif}`);
-    return { ciro: await kartTutari(page, "Dönem Cirosu"), tahsilat: await kartTutari(page, "Dönem Tahsilatı"), iade: await kartTutari(page, "Dönem İadesi") };
+    return { ciro: await kartTutari(page, "Dönem Cirosu"), tahsilat: await tahsilatTutari(page), iade: await kartTutari(page, "Dönem İadesi") };
   };
   const doktor = await sekme("DOKTOR");
   const bayi = await sekme("BAYI");

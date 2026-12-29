@@ -85,3 +85,21 @@ Bu dosya **demo** kurulumudur; canlı kurulum değildir (imaj geliştirme bağı
 | PostgreSQL portu | Compose dosyasında eşleme yok |
 
 Sunucu tarafı (yukarıdaki liste) **doğrulanmadı**.
+
+## 3. Cari takibini sonradan açma
+
+Cari takibi kapalı teslim edilir (`src/lib/policy.ts`, `modules.receivables: false` — KARARLAR §5.26). Kapalıyken
+sevkiyat ve iade cari hareket yazmayı sürdürür, tahsilat girilmez; bu yüzden sistemdeki bakiye gerçek bakiye değildir.
+**Aşağıdaki adımlar bitmeden modül canlıda açılmaz.** Adımlar henüz gerçek veriyle denenmedi.
+
+1. Açılış gününü belirle. O gün sevkiyat, iade ve sipariş girişini durdur ve yedek al (§1.1).
+2. Yedeği ayrı bir veritabanına geri yükle (§1.2). Bu kopyada anahtarı `true` yapıp uygulamayı çalıştır.
+3. Kopyada cari listesinden her carinin sistem bakiyesini ve yönünü al.
+4. Her cari için gerçek bakiyeyi muhasebeden al ve farkı bul: gerçek bakiye − sistem bakiyesi (borç artı, alacak eksi).
+5. Farkı içe aktarım dosyasına yaz: artı fark `BORC`, eksi fark `ALACAK`, tutar her zaman artı. Farkı sıfır olan cari
+   dosyaya girmez. Carinin çevrilmemiş açılış hareketi varsa önce cari detayından ters kayıtla çevrilir.
+6. Dosyayı kopyada "Açılış bakiyesi" türüyle yükle. Her carinin bakiyesi gerçek bakiyeyle kuruşu kuruşuna aynı olmalı;
+   değilse canlıya geçme.
+7. Kopyada kayıtlı kredi limitlerini ve vadesi geçmiş borç uyarılarını gözden geçir; ikisi de açılışla yeniden çalışır.
+8. Canlıda anahtarı `true` yap, dağıt, kullanıcılar girmeden aynı dosyayı yükle ve 6. adımdaki karşılaştırmayı tekrarla.
+   Açılış partisi geri alınmaz; düzeltme ters kayıtla yapılır.

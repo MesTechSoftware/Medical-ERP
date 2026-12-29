@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "@/lib/db";
 import { xlsxKitap } from "@/lib/disa-aktarim-yazici";
@@ -6,6 +6,9 @@ import { calistirIceAktarim, partiGeriAl, sablonUret } from "@/lib/ice-aktarim";
 import { CARI_TANIMI } from "@/lib/ice-aktarim/cari";
 import { xlsxIlkSayfa } from "@/lib/xlsx-okuyucu";
 import { referansVeri, yeniDoktorVerisi } from "../../../test/integration/referans";
+
+// Cari takibi modülü açıkken (KARARLAR §5.26); kapalı hâl: cari-takip-kapali.itest.ts.
+vi.mock("@/lib/modul", () => ({ modulAcikMi: () => true }));
 
 // X-16-1 · D-6-1 — CARI içe aktarımı: elle girişin toplu hâli, dosya düzeyi sert kısıt, kısmi yazma yok,
 // önizleme özeti, parti ve geri alma.

@@ -1,4 +1,5 @@
 import { cariAcmaDenetle, cariAcmaYaz, type DenetlenmisCari } from "@/lib/cari";
+import { modulAcikMi } from "@/lib/modul";
 import { tryNormalizePhone } from "@/lib/phone";
 import { sert, type Bildirim } from "@/lib/sonuc";
 import { BRUT, TABAN_ETIKETI } from "@/lib/taban";
@@ -9,7 +10,7 @@ import { satirBildirimi, type IceAktarimTanimi, type Kolon } from "./tanim";
  * `cariAcmaDenetle()`'dir; burada yalnız çözümleyiciler (satıcı e-postası → id, liste kodu → id),
  * dosya içi telefon tekilliği (küme kuralı) ve özet vardır.
  */
-const KOLONLAR: readonly Kolon[] = [
+const HEPSI: readonly Kolon[] = [
   { baslik: "Hesap sınıfı", alan: "accountClass", zorunlu: true, izinli: ["DOKTOR", "BAYI"], aciklama: "Doktor ya da bayi. Boş bırakılamaz; varsayılanı yoktur.", ornek: "DOKTOR", kaynak: "X-8 §(1)/(6)" },
   { baslik: "Ad Soyad / Ünvan", alan: "fullName", zorunlu: true, aciklama: "Doktorun adı soyadı ya da bayinin ünvanı.", ornek: "Ayşe Yılmaz", kaynak: "FR-01" },
   { baslik: "Unvan", alan: "title", zorunlu: false, aciklama: "Prof. Dr., Op. Dr. …", ornek: "Op. Dr.", kaynak: "FR-01" },
@@ -32,6 +33,8 @@ const KOLONLAR: readonly Kolon[] = [
   { baslik: "Fatura il", alan: "invoiceCity", zorunlu: false, aciklama: "", ornek: "", kaynak: "A-13 §(4)" },
   { baslik: "Muhasebe kodu", alan: "accountingCode", zorunlu: false, aciklama: "Salt kayıt.", ornek: "120.01.001", kaynak: "C-2" },
 ];
+/** Cari takibi kapalıyken kredi limiti kolonu yoktur (KARARLAR §5.26). */
+const KOLONLAR = HEPSI.filter((k) => k.alan !== "creditLimit" || modulAcikMi("receivables"));
 
 export const CARI_TANIMI: IceAktarimTanimi<DenetlenmisCari> = {
   tur: "CARI",

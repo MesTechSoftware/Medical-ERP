@@ -1,8 +1,10 @@
 import { test, expect } from "@playwright/test";
+import { CARI_ACIK, CARI_KAPALI_NOTU } from "../helpers";
 
 /** Ü-42 (M5): Raporum dönem tahsilatları tablosu ve sipariş durum çizelgesi — satıcı ekranları. */
 
 test("Raporum Dönem Tahsilatları tablosu: Tutar sütunu, indirme yok (D-2-5)", async ({ page }) => {
+  test.skip(!CARI_ACIK, CARI_KAPALI_NOTU);
   await page.goto("/my-report");
   const tablo = page.getByRole("table", { name: "Dönem tahsilatları" });
   await expect(tablo).toBeVisible();

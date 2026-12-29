@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { Client } from "pg";
+import { CARI_ACIK } from "../helpers";
 
 /**
  * FR-10: Doktor detayı — cari, sipariş/tahsilat geçmişi.
@@ -34,13 +35,11 @@ test("FR-10: doktor detayı cariyi gösterir; kongre defteri ve vadesi geçmiş 
   const doctor = await pickDoctor();
   await page.goto(`/doctors/${doctor.id}`);
 
-  await expect(page.getByText("Cari Bakiye")).toBeVisible();
+  if (CARI_ACIK) await expect(page.getByText("Cari Bakiye")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Sipariş Geçmişi" })
   ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Tahsilat Geçmişi" })
-  ).toBeVisible();
+  if (CARI_ACIK) await expect(page.getByRole("heading", { name: "Tahsilat Geçmişi" })).toBeVisible();
   // GÇ-5: doktorda teşvik anlamı taşıyan bakiye gösterilmez.
   await expect(page.getByText("Kongre Bakiyesi")).toHaveCount(0);
   // X-6 §(7): vadesi geçmiş TUTAR gösterilmez — kalıcı.

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { sorgu } from "../helpers";
+import { CARI_ACIK, sorgu } from "../helpers";
 
 /**
  * Bayiler ayrı ekran (KARARLAR §5.25 (a)–(g)) — yönetici: menü, liste, sütunlar, KPI, süzgeç, bakiye metni ve
@@ -36,7 +36,7 @@ test("sütunlar Ünvan · Şehir/Bölge · Telefon · Fiyat listesi · Sipariş 
     "Fiyat Listesi",
     "Sipariş",
     "Son Sipariş",
-    "Bakiye (KDV dahil)",
+    ...(CARI_ACIK ? ["Bakiye (KDV dahil)"] : []),
     "Durum",
   ]);
   await expect(page.getByRole("columnheader", { name: "Sorumlu Satıcı" })).toHaveCount(0);
@@ -52,7 +52,7 @@ test("fiyat listesi ve bayi bakiye metni satırda (X-8-12, X-8-13)", async ({ pa
   await page.goto("/dealers?per=100");
   if (b) await expect(satir(page, b.fullName).getByText(new RegExp(`^${b.code} — `))).toBeVisible();
   const ilk = page.locator("tbody tr").first();
-  await expect(ilk.getByText(/^(Bayi borçlu|Bayi alacaklı|Bakiye kapalı)$/)).toBeVisible();
+  if (CARI_ACIK) await expect(ilk.getByText(/^(Bayi borçlu|Bayi alacaklı|Bakiye kapalı)$/)).toBeVisible();
   await expect(page.locator("tbody").getByText(/^Doktor (borçlu|alacaklı)/)).toHaveCount(0);
 });
 
@@ -123,13 +123,13 @@ test("bayi paneli: Klinik, Sorumlu satıcı, Devir geçmişi yok; bağlantılar 
   const panel = page.getByRole("dialog", { name: new RegExp(b.fullName) });
   await expect(panel).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/dealers\\?detay=${b.id}$`));
-  for (const bolum of ["Kimlik ve iletişim", "Cari özeti", "Son siparişler", "Son cari hareketler"]) {
+  for (const bolum of ["Kimlik ve iletişim", "Son siparişler", ...(CARI_ACIK ? ["Cari özeti", "Son cari hareketler"] : [])]) {
     await expect(panel.getByRole("region", { name: bolum })).toBeVisible();
   }
   await expect(panel.getByRole("region", { name: "Devir geçmişi" })).toHaveCount(0);
   await expect(panel.getByText("Sorumlu satıcı")).toHaveCount(0);
   await expect(panel.getByText("Klinik", { exact: true })).toHaveCount(0);
-  await expect(panel.getByText(/^(Bayi borçlu|Bayi alacaklı|Bakiye kapalı)$/)).toBeVisible();
+  if (CARI_ACIK) await expect(panel.getByText(/^(Bayi borçlu|Bayi alacaklı|Bakiye kapalı)$/)).toBeVisible();
   await expect(panel.getByRole("link", { name: "Tam detaya git" })).toHaveAttribute("href", `/dealers/${b.id}`);
   await expect(panel.getByRole("link", { name: "Düzenle" })).toHaveAttribute("href", `/dealers/${b.id}/edit`);
 });

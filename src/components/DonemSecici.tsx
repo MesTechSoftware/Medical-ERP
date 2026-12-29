@@ -2,11 +2,12 @@ import Link from "next/link";
 import { KONTROL_TEK_SATIR, buton } from "@/components/stil";
 import { Ikon } from "@/components/Ikon";
 import { SuzgecFormu } from "@/components/liste/SuzgecFormu";
+import { modulAcikMi } from "@/lib/modul";
 
 /** Seçicinin altındaki açıklama — iskelet (`DonemSeciciIskeleti`) aynı metni kullanır. */
 export function donemAciklamasi(anahtar: string): string {
   const donem = anahtar === "tum" ? "Tüm zamanlar gösteriliyor." : `${anahtar} ayı gösteriliyor.`;
-  return `${donem} Ciro sevkiyat, tahsilat tahsilat tarihine göre.`;
+  return `${donem} Ciro sevkiyat${modulAcikMi("receivables") ? ", tahsilat tahsilat" : ""} tarihine göre.`;
 }
 
 /**

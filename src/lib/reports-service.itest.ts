@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import Decimal from "decimal.js";
 import { prisma } from "@/lib/db";
@@ -9,6 +9,9 @@ import { SIPARIS_SATIRI, siparisToplami } from "@/lib/siparis";
 import { TUM_ZAMANLAR } from "@/lib/zaman";
 import { sonAylar } from "@/lib/donem";
 import { referansVeri, yeniDoktorVerisi } from "../../test/integration/referans";
+
+// Cari takibi modülü açıkken (KARARLAR §5.26); kapalı hâl: cari-takip-kapali.itest.ts.
+vi.mock("@/lib/modul", () => ({ modulAcikMi: () => true }));
 
 // X-1-1 · X-14-1 · D-4-1. Satıcı raporu dönem zorunlu, yarı açık aralık alır ve satıcı
 // başına üç mutlak sayı döner: ciro (matrah, sevkiyat tarihi), hakediş (matrah × donmuş
@@ -258,8 +261,8 @@ describe("satıcı raporu — dönem tahsilatı (X-1 17.10 eki)", () => {
     await tahsilat(d1.id, "7777.00", EKIM.bitis);
     await tahsilat(d2.id, "700.00", new Date("2026-10-10T10:00:00Z"));
 
-    expect((await satiri(yonetici(), EKIM, "Ali")).tahsilat.toFixed(2)).toBe("3500.50");
-    expect((await satiri(yonetici(), EKIM, "Veli")).tahsilat.toFixed(2)).toBe("700.00");
+    expect((await satiri(yonetici(), EKIM, "Ali")).tahsilat!.toFixed(2)).toBe("3500.50");
+    expect((await satiri(yonetici(), EKIM, "Veli")).tahsilat!.toFixed(2)).toBe("700.00");
   });
 
   it("tahsilat anındaki sahibe sayılır; devir geçmiş tahsilatı taşımaz", async () => {
@@ -272,9 +275,9 @@ describe("satıcı raporu — dönem tahsilatı (X-1 17.10 eki)", () => {
     await sahiplikVer(d.id, veli.id, new Date("2026-10-15T00:00:00Z"));
     await tahsilat(d.id, "40.00", new Date("2026-10-20T10:00:00Z"));
 
-    expect(once.tahsilat.toFixed(2)).toBe("100.00");
-    expect((await satiri(yonetici(), EKIM, "Ali")).tahsilat.toFixed(2)).toBe("100.00");
-    expect((await satiri(yonetici(), EKIM, "Veli")).tahsilat.toFixed(2)).toBe("40.00");
+    expect(once.tahsilat!.toFixed(2)).toBe("100.00");
+    expect((await satiri(yonetici(), EKIM, "Ali")).tahsilat!.toFixed(2)).toBe("100.00");
+    expect((await satiri(yonetici(), EKIM, "Veli")).tahsilat!.toFixed(2)).toBe("40.00");
   });
 
   it("ilk devirden önceki tahsilat, devirden önceki sahibe sayılır", async () => {
@@ -285,8 +288,8 @@ describe("satıcı raporu — dönem tahsilatı (X-1 17.10 eki)", () => {
     await tahsilat(d.id, "100.00", new Date("2026-10-05T10:00:00Z"));
     await sahiplikVer(d.id, veli.id, new Date("2026-10-15T00:00:00Z"));
 
-    expect((await satiri(yonetici(), EKIM, "Ali")).tahsilat.toFixed(2)).toBe("100.00");
-    expect((await satiri(yonetici(), EKIM, "Veli")).tahsilat.toFixed(2)).toBe("0.00");
+    expect((await satiri(yonetici(), EKIM, "Ali")).tahsilat!.toFixed(2)).toBe("100.00");
+    expect((await satiri(yonetici(), EKIM, "Veli")).tahsilat!.toFixed(2)).toBe("0.00");
   });
 
   it("tahsilat anında sahipsiz doktorun ve BAYI'nin tahsilatı hiçbir satıcıya sayılmaz", async () => {
@@ -298,7 +301,7 @@ describe("satıcı raporu — dönem tahsilatı (X-1 17.10 eki)", () => {
     const bayi = await doktor("Bayi A.Ş.", null, "BAYI");
     await tahsilat(bayi.id, "500.00", new Date("2026-10-12T10:00:00Z"));
 
-    expect((await satiri(yonetici(), EKIM, "Ali")).tahsilat.toFixed(2)).toBe("0.00");
+    expect((await satiri(yonetici(), EKIM, "Ali")).tahsilat!.toFixed(2)).toBe("0.00");
   });
 });
 

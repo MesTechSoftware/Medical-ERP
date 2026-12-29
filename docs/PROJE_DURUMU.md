@@ -11,6 +11,9 @@ _Son güncelleme: 2026-12-26 · Sürüm: 3.1 · Durum: **Faz 1A kapandı · Faz 
 > Bayiler sayfası ve kongre modülü (KARARLAR §5.24–§5.25). `asama1/canliya-hazirlik` dalında (henüz `main`'de değil):
 > numune sınırı (A-2-3), numune raporu (A-2-4), kullanılabilir stok (B-4-13), kapsamlı rol dalları (D-2-6), yedek
 > betiği düzeltmeleri ve `docs/RUNBOOK.md`. Kapı sonuçları: `docs/ASAMA1_KONTROL_RAPORU.md`.
+> **29.12.2026 — aynı dalda:** şablonsuz fatura hazırlık dosyası ve iadeler (K-4), en düşük satış fiyatı (A-10), cari
+> takibinin kapatılabilir modül olması (`modules.receivables`, kapalı teslim — X-11-3…8). Kapalıyken aşağıda anlatılan
+> tahsilat, bakiye, risk ve kredi limiti ekranları görünmez.
 >
 > **13.10.2026 — Faz 1A kapanışı.** Dosya 16.09'dan beri güncellenmemişti; `CM`, C8, C9 ve
 > C10 hiç yansımamıştı (hâlâ `BigInt` kuruş, 25 model, eski migration ve "geri çekilecek"

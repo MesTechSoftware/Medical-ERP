@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { CARI_ACIK } from "../helpers";
 
 /**
  * Dashboard (brief "Tasarım 2. Tur Eki", ADR-010) — yönetici, 1280 px: istisna bandı, zaman
@@ -13,7 +14,7 @@ const SERIT = [
   "/products",
   "/doctors",
   "/dealers",
-  "/collections",
+  ...(CARI_ACIK ? ["/collections"] : []),
   "/price-lists",
   "/users",
   "/reports",

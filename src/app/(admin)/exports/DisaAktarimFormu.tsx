@@ -45,7 +45,7 @@ function indir(dosya: NonNullable<DisaAktarimSonucu["dosya"]>) {
  */
 export default function DisaAktarimFormu({ bugun }: { bugun: string }) {
   const [state, formAction] = useActionState<DisaAktarimSonucu | null, FormData>(disaAktar, null);
-  const [kod, setKod] = useState<VeriSeti>("CARI_HAREKET");
+  const [kod, setKod] = useState<VeriSeti>(VERI_SETLERI[0]);
   const [tumZamanlar, setTumZamanlar] = useState(false);
   // Kısayol alanların varsayılanını değiştirir; `surum` alanları yeniden kurar.
   const [aralik, setAralik] = useState({ baslangic: "", bitis: "", surum: 0 });

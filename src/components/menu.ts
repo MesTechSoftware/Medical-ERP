@@ -79,9 +79,9 @@ export const YALNIZ_YONETICI: ReadonlySet<string> = new Set([
 
 /**
  * Opsiyonel modülün sayfaları (K-9, §1.3): modül kapalıyken menüde yoktur (açık/kapalı yalnız `modulAcikMi`'den).
- * Dashboard özetine girmezler — kongre ilk sürümde dashboard'da yoktur (KARARLAR §5.24 (n)).
+ * Kongre dashboard özetine girmez (KARARLAR §5.24 (n)); Tahsilatlar'ın kutusu modülle birlikte açılır (§5.26).
  */
-export const MODUL_SAYFALARI: Readonly<Record<string, ModulKodu>> = { "/congress": "congress" };
+export const MODUL_SAYFALARI: Readonly<Record<string, ModulKodu>> = { "/congress": "congress", "/collections": "receivables" };
 
 const modulAcik = (href: string) => !(href in MODUL_SAYFALARI) || modulAcikMi(MODUL_SAYFALARI[href]);
 
@@ -97,7 +97,7 @@ export function gorunurGruplar(rol: Role, sayilar: Readonly<Record<string, numbe
 
 /**
  * Dashboard'daki sayfa özetlerinin sırası: önce iş akışı, sonra tanımlar ve yönetim. Menüdeki her sayfa (dashboard ve
- * modül sayfaları hariç) bir kez.
+ * kongre hariç) bir kez.
  */
 export const OZET_SIRASI = [
   "/orders",
@@ -118,7 +118,7 @@ export const OZET_SIRASI = [
 
 export type OzetSayfasi = (typeof OZET_SIRASI)[number];
 
-/** Rolün göreceği özetler, sırasıyla. Yalnız yöneticinin sayfaları OPERASYON'a hiç gelmez (okunmaz). */
+/** Rolün göreceği özetler, sırasıyla. Yalnız yöneticinin sayfaları OPERASYON'a, kapalı modülün sayfası kimseye gelmez (okunmaz). */
 export function gorunurOzetler(rol: Role): OzetSayfasi[] {
-  return OZET_SIRASI.filter((s) => rol === "YONETICI" || !YALNIZ_YONETICI.has(s));
+  return OZET_SIRASI.filter((s) => (rol === "YONETICI" || !YALNIZ_YONETICI.has(s)) && modulAcik(s));
 }

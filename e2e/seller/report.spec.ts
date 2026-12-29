@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { SEED_SELLER_NAME, kpiIskeletiEslesir, kpiKartlariTasmaz, yumusakGezinmeIsareti } from "../helpers";
+import { CARI_ACIK, SEED_SELLER_NAME, kpiIskeletiEslesir, kpiKartlariTasmaz, yumusakGezinmeIsareti } from "../helpers";
 
 /**
  * X-1-1 · D-2 §(1): satıcı kendi prim/hakedişini ekranda görür; kısıt sorgudadır —
@@ -22,13 +22,13 @@ test("Raporum KPI'ları satıcı kapsamında: Cirom, Hakedişim ve Tahsilatım t
   const kart = (ad: string) => page.getByRole("group", { name: ad, exact: true });
   await expect(kart("Cirom")).toContainText("KDV hariç");
   await expect(kart("Hakedişim")).toContainText("KDV hariç");
-  await expect(kart("Tahsilatım")).toContainText("KDV dahil");
+  if (CARI_ACIK) await expect(kart("Tahsilatım")).toContainText("KDV dahil");
   await expect(kart("Cirom")).toContainText("geçen ayın aynı günlerine göre");
   // KPI ve tablo ayrı yollardan okur (ciroOzeti / getSellerReports); kapsam aynıysa tutar aynıdır.
   const satir = page.locator("table").first().locator("tbody tr");
   await expect(satir).toHaveCount(1);
   const tutar = (metin: string) => metin.match(/₺[\d.]+,\d{2}/)?.[0];
-  for (const [ad, sutun] of [["Cirom", 1], ["Hakedişim", 2], ["Tahsilatım", 3]] as const) {
+  for (const [ad, sutun] of [["Cirom", 1], ["Hakedişim", 2], ...(CARI_ACIK ? [["Tahsilatım", 3] as const] : [])] as const) {
     expect(tutar(await kart(ad).innerText()), ad).toBe(tutar(await satir.locator("td").nth(sutun).innerText()));
   }
   await kpiKartlariTasmaz(page);
@@ -47,9 +47,9 @@ test("yönetim raporu satıcıya kapalıdır", async ({ page }) => {
 
 const siralama = (page: import("@playwright/test").Page) => page.getByRole("table", { name: "Doktorlarıma göre cirom" });
 
-test("4 kart (İadem dahil); doktor ciro sıralaması tüm zamanlarda satırlı ve sıra numaralı", async ({ page }) => {
+test("KPI kartları İadem dahil; doktor ciro sıralaması tüm zamanlarda satırlı ve sıra numaralı", async ({ page }) => {
   await page.goto("/my-report?donem=tum");
-  await expect(page.locator("[data-kpi-satiri] [role=group]")).toHaveCount(4);
+  await expect(page.locator("[data-kpi-satiri] [role=group]")).toHaveCount(CARI_ACIK ? 4 : 3);
   await expect(page.getByRole("group", { name: "İadem", exact: true })).toContainText("KDV hariç");
   const satirlar = siralama(page).locator("tbody tr");
   await expect(satirlar.first()).toBeVisible();

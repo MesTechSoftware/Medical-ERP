@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { xlsxKitap } from "../../src/lib/disa-aktarim-yazici";
-import { sorgu, stoksuzSiparis } from "../helpers";
+import { CARI_ACIK, CARI_KAPALI_NOTU, sorgu, stoksuzSiparis } from "../helpers";
 
 /** X-16-1 · D-6-1 — ekrandan cari içe aktarımı: şablon, önizleme, hatalı satır, yazma, geri alma. */
 const BASLIK = ["Hesap sınıfı", "Ad Soyad / Ünvan", "Klinik", "Bölge", "Telefon"];
@@ -55,6 +55,7 @@ test("şablon iner; hatalı satır yazmayı kapatır; hatasız dosya önizlenip 
 });
 
 test("açılış bakiyesi: özet brüt toplamları gösterir, yazılır, parti geri alınmaz (A-6-1, D-6-2)", async ({ page }) => {
+  test.skip(!CARI_ACIK, CARI_KAPALI_NOTU);
   const s = await stoksuzSiparis(); // yeni cari
   const [{ telefon }] = await sorgu<{ telefon: string }>(`SELECT "phoneNormalized" AS telefon FROM "Doctor" WHERE id = $1`, [s.doktorId]);
   await page.goto("/imports/new");

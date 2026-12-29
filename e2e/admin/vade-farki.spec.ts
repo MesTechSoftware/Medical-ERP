@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
-import { sorgu, stoksuzSiparis } from "../helpers";
+import { CARI_ACIK, CARI_KAPALI_NOTU, sorgu, stoksuzSiparis } from "../helpers";
+
+test.skip(!CARI_ACIK, CARI_KAPALI_NOTU);
 
 /** A-7-2 · X-11-2 — cari detayında elle vade farkı ve ters kaydı. */
 test("yönetici vade farkı ekler, hareketlerde görünür; ters kayıtla çevrilir (A-7-2, X-11-2)", async ({ page }) => {

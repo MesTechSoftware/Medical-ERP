@@ -6,7 +6,7 @@
 > Kod yeri, kriter metninde anılan fonksiyonun tanımlandığı dosyadır. Eski PRD matrisi (8 Ağustos 2026)
 > `docs/arsiv/TRACEABILITY_PRD_V2.md`'dedir.
 
-**Özet:** 239 KANITLI · 0 TESTSIZ · 0 YOK · 13 KAPSAM DIŞI — **TESTSIZ oranı %0.0** (Faz 1 çıkış sınırı %15; YOL_HARITASI §3).
+**Özet:** 245 KANITLI · 0 TESTSIZ · 0 YOK · 13 KAPSAM DIŞI — **TESTSIZ oranı %0.0** (Faz 1 çıkış sınırı %15; YOL_HARITASI §3).
 
 | Kriter | Karar | Durum | Kod yeri | Test | Kriter metni |
 |---|---|---|---|---|---|
@@ -169,7 +169,7 @@
 | D-4-1 | D-4 | KANITLI | — | `src/lib/reports-service.itest.ts` | Hakediş yalnız satırın matrahı ve satıra donmuş oranla hesaplanır; satıcının dönem cirosu, hedefi ya da kotası oranı değiştirmez — aynı s… |
 | D-5-1 | D-5 | KANITLI | `src/lib/disa-aktarim.ts`<br>`src/lib/satir-tutarlari.ts` | `src/lib/disa-aktarim.itest.ts`<br>`src/lib/disa-aktarim-yazici.test.ts`<br>`e2e/admin/disa-aktarim.spec.ts`<br>`src/lib/yetki.test.ts`<br>`e2e/operasyon/operasyon.spec.ts` | Dışa aktarım yalnız `calistirDisaAktarim()` ile çalışır ve `{ kolonlar, satirlar }` döner; format katmanı (XLSX, CSV) iş kavramı tanımaz.… |
 | D-5-2 | D-5 | KANITLI | — | `src/lib/disa-aktarim.itest.ts`<br>`src/lib/tek-cagri.test.ts` | Her dışa aktarım veritabanındaki kütüğe yazılır: zaman, kullanıcı kimliği, veri seti kodu, parametreler (dönem/gün, biçim), satır sayısı.… |
-| D-5-3 | D-5 | KANITLI | — | `src/lib/disa-aktarim-donem.test.ts`<br>`e2e/admin/disa-aktarim.spec.ts` | Dışa aktarım ekranı altı veri setini açıklamasıyla gösterir; dönem isteyen sette Bu ay, Geçen ay, Bu yıl ve Geçen yıl kısayolları İstanbu… |
+| D-5-3 | D-5 | KANITLI | — | `src/lib/disa-aktarim-donem.test.ts`<br>`e2e/admin/disa-aktarim.spec.ts` | Dışa aktarım ekranı altı veri setini (cari takibi kapalıyken dört — X-11-7) açıklamasıyla gösterir; dönem isteyen sette Bu ay, Geçen ay,… |
 | D-6-1 | D-6 | KANITLI | — | `src/lib/ice-aktarim/ice-aktarim.itest.ts`<br>`e2e/admin/ice-aktarim.spec.ts`<br>`src/lib/yetki.test.ts` | İçe aktarım üç aşamalıdır: doğrula → önizle → tek transaction'da yaz. "Yaz" yalnız hatasız önizlemeden sonra açılır ve aynı dosyayı yenid… |
 | D-6-2 | D-6 | KANITLI | — | `src/lib/ice-aktarim/acilis.itest.ts` | Açılış türlerinde (`ACILIS_BAKIYESI`, `ACILIS_STOGU`) doğrulama içe aktarım tanımının kendisidir (elle giriş yolu yok — X-16 §(1)); ikisi… |
 | E-1-1 | E-1 | KANITLI | `src/lib/stok.ts`<br>`src/lib/doctor-cari.ts` | `src/lib/zaman.test.ts`<br>`src/lib/kisitlar.itest.ts`<br>`src/lib/disa-aktarim.itest.ts` | Gün sınırı İstanbul takvim günüdür; `date` kolonları UTC gece yarısı olarak yazılır. Aralıklar yarı açıktır `[başlangıç, bitiş)`; tarih p… |
@@ -228,6 +228,12 @@
 | X-10-6 | X-10 | KANITLI | `src/lib/fiyat.ts` | `src/lib/fiyat-listesi-listesi/sorgu.itest.ts`<br>`e2e/admin/fiyat-listesi.spec.ts` | Fiyat listesi ekranının "Aktif liste" kartı `durum=aktif` süzgecinin satır sayısına eşittir; "Fiyatsız ürün" kartı, aktif ürünlerden vars… |
 | X-11-1 | X-11 | KANITLI | — | `src/app/(admin)/collections/collections.itest.ts`<br>`src/lib/sevkiyat.itest.ts`<br>`src/lib/tek-cagri.test.ts` | Borç ya da alacak doğuran her olay tek cari hareket satırı yazar: tutar pozitif, yön ayrı, kaynak belgenin numarasıyla ve belgeyle aynı t… |
 | X-11-2 | X-11 | KANITLI | — | `src/app/(admin)/doctors/cari-hareket.itest.ts`<br>`e2e/admin/vade-farki.spec.ts` | Elle ters kayıt yalnız `ACILIS` ve `VADE_FARKI` hareketinde, yalnız `YONETICI` ve gerekçeyle yapılır: `TERS_KAYIT` ters yönde, aynı tutar… |
+| X-11-3 | X-11 | KANITLI | — | `src/lib/modul.test.ts`<br>`src/components/menu.test.ts`<br>`src/lib/cari-takip-kapali.itest.ts`<br>`e2e/admin/cari-takip-kapali.spec.ts` | Cari takibi (`modules.receivables`) kapalı teslim edilir (KARARLAR §5.26). Kapalıyken `/collections` ve `/collections/new` bulunamadı dön… |
+| X-11-4 | X-11 | KANITLI | — | `src/lib/cari-takip-kapali.itest.ts`<br>`e2e/admin/cari-takip-kapali.spec.ts` | Kapalıyken üç rolde de hiçbir menü sayfasında, cari detayında, panelinde ve formunda tahsilat, bakiye, risk ve kredi limiti görünmez; bu… |
+| X-11-5 | X-11 | KANITLI | — | `src/lib/cari-takip-kapali.itest.ts`<br>`src/lib/sevkiyat.itest.ts`<br>`src/lib/iade.itest.ts`<br>`e2e/admin/kabul-senaryosu.spec.ts` | Kapalıyken sevkiyat ve iade cari hareket yazmayı sürdürür; limit aşımı ve vadesi geçmiş borç uyarısı hiçbir akışta çıkmaz. |
+| X-11-6 | X-11 | KANITLI | — | `src/lib/cari-takip-kapali.itest.ts` | Kapalıyken cari düzeltilince kayıtlı kredi limiti değişmez; formla gönderilen limit yazılmaz ve değişiklik sayılmaz. Yeni cari limitsiz a… |
+| X-11-7 | X-11 | KANITLI | — | `src/lib/cari-takip-kapali.itest.ts`<br>`e2e/admin/disa-aktarim.spec.ts` | Kapalıyken cari hareket ve tahsilat dışa aktarımı, açılış bakiyesi içe aktarımı ve şablonu listelenmez; adıyla istenirse reddedilir ve kü… |
+| X-11-8 | X-11 | KANITLI | — | `src/app/(admin)/collections/collections.itest.ts`<br>`src/lib/risk.itest.ts`<br>`e2e/admin/collections.spec.ts` | Bakiye, tahsilat, risk, kredi limiti, vade farkı, ters kayıt, vade değişikliği ve açılış bakiyesi gösteren ya da yazan bütün kriterler (A… |
 | X-12-1 | X-12 | KANITLI | — | `src/lib/ice-aktarim/ice-aktarim.itest.ts`<br>`e2e/admin/ice-aktarim.spec.ts` | Parti geri alma yalnız `YONETICI`, gerekçe zorunlu, tek transaction; koşul partinin **tamamına** bakar (C-3 §(6)): bir kayıt bile belgeye… |
 | X-12-2 | X-12 | KANITLI | — | `src/lib/ice-aktarim-listesi/sorgu.itest.ts`<br>`e2e/admin/ice-aktarim-ekrani.spec.ts` | İçe aktarım ekranının kartları (parti, bu ay, geri alınabilir, geri alındı) açtıkları süzgecin satır sayısına eşittir; "geri alınabilir"… |
 | X-13-1 | X-13 | KANITLI | — | `src/lib/kapsam.itest.ts`<br>`src/lib/tek-cagri.test.ts` | `kapsamliDoktorlariGetir(kullanici)` doktor okumasının kapsamını **sorgu süzgeci** olarak döner. `SATICI`'ya yalnız sahibi olduğu `DOKTOR… |

@@ -89,8 +89,8 @@ K-A, K-B ve K-C 28.12.2026'da onaylandı, `KARARLAR.md` §5.26'ya işlendi (S1, 
 - `docker-compose.yml` ve `ERP_ANALIZ_PAKETI.md` değişmez, commit'e girmez. Commit'te Claude imzası yok.
 - Her iş ayrı commit'tir.
 
-**Sıra:** T1 → T2 → **DURAK: Zirve denemesi** → T4 → T3 → T5 → T6 → T8 → T7.
-T4 denemeyi beklemez; sonuç beklenirken yapılabilir. **T3 ve sonrası deneme sonucu ve onayın olmadan başlamaz.**
+**Sıra:** T1 → T2 → T4 → T3 → T5 → T6 → T8 → T7.
+Muhasebe programı denemesi 29.12.2026'da durak olmaktan çıktı (§7).
 
 ---
 
@@ -153,7 +153,9 @@ T4 denemeyi beklemez; sonuç beklenirken yapılabilir. **T3 ve sonrası deneme s
 **Riskler:** Program artı tutarlı iadeyi satış sanabilir; denemenin 4. sorusu bunu ölçer.
 **Geri alma:** Commit geri alınır; dosya yalnız satışa döner.
 
-## 7. DURAK — Zirve denemesi
+## 7. Muhasebe programı denemesi — durak kalktı
+
+**29.12.2026 (ürün sahibi):** Bu deneme işleri bekletmez. Sistem uygun dosyayı üretir; programda denemeyi müşteri yapar. Aşağıdaki sorular müşteri denemesinin kontrol listesidir; olumsuz sonuç ayrı iş olur.
 
 Ben uydurma veriyle dosyayı üretirim: **3 cari, 5 satış satırı, 1 iade**. Gerçek müşteri verisi kullanılmaz. Denemeyi sen ya da müşavir programda yapar.
 
@@ -163,12 +165,12 @@ Ben uydurma veriyle dosyayı üretirim: **3 cari, 5 satış satırı, 1 iade**. 
 | 2 | Cari, muhasebe koduyla doğru kartı buluyor mu? | Kod biçimi ya da ek sütun (ör. cari tipi) |
 | 3 | Matrah, KDV ve toplam kuruşu kuruşuna aynı mı? | Fark kaynağı bulunmadan ilerlenmez |
 | 4 | İade doğru tarafa yazılıyor mu? | Ayrı dosya ya da eksi tutar (S1) |
-| 5 | Kayıt e-Fatura olarak gönderilebiliyor mu? | **"Yalnız kayıt" ise T3'ten önce kapsam yeniden konuşulur** |
+| 5 | Kayıt e-Fatura olarak gönderilebiliyor mu? | "Yalnız kayıt" ise kapsam yeniden konuşulur |
 
-**Çıkış koşulu:** Beş cevap ve kullanılan program sürümü bu bölüme yazılır, sen "T3'e geç" dersin.
+Beş cevap ve kullanılan program sürümü gelince bu bölüme yazılır.
 
 - [x] Deneme dosyası üretildi (28.12.2026, depo dışında `zirve-denemesi/` klasörü)
-- [ ] Sonuç: *bekleniyor* — 29.12.2026: T3'ün kararları ve `medikal_test` sıfırlama izni verildi; T3 yalnız bu sonucu bekliyor
+- [ ] Müşteri denemesinin sonucu: *bekleniyor*
 
 ## 8. T4 — En düşük satış fiyatı
 
@@ -221,7 +223,7 @@ Ben uydurma veriyle dosyayı üretirim: **3 cari, 5 satış satırı, 1 iade**. 
 
 ## 9. T3 — Cari takibini kapatma
 
-**Amaç:** Kapalıyken bakiye ve tahsilat hiçbir rolde görünmez, adresten de açılmaz. **Ön koşul: §7 durağı geçildi**, K-D, S6, S7.
+**Amaç:** Kapalıyken bakiye ve tahsilat hiçbir rolde görünmez, adresten de açılmaz. **Ön koşul:** K-D, S6, S7 (29.12.2026'da verildi).
 
 **Değişecekler**
 - Anahtar: `policy.ts` (`modules.receivables: false`), `components/menu.ts` (`MODUL_SAYFALARI`, `gorunurOzetler`)
@@ -235,14 +237,14 @@ Ben uydurma veriyle dosyayı üretirim: **3 cari, 5 satış satırı, 1 iade**. 
 **Veri yapısı:** Şema değişmez, kayıt silinmez. Bakiye ve risk okumaları kapalıyken hiç çalıştırılmaz; ekranda gizlemekle yetinilmez.
 
 **Görevler**
-1. [ ] K-D'yi işle; §1.3, X-11, A-12 ve D-2 kriterlerine "modül açıkken" koşulunu ekle, kapalı hâl kriterlerini yaz.
-2. [ ] İki hâlin test düzenini kur: birim ve entegrasyonda `modulAcikMi` taklit edilir. e2e'de varsayılan koşu kapalı hâldir; açık hâl için geri alınan kongre koşusundaki yöntem (commit `a977f0e`) yeniden kullanılır.
-3. [ ] Sayfa ve işlemleri kapat; ardından menü ve sayfa şeridi.
-4. [ ] Uyarıları tek noktada kapat.
-5. [ ] Liste, panel, kart, dashboard ve raporlardan alanları çıkar.
-6. [ ] Kredi limiti gizliyken cari düzeltme kayıtlı limiti **korusun**.
-7. [ ] Aktarım türlerini kapat; adıyla gönderilen istek de reddedilsin.
-8. [ ] Sonradan açma adımlarını `RUNBOOK.md`'ye yaz.
+1. [x] K-D'yi işle; §1.3, X-11, A-12 ve D-2 kriterlerine "modül açıkken" koşulunu ekle, kapalı hâl kriterlerini yaz.
+2. [x] İki hâlin test düzenini kur: birim ve entegrasyonda `modulAcikMi` taklit edilir. e2e'de varsayılan koşu kapalı hâldir; açık hâl için geri alınan kongre koşusundaki yöntem (commit `a977f0e`) yeniden kullanılır.
+3. [x] Sayfa ve işlemleri kapat; ardından menü ve sayfa şeridi.
+4. [x] Uyarıları tek noktada kapat.
+5. [x] Liste, panel, kart, dashboard ve raporlardan alanları çıkar.
+6. [x] Kredi limiti gizliyken cari düzeltme kayıtlı limiti **korusun**.
+7. [x] Aktarım türlerini kapat; adıyla gönderilen istek de reddedilsin.
+8. [x] Sonradan açma adımlarını `RUNBOOK.md`'ye yaz.
 
 **Kabul kriterleri**
 - Üç rolde de menü, sayfa ve raporlarda tahsilat, bakiye, risk ve limit yoktur.
@@ -251,6 +253,8 @@ Ben uydurma veriyle dosyayı üretirim: **3 cari, 5 satış satırı, 1 iade**. 
 - Limit ya da vade uyarısı hiçbir akışta çıkmaz.
 - Cari düzeltilince kredi limiti değişmez.
 - Açık hâlde bütün mevcut davranış korunur.
+
+**Uygulama notu (29.12.2026):** Açık hâl e2e'si `npm run test:e2e:cari` ile koşar; modüle göre davranışı değişen spec'lerin hepsi iki hâlde de çalışır.
 
 **Testler:** `modul.test.ts`, `menu` testleri, `collections.itest.ts`, `risk.itest.ts`, `cari.itest.ts`, `disa-aktarim.itest.ts`, `ice-aktarim.itest.ts`, `yetki.test.ts`; e2e kapalı hâl üç rolde, açık hâl ayrı koşuda.
 **Riskler**

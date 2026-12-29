@@ -2,6 +2,7 @@ import type { ImportDataType } from "@/generated/prisma/enums";
 import { AUDIT_ACTIONS, createAuditLog } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { xlsxKitap, type Dogrulama } from "@/lib/disa-aktarim-yazici";
+import { modulAcikMi } from "@/lib/modul";
 import { policy } from "@/lib/policy";
 import { sert, sonucOlustur, type Bildirim, type IslemSonucu, type KuralKodu } from "@/lib/sonuc";
 import { XlsxHatasi, xlsxIlkSayfa } from "@/lib/xlsx-okuyucu";
@@ -23,7 +24,8 @@ export const TANIMLAR: Partial<Record<ImportDataType, IceAktarimTanimi<unknown>>
   CARI: CARI_TANIMI as IceAktarimTanimi<unknown>,
   URUN: URUN_TANIMI as IceAktarimTanimi<unknown>,
   FIYAT_LISTESI: FIYAT_LISTESI_TANIMI as IceAktarimTanimi<unknown>,
-  ACILIS_BAKIYESI: ACILIS_BAKIYESI_TANIMI as IceAktarimTanimi<unknown>,
+  // Cari takibi kapalıyken açılış bakiyesi alınmaz (KARARLAR §5.26).
+  ...(modulAcikMi("receivables") ? { ACILIS_BAKIYESI: ACILIS_BAKIYESI_TANIMI as IceAktarimTanimi<unknown> } : {}),
   ACILIS_STOGU: ACILIS_STOGU_TANIMI as IceAktarimTanimi<unknown>,
 };
 

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "@/lib/db";
 import { xlsxKitap } from "@/lib/disa-aktarim-yazici";
@@ -7,6 +7,9 @@ import { calistirIceAktarim, partiGeriAl } from "@/lib/ice-aktarim";
 import { hesaplaStok } from "@/lib/stok";
 import { takvimYili } from "@/lib/zaman";
 import { referansVeri, yeniDoktorVerisi } from "../../../test/integration/referans";
+
+// Cari takibi modülü açıkken (KARARLAR §5.26); kapalı hâl: cari-takip-kapali.itest.ts.
+vi.mock("@/lib/modul", () => ({ modulAcikMi: () => true }));
 
 // A-6-1 · D-6-2 · B-4-6 — açılış bakiyesi ve açılış stoğu içe aktarımı.
 

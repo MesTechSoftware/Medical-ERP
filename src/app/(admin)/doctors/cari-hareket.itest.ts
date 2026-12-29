@@ -6,6 +6,9 @@ import { sayilanBelgeler } from "@/lib/sayilan-belgeler";
 import { takvimYili } from "@/lib/zaman";
 import { referansVeri, yeniDoktorVerisi } from "../../../../test/integration/referans";
 
+// Cari takibi modülü açıkken (KARARLAR §5.26); kapalı hâl: cari-takip-kapali.itest.ts.
+vi.mock("@/lib/modul", () => ({ modulAcikMi: () => true }));
+
 // A-7-2 · X-11-2 — elle vade farkı ve açılış/vade farkı ters kaydı (yalnız yönetici).
 const h = vi.hoisted(() => ({ adminId: "" }));
 vi.mock("@/lib/session", () => ({ requireAdmin: async () => ({ user: { id: h.adminId, role: "YONETICI" } }) }));

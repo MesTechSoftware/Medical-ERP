@@ -30,6 +30,7 @@ const B7_ANAHTARLARI = [
   "finance.primOraniVarsayilan",
   "numune.siparisteUrunSiniri",
   "numune.doktorAylikSiniri",
+  "modules.receivables",
 ];
 
 function anahtarlar(obj: object, onEk = ""): string[] {
@@ -41,8 +42,8 @@ function anahtarlar(obj: object, onEk = ""): string[] {
 }
 
 describe("policy.ts — §B.7 sözleşmesi", () => {
-  it("tam olarak 24 anahtar taşır, adları §B.7 ile birebir", () => {
-    expect(B7_ANAHTARLARI).toHaveLength(24);
+  it("tam olarak 25 anahtar taşır, adları §B.7 ile birebir", () => {
+    expect(B7_ANAHTARLARI).toHaveLength(25);
     expect(anahtarlar(policy).sort()).toEqual([...B7_ANAHTARLARI].sort());
   });
 
@@ -54,6 +55,7 @@ describe("policy.ts — §B.7 sözleşmesi", () => {
     expect(policy.tax.varsayilanVergiOraniKodu).toBe("KDV20");
     expect(policy.kvkk.saklamaSuresiYil).toBe(10);
     expect(policy.modules.congress).toBe(true); // K-6 varsayılan revizyonu — KARARLAR §5.24 (g)
+    expect(policy.modules.receivables).toBe(false); // cari takibi kapalı teslim edilir — KARARLAR §5.26
     expect(policy.zaman.saatDilimi).toBe("Europe/Istanbul");
     expect(policy.numune).toEqual({ siparisteUrunSiniri: 2, doktorAylikSiniri: 5 }); // KARARLAR A-2 eki 26.12.2026
     expect(policy.auth.oturumHareketsizlikSaat).toBe(4);

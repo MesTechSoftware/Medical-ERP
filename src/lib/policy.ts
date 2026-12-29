@@ -73,6 +73,11 @@ export const policy = {
      * (YOL_HARITASI §5.2 kontrol listesi).
      */
     congress: true,
+    /**
+     * #26 — Cari takibi: bakiye, tahsilat, risk, kredi limiti, vade farkı (X-11, §1.3 (12) eki — KARARLAR §5.26).
+     * Kapalı teslim edilir; sevkiyat ve iade cari hareket yazmayı sürdürür. Açılmadan önce RUNBOOK §3.
+     */
+    receivables: false,
   },
   zaman: {
     /** #17 — Dilim adı, ofset değil (E-1). */

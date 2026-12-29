@@ -13,6 +13,9 @@ import { iadeYaz } from "@/lib/iade";
 import { bugun } from "@/lib/zaman";
 import { referansVeri, yeniDoktorVerisi } from "../../test/integration/referans";
 
+// Cari takibi modülü açıkken (KARARLAR §5.26); kapalı hâl: cari-takip-kapali.itest.ts.
+vi.mock("@/lib/modul", () => ({ modulAcikMi: () => true }));
+
 // D-5-1 · D-5-2 · K-4-1 — veri setleri, kütük, fatura hazırlık.
 const h = vi.hoisted(() => ({ adminId: "", sablon: null as unknown }));
 vi.mock("@/lib/session", () => ({

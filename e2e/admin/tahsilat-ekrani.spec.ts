@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
-import { kpiIskeletiEslesir, kpiKartlariTasmaz, sorgu, unique } from "../helpers";
+import { CARI_ACIK, CARI_KAPALI_NOTU, kpiIskeletiEslesir, kpiKartlariTasmaz, sorgu, unique } from "../helpers";
+
+test.skip(!CARI_ACIK, CARI_KAPALI_NOTU);
 
 /** Ü-26 — tahsilat ekranı: KPI = süzgeç toplamı (A-11-2), tahsilat paneli ve gerekçeli iptal (A-11-3), sütun seçici. */
 

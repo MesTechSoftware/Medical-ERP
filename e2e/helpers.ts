@@ -1,5 +1,13 @@
 import { type Locator, type Page, expect } from "@playwright/test";
 import { demoParola } from "../src/lib/demo-parola";
+import { policy } from "../src/lib/policy";
+
+/**
+ * Cari takibi modülü bu koşuda açık mı (KARARLAR §5.26). Kapalı teslim edilir; açık hâli `npm run test:e2e:cari` koşar:
+ * bu sabiti kullanan bütün dosyalar orada bir kez daha çalışır.
+ */
+export const CARI_ACIK: boolean = policy.modules.receivables;
+export const CARI_KAPALI_NOTU = "cari takibi kapalı; açık hâli npm run test:e2e:cari koşar";
 
 // Seed'lenen sabit kullanıcılar (prisma/seed.ts ile birebir).
 export const USERS = {

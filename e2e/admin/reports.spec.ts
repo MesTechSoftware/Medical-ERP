@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { yumusakGezinmeIsareti } from "../helpers";
+import { CARI_ACIK, yumusakGezinmeIsareti } from "../helpers";
 
 /**
  * Faz F — raporlar.
@@ -45,7 +45,7 @@ test("dönem zorunludur: varsayılan içinde bulunulan ay, tüm zamanlar ayrı s
   // Üç mutlak sayı, oran yok (X-1 §(1)).
   // "Ciro (KDV hariç)" doktor tablosunda da var; satıcı tablosuna daraltılır.
   const saticiTablosu = page.getByRole("table").filter({ has: page.getByRole("columnheader", { name: "Hakediş (KDV hariç)" }) });
-  for (const baslik of ["Ciro (KDV hariç)", "Hakediş (KDV hariç)", "Tahsilat (KDV dahil)"]) {
+  for (const baslik of ["Ciro (KDV hariç)", "Hakediş (KDV hariç)", ...(CARI_ACIK ? ["Tahsilat (KDV dahil)"] : [])]) {
     await expect(saticiTablosu.getByRole("columnheader", { name: baslik, exact: true })).toBeVisible();
   }
   await expect(page.getByText(/tahsilat oranı/i)).toHaveCount(0);

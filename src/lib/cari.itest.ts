@@ -1,10 +1,13 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "@/lib/db";
 import { cariAc, cariDuzelt, EKSIK_FATURA_BILGISI, type CariAcmaGirdisi } from "@/lib/cari";
 import { eksikFaturaBilgisiUyarisi } from "@/lib/disa-aktarim";
 import { IsHatasi } from "@/lib/hata";
 import { referansVeri } from "../../test/integration/referans";
+
+// Cari takibi modülü açıkken (KARARLAR §5.26); kapalı hâl: cari-takip-kapali.itest.ts.
+vi.mock("@/lib/modul", () => ({ modulAcikMi: () => true }));
 
 // A-13-1 · X-8-2 · X-10-3 — yöneticinin tek cari akışı: açma ve düzeltme; eksik fatura bilgisi.
 
