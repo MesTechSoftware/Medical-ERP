@@ -348,8 +348,8 @@ Beş cevap ve kullanılan program sürümü gelince bu bölüme yazılır.
 **Veri yapısı:** Değişmez. T4 migration'ı birleştirmeyle gelir; canlıya T6 yöntemiyle uygulanır.
 
 **Görevler**
-1. [ ] Yerelde tam kapı ve `npm run build`.
-2. [ ] Commit listesini denetle: iki yasaklı dosya ve gizli bilgi yok.
+1. [x] Yerelde tam kapı ve `npm run build`.
+2. [x] Commit listesini denetle: iki yasaklı dosya ve gizli bilgi yok.
 3. [ ] **Onay 1** → dalı gönder, birleştirme isteği aç.
 4. [ ] Otomatik testler yeşil olana kadar düzelt.
 5. [ ] **Onay 2** → birleştir.
