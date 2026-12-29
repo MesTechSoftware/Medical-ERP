@@ -276,11 +276,11 @@ Beş cevap ve kullanılan program sürümü gelince bu bölüme yazılır.
 **Veri yapısı:** Şema değişmez. Ortam ayarları: `YEDEK_ACIK_ANAHTAR` ve `YEDEK_HEDEF`. İkisi birlikte boşsa bugünkü yerel yedek alınır; yalnız biri doluysa betik hata verir.
 
 **Görevler**
-1. [ ] Saklama testleri ve fonksiyonu: 14 gün + 8 hafta + 12 ay.
-2. [ ] Şifreleme (`age`, açık anahtarla) ve kopyalama (`rclone`). Kopya boyut ve özetle doğrulanır; şifresiz dosya silinir.
-3. [ ] Eski yedekler ancak yeni kopya doğrulandıktan sonra silinir.
+1. [x] Saklama testleri ve fonksiyonu: 14 gün + 8 hafta + 12 ay.
+2. [x] Şifreleme (`age`, açık anahtarla) ve kopyalama (`rclone`). Kopya boyut ve özetle doğrulanır; şifresiz dosya silinir.
+3. [x] Eski yedekler ancak yeni kopya doğrulandıktan sonra silinir.
 4. [ ] Sunucuda: anahtar çifti sunucu dışında üretilir, `cron` ve hata e-postası kurulur. **Sunucuya erişim ayrıca onayını ister.**
-5. [ ] Yapılandırma dosyalarını (`.env`, compose, Caddyfile) şifreli yedeğe ekle.
+5. [ ] Yapılandırma dosyalarını (`.env`, compose, Caddyfile) şifreli yedeğe ekle. *(S11'i bekliyor: dosyaların yeri kurulum türüne bağlı.)*
 6. [ ] Geri yükleme provası: uzaktaki şifreli dosyadan **boş** sunucuya; satır sayıları karşılaştırılır, `RUNBOOK.md` tablosuna yazılır.
 
 **Kabul kriterleri**

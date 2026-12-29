@@ -15,13 +15,20 @@
  * makinede bulunmalıdır. Yerel geliştirmede Postgres container içinde koştuğu
  * için host'ta kurulu olmayabilir; bu durumda araçlar container üzerinden
  * çalıştırılır. Üretimde (managed Postgres) host'taki araçlar kullanılır.
+ *
+ * Uzak yedek (KARARLAR §1.6): `YEDEK_ACIK_ANAHTAR` (age açık anahtarı) ve `YEDEK_HEDEF` (rclone hedefi) birlikte
+ * verilirse doğrulanmış yedek şifrelenir, şifresizi silinir, uzağa kopyalanır, kopya bayt bayt karşılaştırılır ve
+ * ancak bundan sonra süresi dolan şifreli yedekler iki yerde de silinir. İkisi de boşsa yalnız yerel yedek alınır.
+ *
+ * `npm run backup -- --kuru`: yedek almaz, silmez; şu an süresi dolmuş sayılan dosyaları yazar.
  */
 import "dotenv/config";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { basename, resolve } from "node:path";
 
 import { pgOrtami } from "../src/lib/yedek-baglanti";
+import { silinecekYedekler } from "../src/lib/yedek-saklama";
 
 const CONTAINER = process.env.PG_CONTAINER ?? "medikal_postgres";
 
@@ -57,12 +64,53 @@ function timestamp(): string {
   )}-${p(d.getMinutes())}`;
 }
 
+/** Uzak yedek ayarı; ikisi de boşsa yok, yalnız biri doluysa hata (yarım ayar sessizce yerel yedeğe düşmez). */
+function uzakAyari(): { anahtar: string; hedef: string } | null {
+  const anahtar = process.env.YEDEK_ACIK_ANAHTAR?.trim();
+  const hedef = process.env.YEDEK_HEDEF?.trim();
+  if (!anahtar && !hedef) return null;
+  if (!anahtar || !hedef) throw new Error("YEDEK_ACIK_ANAHTAR ve YEDEK_HEDEF birlikte verilmelidir.");
+  return { anahtar, hedef };
+}
+
+const arac = (komut: string, args: string[]) => execFileSync(komut, args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
+
+/** Süresi dolan şifreli yedekler; `kuru` ise yalnız yazılır. */
+function saklamaUygula(yerler: string[], kuru: boolean) {
+  for (const yer of yerler) {
+    const adlar = arac("rclone", ["lsf", "--files-only", yer]).split(/\r?\n/);
+    for (const ad of silinecekYedekler(adlar)) {
+      if (!kuru) arac("rclone", ["deletefile", `${yer.replace(/\/$/, "")}/${ad}`]);
+      console.log(`  ${kuru ? "silinecek" : "silindi"}: ${ad} (${yer})`);
+    }
+  }
+}
+
+function uzagaKopyala(dump: string, dizin: string, { anahtar, hedef }: { anahtar: string; hedef: string }) {
+  const sifreli = `${dump}.age`;
+  arac("age", ["--encrypt", "--recipient", anahtar, "--output", sifreli, dump]);
+  rmSync(dump);
+  const ad = basename(sifreli);
+  arac("rclone", ["copyto", sifreli, `${hedef.replace(/\/$/, "")}/${ad}`]);
+  // Özet desteklemeyen hedefte de kesin sonuç: kopya geri okunup karşılaştırılır; fark varsa rclone hata verir.
+  arac("rclone", ["check", dizin, hedef, "--include", `/${ad}`, "--one-way", "--download"]);
+  console.log(`✓ Şifreli kopya doğrulandı: ${hedef} · ${ad}`);
+}
+
 function main() {
+  const uzak = uzakAyari();
+  const backupsDir = resolve(process.cwd(), "backups");
+  mkdirSync(backupsDir, { recursive: true });
+
+  if (process.argv.includes("--kuru")) {
+    if (!uzak) throw new Error("--kuru için YEDEK_ACIK_ANAHTAR ve YEDEK_HEDEF verilmelidir.");
+    saklamaUygula([uzak.hedef, backupsDir], true);
+    return;
+  }
+
   const rawUrl = process.env.DATABASE_URL;
   if (!rawUrl) throw new Error("DATABASE_URL tanımlı değil.");
 
-  const backupsDir = resolve(process.cwd(), "backups");
-  mkdirSync(backupsDir, { recursive: true });
   const destPath = resolve(backupsDir, `backup-${timestamp()}.dump`);
 
   // Araçlar host'ta yoksa container üzerinden çalıştır (yerel geliştirme).
@@ -117,6 +165,11 @@ function main() {
   const tableCount = (toc.match(/\bTABLE DATA\b/g) ?? []).length;
   console.log(`✓ Yedek alındı ve doğrulandı: ${destPath}`);
   console.log(`  pg_restore --list: ok · tablo sayısı: ${tableCount}`);
+
+  if (uzak) {
+    uzagaKopyala(destPath, backupsDir, uzak);
+    saklamaUygula([uzak.hedef, backupsDir], false);
+  }
 }
 
 try {

@@ -40,17 +40,38 @@ Her test aşağıdaki tabloya yazılır:
 |---|---|---|---|---|
 | 26.12.2026 | yerel geliştirme veritabanı yedeği | 37 / 202 | Aynı | geliştirme (yerel; canlı testi değildir) |
 
-### 1.3 Günlük çalıştırma, şifreleme, ayrı konum, saklama — **henüz kurulu değil**
+### 1.3 Günlük çalıştırma, şifreleme, ayrı konum, saklama — **sunucuda henüz kurulu değil**
 
-Aşağıdakiler sunucuda elle kurulur; depoda betiği yoktur.
+Şifreleme, kopyalama ve saklamayı `npm run backup` yapar; zamanlama, anahtar ve uyarı sunucuda elle kurulur. Sunucuda
+`pg_dump`/`pg_restore` (sunucu sürümüyle aynı ya da yeni), `age` ve `rclone` bulunmalıdır.
 
 1. **Zamanlama:** sunucuda günlük `cron` (ör. `0 2 * * * cd /uygulama && npm run backup >> /var/log/medikal-yedek.log 2>&1`).
-2. **Şifreleme:** yedek dosyası sunucudan çıkmadan önce açık anahtarla şifrelenir (`age -r <açık anahtar>` ya da
-   `gpg --encrypt`). **Özel anahtar sunucuda ve yedekle aynı yerde durmaz** (§1.6(3)).
+2. **Şifreleme:** anahtar çifti **sunucu dışında** üretilir (`age-keygen -o anahtar.txt`). Açık anahtar (`age1…`) sunucuda
+   `YEDEK_ACIK_ANAHTAR`'a yazılır. **Özel anahtar sunucuda ve yedekle aynı yerde durmaz** (§1.6(3)); iki ayrı kişide iki
+   kopyası saklanır. Kaybolursa yedekler açılamaz.
 3. **Ayrı konum:** şifreli dosya sunucudan ayrı fiziksel konuma, **Türkiye içine** kopyalanır (§1.6(1)).
-4. **Saklama:** günlük 14 gün + haftalık 8 hafta + aylık 12 ay (§1.6(3)). Süresi dolan kopya silinir.
+   Hedef `rclone config` ile tanımlanır ve `YEDEK_HEDEF`'e yazılır (ör. `uzak:medikal-yedek`). Kopya geri okunup
+   karşılaştırılır. `YEDEK_ACIK_ANAHTAR` ve `YEDEK_HEDEF` birlikte verilir; yalnız biri doluysa betik hata verir.
+4. **Saklama:** günlük 14 gün + haftalık 8 hafta + aylık 12 ay (§1.6(3)). Süresi dolan şifreli kopya, yeni kopya doğrulandıktan sonra
+   uzakta ve `backups/` içinde silinir; adı `backup-….dump.age` olmayan dosyaya dokunulmaz. İlk çalıştırmadan önce
+   `npm run backup -- --kuru` ile silinecekler görülür. Yedek alınmamış gün sayılmaz.
 5. **Yapılandırma:** `.env` (parolalar hariç tutulamıyorsa şifreli), `docker-compose` dosyası ve `Caddyfile` yedeğe girer.
 6. **Uyarı:** `npm run backup` sıfır dışı çıkarsa bildirim gönderilir (§1.6(7)).
+
+### 1.4 Şifreli yedekten geri yükleme
+
+Özel anahtarın bulunduğu makinede (sunucuda değil):
+
+```sh
+rclone copy uzak:medikal-yedek/backup-YYYY-AA-GG-SS-DD.dump.age .
+age --decrypt --identity anahtar.txt --output geri.dump backup-YYYY-AA-GG-SS-DD.dump.age
+```
+
+`geri.dump` §1.2'deki gibi boş bir veritabanına yüklenir ve satır sayıları karşılaştırılır; iş bitince silinir.
+
+29.12.2026'da yerelde, geçici konteynerde denendi (test veritabanı, uzak hedef yerine yerel klasör): şifreleme, kopya
+karşılaştırması, saklama ve hatalı ayarda durma çalıştı; şifreli dosya açılıp arşivi okundu. Gerçek uzak hedef ve sunucu
+**denenmedi**.
 
 ## 2. Dağıtım (`docker-compose.demo.yml`)
 
