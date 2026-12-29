@@ -49,7 +49,7 @@ Aşağıda yazmayan §G iddiaları okuduğum kodda doğrulandı. Test, derleme y
 
 ## 3. Karar eki taslakları
 
-K-A, K-B ve K-C 28.12.2026'da onaylandı, `KARARLAR.md` §5.26'ya işlendi (S1, S3, S4, S5 öneriyle kapandı). K-D ve K-E taslaktır.
+K-A, K-B ve K-C 28.12.2026'da onaylandı, `KARARLAR.md` §5.26'ya işlendi (S1, S3, S4, S5 öneriyle kapandı). K-D 29.12.2026'da ürün sahibince öneriyle onaylandı; `KARARLAR.md`'ye T3 başlarken işlenir (kod o güne kadar değişmez). S6 ve S7 de öneriyle kapandı. K-E taslaktır.
 
 **K-A · K-4 §(6)-b — T1, T2**
 > **✅ Ek (tarih · ürün sahibi kararı) — K-4 genel dosya düzeni kodda durur.**
@@ -168,7 +168,7 @@ Ben uydurma veriyle dosyayı üretirim: **3 cari, 5 satış satırı, 1 iade**. 
 **Çıkış koşulu:** Beş cevap ve kullanılan program sürümü bu bölüme yazılır, sen "T3'e geç" dersin.
 
 - [x] Deneme dosyası üretildi (28.12.2026, depo dışında `zirve-denemesi/` klasörü)
-- [ ] Sonuç: *bekleniyor*
+- [ ] Sonuç: *bekleniyor* — 29.12.2026: T3'ün kararları ve `medikal_test` sıfırlama izni verildi; T3 yalnız bu sonucu bekliyor
 
 ## 8. T4 — En düşük satış fiyatı
 
