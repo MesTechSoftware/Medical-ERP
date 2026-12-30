@@ -9,9 +9,12 @@ import { CARI_ACIK, iskeletGercekleEslesir, iskeletiAc } from "../helpers";
 const yakin = (deger: number, hedef: number) => expect(Math.abs(deger - hedef)).toBeLessThanOrEqual(1.5);
 
 test("masaüstünde tablo satırı, başlık, hap ve sayfalama 32 px", async ({ page }) => {
+  // Dar ekranda uzun ad alt satıra iner; tek satırlık ritim geniş ekranda ölçülür.
+  await page.setViewportSize({ width: 1536, height: 800 });
   await page.goto("/orders?per=1");
   const tablo = page.getByRole("table");
-  await expect(tablo.getByRole("columnheader").first()).toBeVisible();
+  // Bağlantı yalnız gerçek satırda vardır: yükleme iskeleti ölçülmez.
+  await expect(tablo.getByRole("row").nth(1).getByRole("link").first()).toBeVisible();
   yakin((await tablo.getByRole("columnheader").first().boundingBox())!.height, 32);
   yakin((await tablo.getByRole("row").nth(1).getByRole("cell").first().boundingBox())!.height, 32);
   yakin((await page.getByRole("link", { name: /^Tümü/ }).boundingBox())!.height, 32);
