@@ -11,7 +11,7 @@ import { Ikon } from "@/components/Ikon";
 
 type Action = (prev: SonucDurumu, formData: FormData) => Promise<IslemSonucu>;
 
-const ALANLAR = ["name", "code", "listPrice", "taxRateId"] as const;
+const ALANLAR = ["name", "code", "listPrice", "floorPrice", "taxRateId"] as const;
 
 export default function ProductForm({
   action,
@@ -26,6 +26,7 @@ export default function ProductForm({
     code?: string;
     /** Varsayılan listenin fiyatı, ham metin (X-10 §(5)). */
     listPrice?: string;
+    floorPrice?: string;
     taxRateId?: string;
     status?: string;
   };
@@ -49,6 +50,17 @@ export default function ProductForm({
         defaultValue={defaults?.listPrice}
         sonuc={state}
       />
+      <div>
+        <Field
+          label={`En düşük satış fiyatı — ${TABAN_ETIKETI[MATRAH]} (₺)`}
+          name="floorPrice"
+          defaultValue={defaults?.floorPrice}
+          sonuc={state}
+        />
+        <p className="mt-1 text-xs text-slate-500">
+          İsteğe bağlı. Bütün fiyat listeleri ve adetler için geçerlidir; altındaki satış onayınıza düşer. Tutarı yalnız yöneticiler görür.
+        </p>
+      </div>
       <SelectField
         label="KDV Oranı"
         name="taxRateId"

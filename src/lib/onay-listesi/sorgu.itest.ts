@@ -213,12 +213,13 @@ describe("karar paneli (A-8-12)", () => {
 
   it("en düşük fiyat onayı: altındaki satırlar güncel değerle; bedelsiz ve eşit satır girmez (A-10-8)", async () => {
     const urun = await prisma.product.create({ data: { name: "Balon", code: `BL-${no}`, taxRateId: ref.kdv20.id } });
-    const satir = await prisma.priceListItem.create({ data: { priceListId: ref.liste.id, productId: urun.id, listPrice: "20", floorPrice: "15" } });
+    await prisma.priceListItem.create({ data: { priceListId: ref.liste.id, productId: urun.id, listPrice: "20" } });
+    await prisma.product.update({ where: { id: urun.id }, data: { floorPrice: "15" } });
     const o = await siparis({ kalemler: [{ miktar: 2, urun: urun.id }, { miktar: 1, urun: urun.id, bedelsiz: true }] });
     const b = await blok({ belge: o.id, kural: "TABAN_FIYAT", acildi: new Date(AN.getTime() - SAAT) });
     const oku = async () => (await onayPaneli(b.id))!.tabanAlti?.map((k) => [k.urun, k.birimFiyat.toFixed(2), k.enDusuk.toFixed(2)]);
     expect(await oku()).toEqual([["Balon", "10.00", "15.00"]]);
-    await prisma.priceListItem.update({ where: { id: satir.id }, data: { floorPrice: "10" } });
+    await prisma.product.update({ where: { id: urun.id }, data: { floorPrice: "10" } });
     expect(await oku()).toEqual([]);
   });
 

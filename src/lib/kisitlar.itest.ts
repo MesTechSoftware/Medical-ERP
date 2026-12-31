@@ -51,17 +51,13 @@ describe("fiyat listesi satırı — tarih aralığı çakışmaz (EXCLUDE — B
   });
 });
 
-describe("fiyat listesi satırı — en düşük satış fiyatı (CHECK — A-10-6)", () => {
-  it("boş, liste fiyatına eşit ve altı yazılır; liste fiyatının üstü ve sıfır reddedilir", async () => {
+describe("ürün — en düşük satış fiyatı (CHECK — A-10-6)", () => {
+  it("boş ve sıfırdan büyük yazılır; sıfır reddedilir", async () => {
     const ref = await referansVeri();
-    const urun = await prisma.product.create({ data: { name: "Ü", code: "U-TBN", taxRateId: ref.kdv20.id } });
-    const yaz = (floorPrice: string | null, minQuantity: number) =>
-      prisma.priceListItem.create({ data: { priceListId: ref.liste.id, productId: urun.id, listPrice: "10", floorPrice, minQuantity } });
-    await yaz(null, 1);
-    await yaz("10", 2);
-    await yaz("0.0001", 3);
-    await expect(yaz("10.0001", 4)).rejects.toThrow(/PriceListItem_taban_fiyat_check/);
-    await expect(yaz("0", 5)).rejects.toThrow(/PriceListItem_taban_fiyat_check/);
+    const yaz = (floorPrice: string | null, code: string) => prisma.product.create({ data: { name: "Ü", code, taxRateId: ref.kdv20.id, floorPrice } });
+    await yaz(null, "U-TBN-1");
+    await yaz("0.0001", "U-TBN-2");
+    await expect(yaz("0", "U-TBN-3")).rejects.toThrow(/Product_floorPrice_check/);
   });
 });
 

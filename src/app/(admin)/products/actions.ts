@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
+import { birimFiyatPozitifMi } from "@/lib/satir-tutarlari";
 import { priceSchema } from "@/lib/validation";
 import { AUDIT_ACTIONS, createAuditLog } from "@/lib/audit";
 import { stokHareketiYaz, varsayilanDepoId } from "@/lib/stok";
@@ -18,6 +19,9 @@ function parseProductForm(formData: FormData) {
   const taxRateId = (formData.get("taxRateId") as string)?.trim();
   // Fiyat NET (KDV hariç) girilir; kanonik değer nettir (FR-17, FR-19).
   const listPrice = priceSchema.safeParse(formData.get("listPrice") ?? "");
+  const tabanMetni = String(formData.get("floorPrice") ?? "").trim();
+  const taban = tabanMetni ? priceSchema.safeParse(tabanMetni) : null;
+  const tabanGecerli = !taban || (taban.success && birimFiyatPozitifMi(taban.data));
   const status: EntityStatus =
     formData.get("status") === "PASIF"
       ? EntityStatus.PASIF
@@ -29,10 +33,12 @@ function parseProductForm(formData: FormData) {
     ...(code ? [] : [sert("ALAN_ZORUNLU", {}, "code")]),
     ...(listPrice.success ? [] : [sert("GECERSIZ_TUTAR", {}, "listPrice")]),
     ...(taxRateId ? [] : [sert("ALAN_ZORUNLU", {}, "taxRateId")]),
+    ...(tabanGecerli ? [] : [sert("GECERSIZ_TUTAR", {}, "floorPrice")]),
   ];
   if (hatalar.length > 0 || !listPrice.success) return { hata: sonucOlustur(hatalar) };
 
-  return { data: { name, code, taxRateId, status }, listPrice: listPrice.data };
+  // Düzenleme formu kayıtlı değerle dolu gelir: alan boşaltılırsa sınır kalkar (A-10).
+  return { data: { name, code, taxRateId, floorPrice: taban?.data ?? null, status }, listPrice: listPrice.data };
 }
 
 
@@ -51,6 +57,7 @@ export async function createProduct(
         code: String(formData.get("code") ?? ""),
         taxRateId: String(formData.get("taxRateId") ?? "").trim(),
         listPrice: String(formData.get("listPrice") ?? ""),
+        floorPrice: String(formData.get("floorPrice") ?? ""),
         status: formData.get("status") === "PASIF" ? "PASIF" : "AKTIF",
       });
       if (!urun) throw new IsHatasi(hatalar);

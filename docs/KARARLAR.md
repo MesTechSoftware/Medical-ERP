@@ -5457,6 +5457,11 @@ güncelleme notlarıyla X-8-2, X-8-4, X-8-5, K-6-2, K-6-3, K-6-4, K-6-6, K-6-8, 
 > · Yüzdelik iskonto sınırının (`pricing.iskontoTavani`) yerine geçer. Eski `ISKONTO_TAVANI` onay kayıtları geçerli ve
 >   okunabilir kalır.
 
+> **✅ Ek (31.12.2026 · ürün sahibi kararı) — A-10 en düşük satış fiyatı ürün başına tektir.**
+> · Değer fiyat listesi satırında değil **üründe** durur (28.12 ekinin ilk maddesinin yerine geçer); bütün fiyat
+>   listeleri, adet basamakları ve cariler için geçerlidir. Ürün formundan ve ürün içe aktarımından girilir.
+> · Hiçbir listenin fiyatı bu değerin altında olamaz. Altındaki satış yine yönetici onayına düşer.
+
 > **✅ Ek (29.12.2026 · ürün sahibi kararı) — cari takibi kapatılabilir modüldür.**
 > · Cari bakiye ve tahsilat §1.3 (12)'deki çekirdek listesinden çıkar; `modules.receivables` anahtarına bağlanır ve
 >   kapalı teslim edilir (demo dahil).

@@ -13,6 +13,7 @@ const KOLONLAR: readonly Kolon[] = [
   { baslik: "Ürün adı", alan: "name", zorunlu: true, aciklama: "", ornek: "Cerrahi Eldiven (Kutu)", kaynak: "FR-16" },
   { baslik: "KDV oranı kodu", alan: "taxRateId", zorunlu: true, aciklama: "KDV oranı tanım tablosundaki kod.", ornek: "KDV20", kaynak: "C-6, D-6" },
   { baslik: "Liste fiyatı", alan: "listPrice", zorunlu: true, aciklama: `${TABAN_ETIKETI[MATRAH]}; varsayılan fiyat listesine yazılır.`, ornek: "125.50", kaynak: "X-10 §(5)" },
+  { baslik: "En düşük satış fiyatı", alan: "floorPrice", zorunlu: false, aciklama: `${TABAN_ETIKETI[MATRAH]}; bütün listeler için geçerlidir. Altındaki satış yönetici onayına düşer.`, ornek: "110.00", kaynak: "A-10" },
   { baslik: "Durum", alan: "status", zorunlu: false, izinli: ["AKTIF", "PASIF"], aciklama: "Boşsa aktif.", ornek: "AKTIF", kaynak: "FR-16" },
 ];
 
@@ -49,6 +50,7 @@ export const URUN_TANIMI: IceAktarimTanimi<DenetlenmisUrun> = {
         code: d.code ?? "",
         taxRateId: oran ?? "",
         listPrice: d.listPrice ?? "",
+        floorPrice: d.floorPrice ?? "",
         status: durum === "PASIF" ? "PASIF" : "AKTIF",
       });
       const alanlar = new Set(on.map((b) => b.alan));

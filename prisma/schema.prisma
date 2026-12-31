@@ -427,6 +427,8 @@ model Product {
   importBatch   ImportBatch? @relation(fields: [importBatchId], references: [id])
   importBatchId String?
 
+  floorPrice Decimal? @db.Decimal(18, 4) // en düşük satış fiyatı; yalnız YONETICI görür (KARARLAR §5.26). CHECK > 0
+
   status    EntityStatus @default(AKTIF)
   createdAt DateTime     @default(now()) @db.Timestamptz(3)
 
@@ -459,7 +461,6 @@ model PriceListItem {
   product     Product   @relation(fields: [productId], references: [id])
   productId   String
   listPrice   Decimal   @db.Decimal(18, 4) // KDV hariç
-  floorPrice  Decimal?  @db.Decimal(18, 4) // en düşük satış fiyatı; yalnız YONETICI görür (KARARLAR §5.26). CHECK: 0 < floorPrice <= listPrice
   minQuantity Int       @default(1)
   validFrom   DateTime? @db.Date
   validTo     DateTime? @db.Date

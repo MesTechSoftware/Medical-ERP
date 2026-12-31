@@ -217,7 +217,7 @@ describe("birim fiyat ve iskonto tavanı (A-10-1, A-10-4, A-10-5)", () => {
 
   describe("TABAN_FIYAT (A-10-4, A-10-7)", () => {
     beforeEach(async () => {
-      await prisma.priceListItem.updateMany({ data: { floorPrice: "876.5432" } });
+      await prisma.product.update({ where: { id: s.product.id }, data: { floorPrice: "876.5432" } });
     });
     const ac = (ham: object[], gerekce: string | null, rol: "SATICI" | "YONETICI" = "SATICI") => {
       const okunan = siparisSatirlariniOku(JSON.stringify(ham));
@@ -252,10 +252,10 @@ describe("birim fiyat ve iskonto tavanı (A-10-1, A-10-4, A-10-5)", () => {
       expect(await prisma.approvalBlock.count()).toBe(0);
     });
 
-    it("barem satırının kendi en düşük fiyatı kullanılır", async () => {
-      await prisma.priceListItem.create({ data: { priceListId: s.ref.liste.id, productId: s.product.id, listPrice: "900", floorPrice: "700", minQuantity: 5 } });
-      await ac([{ productId: s.product.id, quantity: 5, birimFiyat: "700" }], null);
-      expect(await prisma.approvalBlock.count()).toBe(0);
+    it("en düşük fiyat barem satırında da aynıdır", async () => {
+      await prisma.priceListItem.create({ data: { priceListId: s.ref.liste.id, productId: s.product.id, listPrice: "900", minQuantity: 5 } });
+      await ac([{ productId: s.product.id, quantity: 5, birimFiyat: "800" }], "Toplu alım");
+      expect((await prisma.approvalBlock.findFirstOrThrow()).ruleCode).toBe("TABAN_FIYAT");
     });
 
     it("yönetici girerse blok aynı işlemde ONAY ile kapanır", async () => {

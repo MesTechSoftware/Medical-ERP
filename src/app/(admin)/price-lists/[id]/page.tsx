@@ -33,7 +33,7 @@ export default async function PriceListDetailPage({ params }: { params: Promise<
       include: {
         items: {
           orderBy: [{ product: { name: "asc" } }, { minQuantity: "asc" }, { validFrom: "asc" }],
-          include: { product: { select: { name: true, code: true } } },
+          include: { product: { select: { name: true, code: true, floorPrice: true } } },
         },
       },
     }),
@@ -92,7 +92,7 @@ export default async function PriceListDetailPage({ params }: { params: Promise<
                       <td className="sayi">
                         <Tutar deger={i.listPrice} taban={MATRAH} baslikta />
                       </td>
-                      <td className="sayi">{i.floorPrice ? <Tutar deger={i.floorPrice} taban={MATRAH} baslikta /> : "—"}</td>
+                      <td className="sayi">{i.product.floorPrice ? <Tutar deger={i.product.floorPrice} taban={MATRAH} baslikta /> : "—"}</td>
                       <td className="text-xs text-slate-500 oncelik-dusuk">
                         {i.validFrom || i.validTo
                           ? `${i.validFrom ? formatDate(i.validFrom) : "…"} – ${i.validTo ? formatDate(i.validTo) : "…"}`
@@ -140,16 +140,6 @@ export default async function PriceListDetailPage({ params }: { params: Promise<
                   {tabanli("Liste fiyatı", MATRAH)}
                 </label>
                 <input id="satir-fiyat" name="listPrice" type="number" step="0.0001" min={0} required className={KUTU} />
-              </div>
-              <div>
-                <label htmlFor="satir-taban" className="mb-1 block text-sm font-medium text-slate-700">
-                  {tabanli("En düşük satış fiyatı", MATRAH)}
-                </label>
-                <input id="satir-taban" name="floorPrice" type="number" step="0.0001" min={0} aria-describedby="satir-taban-not" className={KUTU} />
-                <p id="satir-taban-not" className="mt-1 text-xs text-slate-500">
-                  İsteğe bağlı. Altındaki satış onayınıza düşer; tutarı yalnız yöneticiler görür. Boş bırakılırsa kayıtlı değer korunur;
-                  kaldırmak için satırı silip yeniden ekleyin.
-                </p>
               </div>
               <button type="submit" className={buton("birincil", { form: true })}>
                 <Ikon ad="kaydet" />

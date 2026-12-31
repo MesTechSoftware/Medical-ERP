@@ -139,7 +139,7 @@ Depo tarafı hazırdır; aşağıdakilerin **hiçbiri sunucuda denenmedi**. İma
 
 **Demo**
 
-- [ ] `OTOMATIK_MIGRATION=evet`, yeni sürüm dağıtılmadan **önce** girilir. Bekleyen iki migration vardır; ayar yoksa
+- [ ] `OTOMATIK_MIGRATION=evet`, yeni sürüm dağıtılmadan **önce** girilir. Bekleyen üç migration vardır; ayar yoksa
       uygulama açılmaz.
 - [ ] Cari takibi bu sürümde kapalıdır: tahsilat ve bakiye ekranları demoda da görünmez.
 

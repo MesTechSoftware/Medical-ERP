@@ -9,13 +9,13 @@ test("en düşük fiyatın altındaki satış onaya düşer; satıcı tutarı g�
   await sorgu(`UPDATE "Order" SET status = 'IPTAL' WHERE id = $1`, [s.siparisId]);
   await sorgu(`UPDATE "Doctor" SET "ownerSellerId" = (SELECT id FROM "User" WHERE name = $2) WHERE id = $1`, [s.doktorId, SEED_SELLER_NAME]);
 
-  const [liste] = await sorgu<{ id: string }>(`SELECT id FROM "PriceList" WHERE code = 'VARSAYILAN'`);
-  await page.goto(`/price-lists/${liste.id}`);
-  await page.getByLabel("Ürün").selectOption(s.urunId);
-  await page.getByLabel(/^Liste fiyatı/).fill("100");
+  await page.goto(`/products/${s.urunId}/edit`);
+  await page.getByLabel(/^Liste Fiyatı/).fill("100");
   await page.getByLabel(/^En düşük satış fiyatı/).fill("83.25");
   await page.getByRole("button", { name: "Kaydet" }).click();
-  await expect(page.getByText("Satır kaydedildi.")).toBeVisible();
+  await expect(page).toHaveURL(/\/products(\?.*)?$/);
+  const [liste] = await sorgu<{ id: string }>(`SELECT id FROM "PriceList" WHERE code = 'VARSAYILAN'`);
+  await page.goto(`/price-lists/${liste.id}`);
   await expect(page.locator("tr[data-satir-id]").filter({ hasText: s.urunAdi })).toContainText("83,25");
 
   const satici = await browser.newContext({ storageState: "playwright/.auth/seller.json" });

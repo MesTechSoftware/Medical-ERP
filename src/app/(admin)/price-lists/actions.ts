@@ -60,7 +60,6 @@ export async function setPriceListItem(priceListId: string, _prev: unknown, form
         productId: String(formData.get("productId") ?? ""),
         minQuantity: String(formData.get("minQuantity") ?? "1"),
         listPrice: String(formData.get("listPrice") ?? ""),
-        floorPrice: String(formData.get("floorPrice") ?? ""),
       });
       if (!satir) throw new IsHatasi(hatalar);
       await fiyatSatiriYaz(tx, satir, { id: session.user.id, mevcutId });
@@ -92,7 +91,6 @@ export async function deletePriceListItem(itemId: string): Promise<IslemSonucu> 
           productId: satir.productId,
           minQuantity: satir.minQuantity,
           listPrice: satir.listPrice.toFixed(4),
-          floorPrice: satir.floorPrice?.toFixed(4) ?? null,
         },
       },
       tx

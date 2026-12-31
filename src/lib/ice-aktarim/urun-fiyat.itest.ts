@@ -72,6 +72,17 @@ describe("URUN içe aktarımı (X-16-2)", () => {
     expect((await partiGeriAl(parti.id, yoneticiId, "x")).durum).toBe("BASARILI");
     expect([await prisma.product.count(), await prisma.priceListItem.count()]).toEqual([0, 0]);
   });
+
+  it("en düşük satış fiyatı isteğe bağlı kolondur; ürüne yazılır, liste fiyatını aşamaz (A-10-6)", async () => {
+    const baslik = [...BASLIK, "En düşük satış fiyatı"];
+    const satir = (kod: string, fiyat: string, taban: string | null) => [kod, "Stent", "KDV20", fiyat, null, taban];
+    const r = await calistirIceAktarim("URUN", dosya(baslik, [satir("T-1", "80", "81")]), "onizle", yoneticiId);
+    expect(hatalar(r)).toEqual([[2, "Liste fiyatı", "LISTE_FIYATI_TABAN_ALTI"]]);
+
+    await calistirIceAktarim("URUN", dosya(baslik, [satir("T-1", "80", "70"), satir("T-2", "75", null)]), "yaz", yoneticiId);
+    const urunler = await prisma.product.findMany({ where: { code: { startsWith: "T-" } }, orderBy: { code: "asc" } });
+    expect(urunler.map((x) => x.floorPrice?.toFixed(2) ?? null)).toEqual(["70.00", null]);
+  });
 });
 
 describe("FIYAT_LISTESI içe aktarımı (X-16-3)", () => {
@@ -116,16 +127,11 @@ describe("FIYAT_LISTESI içe aktarımı (X-16-3)", () => {
     expect(await prisma.priceListItem.count()).toBe(1); // yalnız elle girilen satır kalır
   });
 
-  it("en düşük satış fiyatı isteğe bağlı kolondur; liste fiyatını aşarsa satır reddedilir (A-10-6)", async () => {
+  it("en düşük satış fiyatının altındaki liste satırı reddedilir (A-10-6)", async () => {
     const vergi = await prisma.taxRate.findFirstOrThrow();
-    await prisma.product.create({ data: { name: "Stent", code: "MED-1", taxRateId: vergi.id } });
+    await prisma.product.create({ data: { name: "Stent", code: "MED-1", taxRateId: vergi.id, floorPrice: "81" } });
     await prisma.priceList.create({ data: { code: "BAYI", name: "Bayi" } });
-    const baslik = [...BASLIK, "En düşük satış fiyatı"];
-    const r = await calistirIceAktarim("FIYAT_LISTESI", dosya(baslik, [["BAYI", "MED-1", "1", "80", "81"]]), "onizle", yoneticiId);
-    expect(hatalar(r)).toEqual([[2, "En düşük satış fiyatı", "LISTE_FIYATI_TABAN_ALTI"]]);
-
-    await calistirIceAktarim("FIYAT_LISTESI", dosya(baslik, [["BAYI", "MED-1", "1", "80", "70"], ["BAYI", "MED-1", "10", "75", null]]), "yaz", yoneticiId);
-    const satirlar = await prisma.priceListItem.findMany({ orderBy: { minQuantity: "asc" } });
-    expect(satirlar.map((x) => x.floorPrice?.toFixed(2) ?? null)).toEqual(["70.00", null]);
+    const r = await calistirIceAktarim("FIYAT_LISTESI", dosya(BASLIK, [["BAYI", "MED-1", "1", "80"]]), "onizle", yoneticiId);
+    expect(hatalar(r)).toEqual([[2, "Liste fiyatı", "LISTE_FIYATI_TABAN_ALTI"]]);
   });
 });

@@ -5,7 +5,7 @@ import { tabanAltiHatasi } from "@/lib/fiyat-listesi";
 import { policy } from "@/lib/policy";
 import { IsHatasi } from "@/lib/hata";
 import { sert, type Bildirim } from "@/lib/sonuc";
-import { tabanAltiMi } from "@/lib/satir-tutarlari";
+import { birimFiyatPozitifMi, tabanAltiMi } from "@/lib/satir-tutarlari";
 import { stokKilitle } from "@/lib/stok";
 import { priceSchema } from "@/lib/validation";
 
@@ -18,11 +18,13 @@ export type UrunGirdisi = {
   code: string;
   taxRateId: string;
   listPrice: string;
+  /** En düşük satış fiyatı; boşsa sınır yoktur (A-10). */
+  floorPrice: string;
   status: "AKTIF" | "PASIF";
 };
 
 export type DenetlenmisUrun = {
-  veri: { name: string; code: string; taxRateId: string; status: "AKTIF" | "PASIF" };
+  veri: { name: string; code: string; taxRateId: string; floorPrice: Decimal | null; status: "AKTIF" | "PASIF" };
   listeFiyati: Decimal;
 };
 
@@ -35,12 +37,18 @@ export async function urunAcmaDenetle(
   const name = g.name.trim();
   const code = g.code.trim();
   const fiyat = priceSchema.safeParse(g.listPrice);
+  const taban = g.floorPrice.trim() ? priceSchema.safeParse(g.floorPrice) : null;
+  const tabanGecerli = !taban || (taban.success && birimFiyatPozitifMi(taban.data));
   const hatalar: Bildirim[] = [
+    ...(tabanGecerli ? [] : [sert("GECERSIZ_TUTAR", {}, "floorPrice")]),
     ...(name ? [] : [sert("ALAN_ZORUNLU", {}, "name")]),
     ...(code ? [] : [sert("ALAN_ZORUNLU", {}, "code")]),
     ...(fiyat.success ? [] : [sert("GECERSIZ_TUTAR", {}, "listPrice")]),
     ...(g.taxRateId ? [] : [sert("ALAN_ZORUNLU", {}, "taxRateId")]),
   ];
+  if (tabanGecerli && taban?.data && fiyat.success && tabanAltiMi(fiyat.data, taban.data)) {
+    hatalar.push(tabanAltiHatasi(taban.data, "listPrice"));
+  }
   if (g.taxRateId && !(await db.taxRate.findUnique({ where: { id: g.taxRateId }, select: { id: true } }))) {
     hatalar.push(sert("VERGI_ORANI_BULUNAMADI", {}, "taxRateId"));
   }
@@ -49,10 +57,11 @@ export async function urunAcmaDenetle(
     if (ayni && ayni.id !== haricId) hatalar.push(sert("URUN_KODU_KAYITLI", {}, "code"));
   }
   if (hatalar.length > 0 || !fiyat.success) return { hatalar, urun: null };
-  return { hatalar, urun: { veri: { name, code, taxRateId: g.taxRateId, status: g.status }, listeFiyati: fiyat.data } };
+  const floorPrice = taban?.data ?? null;
+  return { hatalar, urun: { veri: { name, code, taxRateId: g.taxRateId, floorPrice, status: g.status }, listeFiyati: fiyat.data } };
 }
 
-/** Varsayılan listenin 1 adetlik süresiz satırını yazar ya da günceller (X-10 §(5)). En düşük satış fiyatının altına inemez (A-10-6). */
+/** Varsayılan listenin 1 adetlik süresiz satırını yazar ya da günceller (X-10 §(5)). Ürünün hiçbir liste satırı en düşük satış fiyatının altında kalamaz (A-10-6). */
 export async function varsayilanListeFiyatiYaz(
   tx: Prisma.TransactionClient,
   productId: string,
@@ -66,9 +75,20 @@ export async function varsayilanListeFiyatiYaz(
   if (!liste) throw new Error("Varsayılan fiyat listesi tanımlı değil.");
   const satir = await tx.priceListItem.findFirst({
     where: { priceListId: liste.id, productId, minQuantity: 1, validFrom: null, validTo: null },
-    select: { id: true, floorPrice: true },
+    select: { id: true },
   });
-  if (satir?.floorPrice && tabanAltiMi(listPrice, satir.floorPrice)) throw new IsHatasi([tabanAltiHatasi(satir.floorPrice, "listPrice")]);
+  const { floorPrice } = await tx.product.findUniqueOrThrow({ where: { id: productId }, select: { floorPrice: true } });
+  if (floorPrice) {
+    if (tabanAltiMi(listPrice, floorPrice)) throw new IsHatasi([tabanAltiHatasi(floorPrice, "listPrice")]);
+    const dusuk = await tx.priceListItem.findFirst({
+      where: { productId, listPrice: { lt: floorPrice }, ...(satir ? { id: { not: satir.id } } : {}) },
+      orderBy: { listPrice: "asc" },
+      select: { listPrice: true, priceList: { select: { name: true } } },
+    });
+    if (dusuk) {
+      throw new IsHatasi([sert("TABAN_LISTE_FIYATINI_ASIYOR", { liste: dusuk.priceList.name, fiyat: dusuk.listPrice.toString() }, "floorPrice")]);
+    }
+  }
   if (satir) await tx.priceListItem.update({ where: { id: satir.id }, data: { listPrice } });
   else await tx.priceListItem.create({ data: { priceListId: liste.id, productId, listPrice, importBatchId: partiId ?? null } });
 }

@@ -9,7 +9,7 @@ export type FiyatSonucu =
   | { durum: "TAMAM"; listeFiyat: Decimal; fiyatListesiId: string }
   | { durum: "HATA"; neden: "LISTE_YOK" | "FIYAT_COZUMLENEMEDI" };
 
-/** `tabanFiyat`: seçilen satırın en düşük satış fiyatı (A-10-4). Yalnız `YONETICI`'ye gösterilir; form yanıtına konmaz (A-10-7). */
+/** `tabanFiyat`: seçilen satırın ürününün en düşük satış fiyatı (A-10-4). Yalnız `YONETICI`'ye gösterilir; form yanıtına konmaz (A-10-7). */
 export type BirimFiyatSonucu =
   | (Extract<FiyatSonucu, { durum: "TAMAM" }> & { tabanFiyat: Decimal | null })
   | Extract<FiyatSonucu, { durum: "HATA" }>;
@@ -111,7 +111,7 @@ export function gecerliSatir(gun: Date): Prisma.PriceListItemWhereInput {
   };
 }
 
-/** Seçilen satırın fiyatı, en düşük satış fiyatı ve eşiği. */
+/** Seçilen satırın fiyatı ve eşiği; en düşük satış fiyatı ürünündür (bütün liste ve baremlerde tektir). */
 type ListeSecimi = { fiyat: Decimal; tabanFiyat: Decimal | null; minQuantity: number };
 
 /** Listede, `kosul`da geçerli satırlardan ürün başına en yüksek `min_adet`'linin fiyatı ve eşiği (B-5, B-6). */
@@ -129,14 +129,14 @@ async function listedenFiyatlar(
       AND: [gecerliSatir(kosul.gun)],
     },
     orderBy: { minQuantity: "desc" },
-    select: { productId: true, listPrice: true, floorPrice: true, minQuantity: true },
+    select: { productId: true, listPrice: true, minQuantity: true, product: { select: { floorPrice: true } } },
   });
   const fiyatlar = new Map<string, ListeSecimi>();
   for (const s of satirlar) {
     if (fiyatlar.has(s.productId)) continue;
     fiyatlar.set(s.productId, {
       fiyat: new Decimal(s.listPrice),
-      tabanFiyat: s.floorPrice && new Decimal(s.floorPrice),
+      tabanFiyat: s.product.floorPrice && new Decimal(s.product.floorPrice),
       minQuantity: s.minQuantity,
     });
   }

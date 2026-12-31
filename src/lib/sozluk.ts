@@ -139,6 +139,7 @@ export const KURAL_METNI: Record<KuralKodu, (p: Parametreler) => string> = {
   // Sınırın tutarı yazılmaz: metni satıcı ve operasyon da görür (A-10-7).
   TABAN_FIYAT: (p) => `Birim fiyat en düşük satış fiyatının altında (${p.urun}); yönetici onayı gerektirir.`,
   LISTE_FIYATI_TABAN_ALTI: (p) => `Liste fiyatı en düşük satış fiyatının (${formatla(p.taban)}) altında olamaz.`,
+  TABAN_LISTE_FIYATINI_ASIYOR: (p) => `En düşük satış fiyatı, “${p.liste}” listesindeki ${formatla(p.fiyat)} fiyatından yüksek olamaz.`,
   ISKONTO_TAVANI: (p) => `İskonto tavanı aşıldı (${p.urun}: %${p.oran}, tavan %${p.tavan}); yönetici onayı gerektirir.`,
   BIRIM_FIYAT_GECERSIZ: (p) => `Birim fiyat sıfırdan büyük olmalı${p.urun ? ` (${p.urun})` : ""}; ücretsiz kalem için Bedelsiz seçin.`,
   NEGATIF_STOK_YONETICI_GEREKIR: (p) =>
