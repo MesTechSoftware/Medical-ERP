@@ -53,6 +53,7 @@ export const policy = {
      * #12 — Fatura hazırlık sütun eşlemesi (K-4 §(6)-b): karşı programın içe alma şablonundaki
      * sütun başlıkları ve sırası; gerekiyorsa devreye almada dolar. `null` iken dosya veri setinin
      * kendi düzeniyle verilir (KARARLAR §5.26).
+     * İadeler aynı dosyada artı tutarla yer alır: şablon `ISLEM_TIPI` sütununu taşımalıdır.
      */
     sablonTanimi: null as FaturaSablonu | null,
     /** #13 — (K-4 §6-d) */

@@ -64,6 +64,11 @@ describe("policy.ts — §B.7 sözleşmesi", () => {
     expect(policy.auth.girisKilitDakika).toBe(10);
   });
 
+  it("fatura şablonu tanımlanırsa İşlem Tipi sütununu taşır — yoksa iade satırı satış gibi görünür", () => {
+    const sablon = policy.export.sablonTanimi;
+    if (sablon) expect(sablon.sutunlar.map((s) => s.kaynak)).toContain("ISLEM_TIPI");
+  });
+
   it("belge önekleri §B.4'teki dokuz önektir, tekrarsız", () => {
     const onekler = policy.belge.onekleri;
     expect(onekler).toEqual(["SIP", "SVK", "IAD", "KNS", "TRF", "THS", "ACL", "VDF", "DZL"]);

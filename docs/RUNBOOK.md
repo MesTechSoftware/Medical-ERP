@@ -163,6 +163,12 @@ kendisinde, deponun bir kopyasından çalışır:
       değişebildiği için her çalıştırmada okunur:
       `docker inspect -f '{{range .NetworkSettings.Networks}}{{println .IPAddress}}{{end}}' <postgres container adı>`
 - [ ] Günlük `npm run backup` için `cron` (§1.3); her sürümde §2.4'teki sıra. Klon, dağıtılan commit ile aynı olmalı.
+      `cron` sabit `DATABASE_URL` ile değil, IP'yi her seferinde okuyan bir betikle çalışır (sunucuda denenmedi):
+
+      ```sh
+      IP=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{println .IPAddress}}{{end}}' "$PG_CONTAINER" | head -n 1)
+      DATABASE_URL="postgresql://KULLANICI:PAROLA@$IP:5432/VERITABANI" npm run backup
+      ```
 - [ ] İlk uzak yedekten boş veritabanına geri yükleme (§1.4) yapılır, sonuç §1.2 tablosuna yazılır.
 
 **Ayarların yedeği**

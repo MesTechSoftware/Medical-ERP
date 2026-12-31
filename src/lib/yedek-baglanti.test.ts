@@ -17,6 +17,13 @@ describe("pgOrtami — yedek bağlantısı", () => {
     expect(pgOrtami("postgresql://a:b@db.ornek:6543/x", true)).toMatchObject({ PGHOST: "db.ornek", PGPORT: "6543" });
   });
 
+  it("adresteki TLS ayarları taşınır", () => {
+    expect(pgOrtami("postgresql://a:b@db.ornek/x?sslmode=verify-full&sslrootcert=%2Fetc%2Fca.pem&schema=public", false)).toMatchObject({
+      PGSSLMODE: "verify-full",
+      PGSSLROOTCERT: "/etc/ca.pem",
+    });
+  });
+
   it("PostgreSQL dışı adres reddedilir ve hata metni parolayı taşımaz", () => {
     expect(() => pgOrtami("mysql://a:gizli@localhost/x", false)).toThrow(/^Yalnızca PostgreSQL destekleniyor\.$/);
   });
