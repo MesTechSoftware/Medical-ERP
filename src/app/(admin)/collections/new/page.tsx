@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { modulAcikMi } from "@/lib/modul";
 import { requireStaff } from "@/lib/session";
 import { Card, PageHeader } from "@/components/ui";
 import { Ikon } from "@/components/Ikon";
@@ -11,6 +13,7 @@ import { BAGLANTI } from "@/components/stil";
 export const metadata: Metadata = { title: "Tahsilat Kaydı" };
 
 export default async function NewCollectionPage() {
+  if (!modulAcikMi("receivables")) notFound();
   await requireStaff(); // tahsilat kaydı YONETICI ve OPERASYON (D-2-1)
   const [doctors, paymentMethods] = await Promise.all([
     prisma.doctor.findMany({ where: { status: "AKTIF" }, orderBy: { fullName: "asc" }, select: { id: true, fullName: true, clinic: true } }),

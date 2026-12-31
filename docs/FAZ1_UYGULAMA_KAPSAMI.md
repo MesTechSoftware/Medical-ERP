@@ -239,7 +239,7 @@ Bayi için **ayrı fonksiyon yazılmaz** (X-8 §(2)). Liste **12'de kapalıdır*
 - `bugun()` · `gunAraligi()` · `takvimYili()` — E-1, `CM` (`format.ts` `timeZone`)
 - modül tarafında `hesaplaButceBakiye()` — K-6, Faz 3+
 
-### §B.7 · `policy.ts` anahtarları — **23** *(normatif ad — `docs/adr/ADR-001`; 16.09: X-14 ile 22 → 23)*
+### §B.7 · `policy.ts` anahtarları — **25** *(normatif ad — `docs/adr/ADR-001`; 16.09: X-14 ile 22 → 23; 26.12: A-2 eki ile 23 → 25; 28.12: #7 kalktı, 25 → 24; 29.12: #26 eklendi, 24 → 25 — KARARLAR §5.26)*
 
 İskelet **C7**'de yazılır; değeri belli olmayanlar `null` bırakılır.
 *"Belirlenir, açılmaz"*: kullanıcıya ayar ekranı yoktur (GÇ-11).
@@ -252,7 +252,7 @@ Bayi için **ayrı fonksiyon yazılmaz** (X-8 §(2)). Liste **12'de kapalıdır*
 | 4 | `finance.kredilimitiBloklar` | `false` | C7 | A-12 |
 | 5 | `finance.faturaBilgisiZorunlu` | `false` | C7 | A-13 |
 | 6 | `finance.nakitTevsikLimiti` | `null` = kapalı | **devreye alma** | A-15 |
-| 7 | `pricing.iskontoTavani` | `null` | C7 | A-10 |
+| 7 | ~~`pricing.iskontoTavani`~~ | *28.12.2026'da kaldırıldı; yerine fiyat listesi satırındaki en düşük satış fiyatı* | — | A-10 · KARARLAR §5.26 |
 | 8 | `pricing.fiyatGirisiKdvDahil` | `false` — **açılmaz** | C7 | Ü-3 |
 | 9 | `pricing.varsayilanFiyatListesiKodu` | seed'in açtığı listenin kodu | **C9** | **X-10** |
 | 10 | `tax.varsayilanVergiOraniKodu` | `KDV20` | C7 | C-6 |
@@ -269,6 +269,9 @@ Bayi için **ayrı fonksiyon yazılmaz** (X-8 §(2)). Liste **12'de kapalıdır*
 | 21 | `auth.girisKilitDakika` | `10` — eski `LoginAttempt` kodundan *(C7b'de dolduruldu)* | **C7b — 1A çıkışı** | **X-9** |
 | 22 | `import.azamiDosyaBoyutMb` | `5` *(1B-7f1'de dolduruldu; devreye almada gözden geçirilir)* | **1B madde 7 (D-6) öncesi** — 1A çıkışında değil | E-3 |
 | 23 | `finance.primOraniVarsayilan` | `5.00` — bugünkü `DEFAULT_COMMISSION_RATE`; devreye almada yazılı teyit | **C7 — 1A çıkışı** | **X-14** §(1) |
+| 24 | `numune.siparisteUrunSiniri` | `2` | 26.12.2026 — Aşama 1 | **A-2 eki** — siparişte ürün başına onaysız numune |
+| 25 | `numune.doktorAylikSiniri` | `5` | 26.12.2026 — Aşama 1 | **A-2 eki** — doktor başına takvim ayında, bütün ürünler |
+| 26 | `modules.receivables` | `false` | 29.12.2026 — T3 | **§1.3 (12) ve X-11 eki** — cari takibi; açılmadan önce RUNBOOK §3 · KARARLAR §5.26 |
 
 ---
 

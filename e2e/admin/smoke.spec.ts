@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { CARI_ACIK } from "../helpers";
 
 const pages: [path: string, heading: string][] = [
   ["/dashboard", "Genel Bakış"],
@@ -7,7 +8,7 @@ const pages: [path: string, heading: string][] = [
   ["/users", "Kullanıcılar"],
   ["/orders", "Siparişler"],
   ["/shipping", "Kargo"],
-  ["/collections", "Tahsilatlar"],
+  ...(CARI_ACIK ? [["/collections", "Tahsilatlar"] as [string, string]] : []),
   ["/doctors", "Doktorlar"],
   ["/dealers", "Bayiler"],
 ];

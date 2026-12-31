@@ -15,6 +15,8 @@ x-app: &app
     DEMO_ADMIN_PAROLA: ${DEMO_ADMIN_PAROLA:-}
     DEMO_SATICI_PAROLA: ${DEMO_SATICI_PAROLA:-}
     DEMO_OPERASYON_PAROLA: ${DEMO_OPERASYON_PAROLA:-}
+    # Demo bekleyen migration'ları kendiliğinden uygular; canlıda verilmez (docker/entrypoint.sh).
+    OTOMATIK_MIGRATION: evet
 
 services:
   postgres:

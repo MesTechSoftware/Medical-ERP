@@ -20,7 +20,7 @@ import { cariYolu } from "@/lib/doktor-listesi/suzgec";
  * Cari listesinin yan paneli (spec Ü-18 §3.6): kimlik, cari özeti, son siparişler, son cari
  * hareketler ve devir geçmişi. Tutarlar detay sayfasıyla aynı fonksiyonlardandır; tam ekran
  * `/doctors/[id]`'dedir. Düzenle yalnız `YONETICI`'ye (X-13-2). Bayide Klinik, Sorumlu satıcı ve Devir geçmişi yoktur;
- * bağlantılar `/dealers/[id]`'ye gider (KARARLAR §5.25 (d), X-8-14).
+ * bağlantılar `/dealers/[id]`'ye gider (KARARLAR §5.25 (d), X-8-14). Cari takibi kapalıyken cari özeti ve hareketler yoktur (§5.26).
  */
 export function DoktorPaneli({
   veri,
@@ -76,28 +76,30 @@ export function DoktorPaneli({
         </dl>
       </Bolum>
 
-      <Bolum baslik="Cari özeti">
-        <dl className="divide-y divide-slate-100">
-          {/* K-2: çıplak negatif gösterilmez; tutar mutlak değer, yön etikette. */}
-          <Satir ad="Bakiye">
-            <Tutar deger={risk.bakiye.abs()} taban={BRUT} />
-            <span className="block text-xs text-slate-500">{bakiyeEtiketi(bakiyeYonu(risk.bakiye), d.accountClass)}</span>
-          </Satir>
-          <Satir ad="Açık sipariş">
-            <Tutar deger={risk.acikSiparis} taban={BRUT} />
-          </Satir>
-          <Satir ad="Risk / limit">
-            <Tutar deger={risk.risk} taban={BRUT} />
-            <span className="text-slate-500"> / </span>
-            {risk.krediLimiti === null ? "Limitsiz" : <Tutar deger={risk.krediLimiti} taban={BRUT} />}
-          </Satir>
-        </dl>
-        {veri.vadeUyarisi && (
-          <div className="mt-2">
-            <SonucGosterimi sonuc={sonucOlustur([veri.vadeUyarisi])} />
-          </div>
-        )}
-      </Bolum>
+      {risk && (
+        <Bolum baslik="Cari özeti">
+          <dl className="divide-y divide-slate-100">
+            {/* K-2: çıplak negatif gösterilmez; tutar mutlak değer, yön etikette. */}
+            <Satir ad="Bakiye">
+              <Tutar deger={risk.bakiye.abs()} taban={BRUT} />
+              <span className="block text-xs text-slate-500">{bakiyeEtiketi(bakiyeYonu(risk.bakiye), d.accountClass)}</span>
+            </Satir>
+            <Satir ad="Açık sipariş">
+              <Tutar deger={risk.acikSiparis} taban={BRUT} />
+            </Satir>
+            <Satir ad="Risk / limit">
+              <Tutar deger={risk.risk} taban={BRUT} />
+              <span className="text-slate-500"> / </span>
+              {risk.krediLimiti === null ? "Limitsiz" : <Tutar deger={risk.krediLimiti} taban={BRUT} />}
+            </Satir>
+          </dl>
+          {veri.vadeUyarisi && (
+            <div className="mt-2">
+              <SonucGosterimi sonuc={sonucOlustur([veri.vadeUyarisi])} />
+            </div>
+          )}
+        </Bolum>
+      )}
 
       <Bolum baslik="Son siparişler">
         {veri.siparisler.length === 0 ? (
@@ -125,28 +127,30 @@ export function DoktorPaneli({
         )}
       </Bolum>
 
-      <Bolum baslik="Son cari hareketler">
-        {veri.hareketler.length === 0 ? (
-          <Yok />
-        ) : (
-          <ul className="divide-y divide-slate-100">
-            {veri.hareketler.map((h) => (
-              <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-sm">
-                <span>
-                  {TIP[h.type] ?? h.type}
-                  <span className="ml-2 text-slate-500">
-                    {formatDate(h.createdAt)} · {h.documentNo}
+      {risk && (
+        <Bolum baslik="Son cari hareketler">
+          {veri.hareketler.length === 0 ? (
+            <Yok />
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {veri.hareketler.map((h) => (
+                <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-sm">
+                  <span>
+                    {TIP[h.type] ?? h.type}
+                    <span className="ml-2 text-slate-500">
+                      {formatDate(h.createdAt)} · {h.documentNo}
+                    </span>
                   </span>
-                </span>
-                <span className="tabular-nums">
-                  <span className="mr-1 text-xs text-slate-500">{h.direction === "BORC" ? "Borç" : "Alacak"}</span>
-                  <Tutar deger={h.amount} taban={BRUT} />
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Bolum>
+                  <span className="tabular-nums">
+                    <span className="mr-1 text-xs text-slate-500">{h.direction === "BORC" ? "Borç" : "Alacak"}</span>
+                    <Tutar deger={h.amount} taban={BRUT} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Bolum>
+      )}
 
       {!bayi && (
         <Bolum baslik="Devir geçmişi">

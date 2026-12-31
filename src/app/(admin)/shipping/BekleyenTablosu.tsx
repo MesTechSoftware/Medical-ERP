@@ -124,10 +124,10 @@ export function BekleyenTablosu({
   );
 }
 
-/** Reddedilen siparişin red notu; bedelsiz/iskonto reddinde sipariş iptal edilmelidir (A-8-18, S7). */
+/** Reddedilen siparişin red notu; bedelsiz/fiyat reddinde sipariş iptal edilmelidir (A-8-18, S7). */
 export function RedNotu({ r }: { r: Pick<BekleyenSatir, "id" | "redNotu"> }) {
   if (!r.redNotu) return null;
-  const iptal = r.redNotu.kural === "BEDELSIZ_ONAYI" || r.redNotu.kural === "ISKONTO_TAVANI";
+  const iptal = ["BEDELSIZ_ONAYI", "TABAN_FIYAT", "ISKONTO_TAVANI"].includes(r.redNotu.kural);
   return (
     <div className="text-xs font-normal text-slate-500">
       {iptal && (

@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { SUTUNLAR } from "@/lib/doktor-listesi/sutunlar";
 import * as ortak from "@/lib/liste/sutunlar";
+
+// Cari takibi modülü açıkken (KARARLAR §5.26); kapalı hâl: cari-takip-kapali.itest.ts.
+vi.mock("@/lib/modul", () => ({ modulAcikMi: () => true }));
 
 const gizliSutunlariCoz = (deger: string | undefined) => ortak.gizliSutunlariCoz(SUTUNLAR, deger);
 const gizliSutunCerezi = (gizli: Iterable<string>) => ortak.gizliSutunCerezi(SUTUNLAR, gizli);

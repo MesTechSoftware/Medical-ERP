@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { prisma } from "@/lib/db";
 import { TANIMLAR } from "@/lib/ice-aktarim";
+
+// Cari takibi modülü açıkken (KARARLAR §5.26); kapalı hâl: cari-takip-kapali.itest.ts.
+vi.mock("@/lib/modul", () => ({ modulAcikMi: () => true }));
 
 // ADR-006 §5 — üç koruma testi. Kolon ve kısıt bilgisi veritabanından okunur (migration SQL'indeki ham
 // kısıtlar dahil); yeni bir zorunlu kolon ya da tekillik kısıtı tanıma bağlanmadan eklenemez.

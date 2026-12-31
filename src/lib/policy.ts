@@ -8,7 +8,7 @@ import type { FaturaSablonu } from "@/lib/disa-aktarim";
  * `SystemSetting` tablosu C7'de söküldü (tablo CM'de şemadan çıkar).
  *
  * Anahtar adları normatiftir (ADR-001: Türkçe, ASCII, noktalı camelCase);
- * liste `FAZ1_UYGULAMA_KAPSAMI.md` §B.7'dir (23 anahtar). Değeri henüz belli
+ * liste `FAZ1_UYGULAMA_KAPSAMI.md` §B.7'dir (25 anahtar). Değeri henüz belli
  * olmayanlar `null` — doldurulacağı an yanlarında yazılı.
  */
 export const policy = {
@@ -29,12 +29,16 @@ export const policy = {
     primOraniVarsayilan: 5,
   },
   pricing: {
-    /** #7 — İskonto tavanı yok (A-10). Dolu (yüzde) olursa `ISKONTO_TAVANI` onay bloğu devreye girer; liste üstü satış serbesttir. */
-    iskontoTavani: null,
     /** #8 — Fiyat girişi KDV hariç; AÇILMAZ (Ü-3 §(3)). */
     fiyatGirisiKdvDahil: false,
     /** #9 — Seed'in açtığı listenin kodu (X-10). `CM`'de doldu: `cozumleBirimFiyat()` ilk sürümü okur. */
     varsayilanFiyatListesiKodu: "VARSAYILAN",
+  },
+  numune: {
+    /** #24 — Bir siparişte bir üründen onaysız numune adedi (A-2 eki 26.12.2026). Aşan `BEDELSIZ_ONAYI` ister. */
+    siparisteUrunSiniri: 2,
+    /** #25 — Doktor başına İstanbul takvim ayında, bütün ürünlerin toplamı (A-2 eki 26.12.2026). */
+    doktorAylikSiniri: 5,
   },
   tax: {
     /** #10 — (C-6) */
@@ -46,9 +50,10 @@ export const policy = {
   },
   export: {
     /**
-     * #12 — Fatura hazırlık sütun eşlemesi (K-4 §(6)-b): entegratörün toplu yükleme şablonundaki
-     * sütun başlıkları ve sırası. Kodda "standart" şablon yazılmaz; devreye almada dolar.
-     * `null` iken fatura hazırlık dosyası verilmez.
+     * #12 — Fatura hazırlık sütun eşlemesi (K-4 §(6)-b): karşı programın içe alma şablonundaki
+     * sütun başlıkları ve sırası; gerekiyorsa devreye almada dolar. `null` iken dosya veri setinin
+     * kendi düzeniyle verilir (KARARLAR §5.26).
+     * İadeler aynı dosyada artı tutarla yer alır: şablon `ISLEM_TIPI` sütununu taşımalıdır.
      */
     sablonTanimi: null as FaturaSablonu | null,
     /** #13 — (K-4 §6-d) */
@@ -69,6 +74,11 @@ export const policy = {
      * (YOL_HARITASI §5.2 kontrol listesi).
      */
     congress: true,
+    /**
+     * #26 — Cari takibi: bakiye, tahsilat, risk, kredi limiti, vade farkı (X-11, §1.3 (12) eki — KARARLAR §5.26).
+     * Kapalı teslim edilir; sevkiyat ve iade cari hareket yazmayı sürdürür. Açılmadan önce RUNBOOK §3.
+     */
+    receivables: false,
   },
   zaman: {
     /** #17 — Dilim adı, ofset değil (E-1). */

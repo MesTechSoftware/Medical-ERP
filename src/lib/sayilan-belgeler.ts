@@ -37,6 +37,16 @@ const iadeSatiri = {
   orderItem: { isFree: false, order: siparis },
 } satisfies Prisma.ReturnNoteItemWhereInput;
 
+/** Numune raporunun satırları (A-2-4): bedelsiz satış sayılmaz ama numune adedi sayılır; sipariş dışlaması aynıdır. */
+const numuneSevkSatiri = {
+  orderItem: { isFree: true, freeReason: "NUMUNE" },
+  shipment: { order: siparis },
+} satisfies Prisma.ShipmentItemWhereInput;
+
+const numuneIadeSatiri = {
+  orderItem: { isFree: true, freeReason: "NUMUNE", order: siparis },
+} satisfies Prisma.ReturnNoteItemWhereInput;
+
 const cariHareket = {
   type: { notIn: ["ACILIS", "VADE_FARKI"] },
 } satisfies Prisma.LedgerEntryWhereInput;
@@ -47,4 +57,4 @@ const stokHareketi = {
   stockAdjustmentId: null,
 } satisfies Prisma.StockMovementWhereInput;
 
-export const sayilanBelgeler = Object.freeze({ siparis, sevkSatiri, iadeSatiri, cariHareket, stokHareketi });
+export const sayilanBelgeler = Object.freeze({ siparis, sevkSatiri, iadeSatiri, numuneSevkSatiri, numuneIadeSatiri, cariHareket, stokHareketi });

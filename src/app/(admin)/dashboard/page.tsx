@@ -15,6 +15,7 @@ import { siparisKosulu } from "@/lib/siparis-listesi/sorgu";
 import { BOS_SUZGEC as BOS_SIPARIS, dagilimAdresi, TUM_SIPARISLER } from "@/lib/siparis-listesi/suzgec";
 import { requireStaff } from "@/lib/session";
 import { aktifUrunStoklari } from "@/lib/stok";
+import { modulAcikMi } from "@/lib/modul";
 import { simdi } from "@/lib/zaman";
 import { PageHeader, Card, durumEtiketi } from "@/components/ui";
 import { SayfaSeridi } from "@/components/SayfaSeridi";
@@ -86,8 +87,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   // D-2: Ciro ve Tahsilat yalnız yöneticinindir; OPERASYON onların yerine onay ve kalan kartlarını görür.
   const [ciro, tahsilat, bekleyen, kargolanacak, sureler, dagilim, enCok, istisna, akis, kutular, sayilar] = await Promise.all([
     yonetici ? kpiGetir(() => ciroOzeti(r, { tur: "sirket" }), baglam) : null,
-    // Tek sorgu: kovalar + bu dönem + karşılaştırma dönemi.
-    yonetici ? kpiGetir(() => tahsilatToplamlari([...r.kovalar.map((k) => k.aralik), r.simdi, r.onceki]), baglam) : null,
+    // Tek sorgu: kovalar + bu dönem + karşılaştırma dönemi. Cari takibi kapalıyken kart yoktur (KARARLAR §5.26).
+    yonetici && modulAcikMi("receivables") ? kpiGetir(() => tahsilatToplamlari([...r.kovalar.map((k) => k.aralik), r.simdi, r.onceki]), baglam) : null,
     // Siparişler ekranının "Bekliyor" sekmesi ve sayfa şeridiyle aynı koşul: teklif sayılmaz (A-5).
     kpiGetir(() => prisma.order.count({ where: siparisKosulu({ ...BOS_SIPARIS, durum: "BEKLIYOR" }, TUM_SIPARISLER) }), baglam),
     kpiGetir(() => prisma.order.count({ where: { status: "HAZIRLANIYOR" } }), baglam),
@@ -119,7 +120,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       {/* Telefonda filtre KPI'ların hemen üstünde, tam genişlik (brief §2). */}
       <ZamanFiltresi secili={r.anahtar} className="mb-4 md:hidden" />
 
-      {ciro && tahsilat ? (
+      {ciro ? (
         <KpiSatiri>
           <KpiCard
             etiket="Ciro"
@@ -141,26 +142,28 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             donemNotu={r.donemNotu}
             hataReferansi={ciro.tamam ? undefined : ciro.referans}
           />
-          <KpiCard
-            etiket="Tahsilat"
-            varyant="ikincil"
-            iyiYon="yukari-iyi"
-            bosDavranisi="sifir"
-            tutar={tahsilat.tamam ? tahsilat.deger[n] : null}
-            taban={BRUT}
-            karsilastirma={tahsilat.tamam ? { onceki: tahsilat.deger[n + 1] ?? null, not: r.karsilastirmaNotu } : undefined}
-            trend={
-              tahsilat.tamam
-                ? {
-                    seri: tahsilatSerisi,
-                    sonDevamEdiyor: true,
-                    ozet: <KovaOzeti baslik={`${r.seriBasligi} tahsilat`} kovalar={r.kovalar} tur={r.kovaTuru} seri={tahsilatSerisi} taban={BRUT} />,
-                  }
-                : undefined
-            }
-            donemNotu={r.donemNotu}
-            hataReferansi={tahsilat.tamam ? undefined : tahsilat.referans}
-          />
+          {tahsilat && (
+            <KpiCard
+              etiket="Tahsilat"
+              varyant="ikincil"
+              iyiYon="yukari-iyi"
+              bosDavranisi="sifir"
+              tutar={tahsilat.tamam ? tahsilat.deger[n] : null}
+              taban={BRUT}
+              karsilastirma={tahsilat.tamam ? { onceki: tahsilat.deger[n + 1] ?? null, not: r.karsilastirmaNotu } : undefined}
+              trend={
+                tahsilat.tamam
+                  ? {
+                      seri: tahsilatSerisi,
+                      sonDevamEdiyor: true,
+                      ozet: <KovaOzeti baslik={`${r.seriBasligi} tahsilat`} kovalar={r.kovalar} tur={r.kovaTuru} seri={tahsilatSerisi} taban={BRUT} />,
+                    }
+                  : undefined
+              }
+              donemNotu={r.donemNotu}
+              hataReferansi={tahsilat.tamam ? undefined : tahsilat.referans}
+            />
+          )}
           <KpiCard
             etiket="Bekleyen sipariş"
             varyant="ikincil"

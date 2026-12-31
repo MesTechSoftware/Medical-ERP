@@ -2,6 +2,7 @@ import { donemAciklamasi } from "@/components/DonemSecici";
 import { DonemSeciciIskeleti, KpiSatiriIskeleti, SayfaBasligiIskeleti, SuzgecCubuguIskeleti, TabloIskeleti } from "@/components/Iskelet";
 import { kpiAltNotu } from "@/components/kpi/KpiCard";
 import { donemCoz, karsilastirmaNotu } from "@/lib/donem";
+import { modulAcikMi } from "@/lib/modul";
 import { MATRAH, TABAN_ETIKETI } from "@/lib/taban";
 
 /**
@@ -24,11 +25,13 @@ export default function Loading() {
         kartlar={[
           { etiket: "Dönem Cirosu", varyant: "birincil", para: true, degisim: true, trend: true, altNot, ikincilMetrik: KIRILIM },
           { etiket: "Dönem Hakedişi", varyant: "ikincil", para: true, degisim: true, trend: false, altNot },
-          { etiket: "Dönem Tahsilatı", varyant: "ikincil", para: true, degisim: true, trend: false, altNot },
+          ...(modulAcikMi("receivables")
+            ? [{ etiket: "Dönem Tahsilatı", varyant: "ikincil", para: true, degisim: true, trend: false, altNot } as const]
+            : []),
           { etiket: "Dönem İadesi", varyant: "baglamsal", para: true, degisim: true, trend: false, altNot },
         ]}
       />
-      <TabloIskeleti sutun={7} satir={5} />
+      <TabloIskeleti sutun={modulAcikMi("receivables") ? 7 : 6} satir={5} />
       <div className="mt-6">
         <TabloIskeleti sutun={4} satir={8} />
       </div>

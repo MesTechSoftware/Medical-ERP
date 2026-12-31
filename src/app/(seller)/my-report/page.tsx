@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import { buton } from "@/components/stil";
+import { Ikon } from "@/components/Ikon";
 import { requireSeller } from "@/lib/session";
 import { donemBitisAyi, donemCoz, karsilastirmaAraliklari, karsilastirmaNotu, sonAylar } from "@/lib/donem";
 import { kpiGetir } from "@/lib/kpi/getir";
+import { modulAcikMi } from "@/lib/modul";
 import { BRUT, MATRAH } from "@/lib/taban";
 import { simdi } from "@/lib/zaman";
 import { ciroOku, ciroOzeti, ciroOzetiAraligi, getSellerReports, kapsayanAralik, saticiDonemTahsilatlari, saticiTahsilatOzeti } from "@/lib/reports-service";
@@ -67,16 +71,20 @@ export default async function MyReportPage({
   const tSayfa = sayfaCoz({ page: ilk(params, "tpage") ?? undefined }, TAHSILAT_SAYFA_BOYU);
   const g = { kovalar: aylar, ...k };
   const okuma = ciroOku(kapsayanAralik([ciroOzetiAraligi(g), donem.aralik]), kapsam);
+  // Cari takibi kapalıyken tahsilat okunmaz; kartı ve listesi yoktur (KARARLAR §5.26).
+  const cariTakip = modulAcikMi("receivables");
   const [satirlar, ozet, tahsilat, siralama, tahsilatListesi] = await Promise.all([
     getSellerReports(session.user, donem.aralik, okuma),
     kpiGetir(() => ciroOzeti(g, kapsam, okuma), baglam),
-    kpiGetir(() => saticiTahsilatOzeti(k, session.user.id), baglam),
+    cariTakip ? kpiGetir(() => saticiTahsilatOzeti(k, session.user.id), baglam) : null,
     // Sıralama da kart gibi kapsüllüdür: hesap düşerse yalnız o bölüm hata referansı gösterir, KPI'lar kalır.
     kpiGetir(() => doktorSiralamasi(donem.aralik, suzgec, { skip, take }, kapsam, okuma), baglam),
-    kpiGetir(() => saticiDonemTahsilatlari(donem.aralik, session.user.id, { skip: tSayfa.skip, take: tSayfa.take }), baglam),
+    cariTakip
+      ? kpiGetir(() => saticiDonemTahsilatlari(donem.aralik, session.user.id, { skip: tSayfa.skip, take: tSayfa.take }), baglam)
+      : null,
   ]);
   // Sayfa dışı tahsilat sayfası son sayfaya gider.
-  if (tahsilatListesi.tamam && tahsilatListesi.deger.satirlar.length === 0 && tSayfa.page > 1) {
+  if (tahsilatListesi?.tamam && tahsilatListesi.deger.satirlar.length === 0 && tSayfa.page > 1) {
     const son = Math.max(1, pageCount(tahsilatListesi.deger.toplam, tSayfa.perPage));
     redirect(`${YOL}?${new URLSearchParams({ ...digerParametreler(params), tpage: String(son) })}`);
   }
@@ -89,7 +97,16 @@ export default async function MyReportPage({
 
   return (
     <div>
-      <PageHeader title="Raporum" description="Dönem cirom, hakedişim ve tahsilatım" />
+      <PageHeader
+        title="Raporum"
+        description={cariTakip ? "Dönem cirom, hakedişim ve tahsilatım" : "Dönem cirom ve hakedişim"}
+        action={
+          <Link href="/my-report/numune" className={buton("ikincil")}>
+            <Ikon ad="detay" />
+            Numune raporu
+          </Link>
+        }
+      />
       {/* Dönem değişince arama ve sayfa boyu korunur (arama formu ve Temizle gibi). */}
       <DonemSecici anahtar={donem.anahtar} yol={YOL} korunan={{ ...korunanlar(suzgec), ...(yer.per ? { per: String(yer.per) } : {}) }} />
       <KpiSatiri>
@@ -122,16 +139,18 @@ export default async function MyReportPage({
           karsilastirma={ozet.tamam ? karsilastir(ozet.deger.onceki?.hakedis) : undefined}
           hataReferansi={ozet.tamam ? undefined : ozet.referans}
         />
-        <KpiCard
-          etiket="Tahsilatım"
-          varyant="ikincil"
-          iyiYon="yukari-iyi"
-          bosDavranisi="sifir"
-          tutar={tahsilat.tamam ? tahsilat.deger.simdi : null}
-          taban={BRUT}
-          karsilastirma={tahsilat.tamam ? karsilastir(tahsilat.deger.onceki) : undefined}
-          hataReferansi={tahsilat.tamam ? undefined : tahsilat.referans}
-        />
+        {tahsilat && (
+          <KpiCard
+            etiket="Tahsilatım"
+            varyant="ikincil"
+            iyiYon="yukari-iyi"
+            bosDavranisi="sifir"
+            tutar={tahsilat.tamam ? tahsilat.deger.simdi : null}
+            taban={BRUT}
+            karsilastirma={tahsilat.tamam ? karsilastir(tahsilat.deger.onceki) : undefined}
+            hataReferansi={tahsilat.tamam ? undefined : tahsilat.referans}
+          />
+        )}
         <KpiCard
           etiket="İadem"
           varyant="baglamsal"
@@ -154,26 +173,28 @@ export default async function MyReportPage({
         </p>
       </Card>
 
-      <div className="mt-6">
-        {tahsilatListesi.tamam ? (
-          <>
-            <TahsilatTablosu satirlar={tahsilatListesi.deger.satirlar} />
-            <Pagination
-              page={tSayfa.page}
-              totalPages={pageCount(tahsilatListesi.deger.toplam, tSayfa.perPage)}
-              total={tahsilatListesi.deger.toplam}
-              basePath={YOL}
-              params={digerParametreler(params)}
-              sayfaParametresi="tpage"
-            />
-          </>
-        ) : (
-          <Card>
-            <h2 className="mb-1 text-sm font-semibold text-slate-900">Dönem Tahsilatları</h2>
-            <p className="text-sm text-slate-500">Bu bölüm şu an gösterilemiyor. Referans: {tahsilatListesi.referans}</p>
-          </Card>
-        )}
-      </div>
+      {tahsilatListesi && (
+        <div className="mt-6">
+          {tahsilatListesi.tamam ? (
+            <>
+              <TahsilatTablosu satirlar={tahsilatListesi.deger.satirlar} />
+              <Pagination
+                page={tSayfa.page}
+                totalPages={pageCount(tahsilatListesi.deger.toplam, tSayfa.perPage)}
+                total={tahsilatListesi.deger.toplam}
+                basePath={YOL}
+                params={digerParametreler(params)}
+                sayfaParametresi="tpage"
+              />
+            </>
+          ) : (
+            <Card>
+              <h2 className="mb-1 text-sm font-semibold text-slate-900">Dönem Tahsilatları</h2>
+              <p className="text-sm text-slate-500">Bu bölüm şu an gösterilemiyor. Referans: {tahsilatListesi.referans}</p>
+            </Card>
+          )}
+        </div>
+      )}
 
       <div className="mt-6">
         <CiroSiralamasi sonuc={siralama} suzgec={suzgec} per={yer.per} saticiId={session.user.id} tumZamanlar={donem.anahtar === "tum"} />

@@ -7,6 +7,7 @@ import {
 } from "@/components/Iskelet";
 import { kpiAltNotu } from "@/components/kpi/KpiCard";
 import { dashboardAraligi } from "@/lib/donem";
+import { modulAcikMi } from "@/lib/modul";
 
 /**
  * Dashboard iskeleti: başlık, telefonda filtre, KPI satırı (kartlarla aynı satırlar ve metinler),
@@ -23,7 +24,9 @@ export default function Loading() {
       <KpiSatiriIskeleti
         kartlar={[
           { etiket: "Ciro", varyant: "birincil", para: true, degisim: true, trend: true, altNot },
-          { etiket: "Tahsilat", varyant: "ikincil", para: true, degisim: true, trend: true, altNot },
+          ...(modulAcikMi("receivables")
+            ? [{ etiket: "Tahsilat", varyant: "ikincil", para: true, degisim: true, trend: true, altNot } as const]
+            : []),
           {
             etiket: "Bekleyen sipariş",
             varyant: "ikincil",

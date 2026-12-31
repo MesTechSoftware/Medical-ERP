@@ -1,10 +1,21 @@
 # Proje Durumu — Medikal Satış Operasyon Yönetim Sistemi
 
-_Son güncelleme: 2026-10-13 · Sürüm: 3.0 · Durum: **Faz 1A kapandı (söküm + şema)** · Faz 1B (yeniden inşa) başlamadı · canlı veri yok_
+_Son güncelleme: 2026-12-26 · Sürüm: 3.1 · Durum: **Faz 1A kapandı · Faz 1B iş listesi (madde 1–10) kodda, faz çıkışı ayrıca ilan edilmedi** · canlı veri yok_
 
 > **Bu dosya kodda fiilen ne varsa onu anlatır** (`YOL_HARITASI.md` §7.1 — Sınıf 3, ayna).
 > Ticari/kapsam kararları burada tekrarlanmaz; kaynak `KARARLAR.md`'dir. Kararlaştırılmış ama
 > henüz yazılmamış iş **yapılmış gibi gösterilmez.**
+>
+> **26.12.2026 — güncelleme.** Aşağıdaki gövde 13.10.2026 ölçümüdür ve o günkü hâli anlatır; **yeniden ölçülmedi.**
+> O tarihten sonra `main`'e girenler: Faz 1B maddeleri (21.10.2026'ya kadar), demo öncesi ve sonrası revizyonlar,
+> Bayiler sayfası ve kongre modülü (KARARLAR §5.24–§5.25). `asama1/canliya-hazirlik` dalında (henüz `main`'de değil):
+> numune sınırı (A-2-3), numune raporu (A-2-4), kullanılabilir stok (B-4-13), kapsamlı rol dalları (D-2-6), yedek
+> betiği düzeltmeleri ve `docs/RUNBOOK.md`. Kapı sonuçları: `docs/ASAMA1_KONTROL_RAPORU.md`.
+> **29.12.2026 — aynı dalda:** şablonsuz fatura hazırlık dosyası ve iadeler (K-4), en düşük satış fiyatı (A-10), cari
+> takibinin kapatılabilir modül olması (`modules.receivables`, kapalı teslim — X-11-3…8). Kapalıyken aşağıda anlatılan
+> tahsilat, bakiye, risk ve kredi limiti ekranları görünmez. Ayrıca: şifreli uzak yedek ve saklama (`npm run backup`),
+> yedekli güncelleme (`npm run guncelle`), Yurtiçi Kargo takip bağlantısı. **Sunucuda kurulan bir şey yok**; dağıtım
+> Coolify üzerinden yapılacak (`docs/RUNBOOK.md` §2.5).
 >
 > **13.10.2026 — Faz 1A kapanışı.** Dosya 16.09'dan beri güncellenmemişti; `CM`, C8, C9 ve
 > C10 hiç yansımamıştı (hâlâ `BigInt` kuruş, 25 model, eski migration ve "geri çekilecek"
@@ -198,7 +209,7 @@ ya da kolon başlığında gösterilir; cari/tahsilat brüt, ciro/hakediş matra
 **Nakit tevsik uyarısı (A-15, 1B-4f):** tahsilat kaydında aynı cari + aynı gün nakit toplamı limiti aşarsa `BILGI`
 şeridi; kayıt engellenmez. Limit (`finance.nakitTevsikLimiti`) devreye almada dolar — bugün `null`, uyarı kapalı.
 **Dışa aktarım (D-5 + K-4 §(6), 1B-6):** `/exports` (yalnız `YONETICI`) — cari hareket, tahsilat, sipariş, stok, doktor listesi,
-fatura hazırlık (şablon `export.sablonTanimi` devreye almada girilir; o güne kadar reddedilir); Excel/CSV;
+fatura hazırlık (`export.sablonTanimi` boşsa kendi sütun düzeniyle iner); Excel/CSV;
 her indirme `ExportLog` kütüğüne yazılır, dosya sunucuda saklanmaz.
 **Vade uyarısı (X-6 §(6), 1B-4g):** cari borçluyken vadesi geçmiş borç hareketi varsa doktor kartında ve tahsilat
 sonucunda `BILGI` (en eski vade; tutar yok).
@@ -282,7 +293,7 @@ Demo verisi jenerik estetik/tıbbi cihaz kataloğudur (toksin ve gerçek marka y
 ## Demo öncesi revizyon (Ü-39 · 24.11.2026 — dal `revize/demo-oncesi-is-akisi`, Paket 0–16 kodda)
 
 Kapsam: `docs/superpowers/specs/2026-11-24-demo-oncesi-revizyon-karar-ozeti.md`. Kodda çalışan başlıca davranışlar:
-A-10 fiyat/iskonto formu ve `ISKONTO_TAVANI` (varsayılan `null`) · A-3 kalanı kapat ve tüm sevkiyatlar · A-12 limit/vade
+A-10 fiyat/iskonto formu ve en düşük satış fiyatı onayı (`TABAN_FIYAT`, 28.12.2026 — eski `ISKONTO_TAVANI` kuralının yerine) · A-3 kalanı kapat ve tüm sevkiyatlar · A-12 limit/vade
 bilgi şeridi · A-8 öksüz onay düşer · A-4 pasif doktora yeni çıkış SERT · X-18 konsinye/transfer/onay kararı denetimde ·
 D-2 OPERASYON panosu · C-3 ürün silme bağ kontrolü · güvenlik başlıkları · jenerik demo verisi · K-4 §(6)-k Fatura Hazırlık
 Kartı · sipariş sekmelerinde sayılar (ADR-013), tek "Dikkat gerektirenler" kartı, "Genel Bakış" · **marka sunucu ortamından**:

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/session";
 import { PageHeader, Card } from "@/components/ui";
-import { policy } from "@/lib/policy";
 import { simdi, yerelGunMetni } from "@/lib/zaman";
 import DisaAktarimFormu from "./DisaAktarimFormu";
 
@@ -20,7 +19,7 @@ export default async function DisaAktarimPage() {
         description="Müşavir ve mutabakat için veri setleri. Dosya sunucuda saklanmaz; her indirme kayda geçer."
       />
       <Card>
-        <DisaAktarimFormu bugun={yerelGunMetni(simdi())} faturaSablonuVar={policy.export.sablonTanimi !== null} />
+        <DisaAktarimFormu bugun={yerelGunMetni(simdi())} />
       </Card>
     </div>
   );

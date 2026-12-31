@@ -2,21 +2,26 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "@/lib/db";
 import {
+  FATURA_KOLONLARI,
   calistirDisaAktarim,
   faturaGeriyeDonukUyarisi,
   faturaKartiVerisi,
   sablonUygula,
   type FaturaSablonu,
 } from "@/lib/disa-aktarim";
+import { iadeYaz } from "@/lib/iade";
 import { bugun } from "@/lib/zaman";
 import { referansVeri, yeniDoktorVerisi } from "../../test/integration/referans";
+
+// Cari takibi modülü açıkken (KARARLAR §5.26); kapalı hâl: cari-takip-kapali.itest.ts.
+vi.mock("@/lib/modul", () => ({ modulAcikMi: () => true }));
 
 // D-5-1 · D-5-2 · K-4-1 — veri setleri, kütük, fatura hazırlık.
 const h = vi.hoisted(() => ({ adminId: "", sablon: null as unknown }));
 vi.mock("@/lib/session", () => ({
   requireAdmin: async () => ({ user: { id: h.adminId, role: "YONETICI" } }),
 }));
-// `export.sablonTanimi` kurulumda `null`'dır; testte çalışma anında okunan değer verilir.
+// `export.sablonTanimi` varsayılanı `null`'dır; testte çalışma anında okunan değer verilir.
 vi.mock("@/lib/policy", async (asil) => {
   const m = await asil<typeof import("@/lib/policy")>();
   return {
@@ -314,6 +319,78 @@ describe("fatura hazırlık veri seti (K-4-1)", () => {
     expect(await prisma.exportLog.count()).toBe(0);
   });
 
+  describe("iadeler (K-4-8)", () => {
+    const sutunlar = (c: Awaited<ReturnType<typeof calistirDisaAktarim>>, ...kodlar: string[]) =>
+      c.satirlar.map((r) => kodlar.map((k) => r[c.kolonlar.findIndex((x) => x.kod === k)]));
+    /** Gerçek iade yolundan yazar, belge anını sabitler. */
+    async function iade(sevk: { orderId: string }, miktar: number, createdAt: string, bedelsiz = false) {
+      const k = await prisma.orderItem.findFirstOrThrow({ where: { orderId: sevk.orderId, isFree: bedelsiz } });
+      const { iadeId } = await prisma.$transaction((tx) =>
+        iadeYaz(tx, { siparisId: sevk.orderId, kalemler: [{ siparisKalemiId: k.id, miktar }], sebep: "Yanlış ölçü", yapanId: s.admin.id })
+      );
+      return prisma.returnNote.update({ where: { id: iadeId }, data: { createdAt: new Date(createdAt) } });
+    }
+
+    it("iade ayrı işlem tipiyle, artı tutarla ve kendi belge no'suyla çıkar; sevkiyat alanı boş; toplam cari alacağa eşit", async () => {
+      const a = await sevkiyat("SVK-1", new Date("2026-10-05T00:00:00Z"));
+      const iad = await iade(a, 2, "2026-10-20T09:00:00Z");
+      const c = await calistirDisaAktarim({ kod: "FATURA_HAZIRLIK", aralik: EKIM });
+      expect(
+        sutunlar(c, "ISLEM_TIPI", "BELGE_TARIHI", "BELGE_NO", "SIPARIS_BELGE_NO", "SEVK_TARIHI", "SEVK_BELGE_NO", "HARICI_IRSALIYE_NO", "MIKTAR", "BIRIM_FIYAT", "MATRAH", "KDV_TUTARI", "TOPLAM")
+      ).toEqual([
+        ["Satış", "2026-10-05", "SVK-1", "SIP-SVK-1", "2026-10-05", "SVK-1", "IRS-SVK-1", "3", "33.3350", "100.01", "20.00", "120.01"],
+        ["İade", "2026-10-20", iad.documentNo, "SIP-SVK-1", null, null, null, "2", "33.3350", "66.67", "13.33", "80.00"],
+      ]);
+      const alacak = await prisma.ledgerEntry.findFirstOrThrow({ where: { returnNoteId: iad.id } });
+      expect(alacak.amount.toFixed(2)).toBe("80.00");
+    });
+
+    it("KDV iade satırının donmuş oranından; fiyat sipariş satırından okunur", async () => {
+      const a = await sevkiyat("SVK-1", new Date("2026-10-05T00:00:00Z"));
+      const iad = await iade(a, 1, "2026-10-20T09:00:00Z");
+      await prisma.returnNoteItem.updateMany({ where: { returnNoteId: iad.id }, data: { vatRate: "10" } });
+      const c = await calistirDisaAktarim({ kod: "FATURA_HAZIRLIK", aralik: EKIM });
+      expect(sutunlar(c, "KDV_ORANI", "MATRAH", "KDV_TUTARI")[1]).toEqual(["10.00", "33.34", "3.33"]);
+    });
+
+    it("dönem sınırı İstanbul günüdür: 01.10 00:00 dahil, 01.11 00:00 hariç", async () => {
+      const a = await sevkiyat("SVK-1", new Date("2026-09-01T00:00:00Z"));
+      await iade(a, 1, "2026-09-30T20:59:59Z"); // 30.09 23:59
+      const ilk = await iade(a, 1, "2026-09-30T21:00:00Z"); // 01.10 00:00
+      const son = await iade(a, 1, "2026-10-31T20:59:59Z"); // 31.10 23:59
+      const b = await sevkiyat("SVK-2", new Date("2026-09-01T00:00:00Z"));
+      await iade(b, 1, "2026-10-31T21:00:00Z"); // 01.11 00:00
+      const c = await calistirDisaAktarim({ kod: "FATURA_HAZIRLIK", aralik: EKIM });
+      expect(sutunlar(c, "BELGE_NO", "BELGE_TARIHI")).toEqual([
+        [ilk.documentNo, "2026-10-01"],
+        [son.documentNo, "2026-10-31"],
+      ]);
+    });
+
+    it("bedelsiz satırın iadesi dosyaya girmez; kartta iade yoktur", async () => {
+      const a = await sevkiyat("SVK-1", new Date("2026-10-05T00:00:00Z"));
+      await iade(a, 1, "2026-10-20T09:00:00Z", true);
+      expect((await calistirDisaAktarim({ kod: "FATURA_HAZIRLIK", aralik: EKIM })).satirlar).toHaveLength(1);
+      await iade(a, 1, "2026-10-21T09:00:00Z");
+      expect((await faturaKartiVerisi(a.id)).veri.satirlar).toHaveLength(1);
+    });
+
+    it("yalnız iadesi olan cari uyarılarda sayılır; 7 gün uyarısı iadeye uygulanmaz", async () => {
+      const a = await sevkiyat("SVK-1", new Date("2026-09-01T00:00:00Z"));
+      await iade(a, 1, "2026-10-20T09:00:00Z");
+      const r = await disaAktar(
+        null,
+        (() => {
+          const fd = new FormData();
+          for (const [k, v] of Object.entries({ kod: "FATURA_HAZIRLIK", bicim: "csv", baslangic: "2026-10-01", bitis: "2026-10-31" })) fd.set(k, v);
+          return fd;
+        })()
+      );
+      expect(r.bildirimler.map((b) => b.kural_kodu)).toEqual(["MUHASEBE_KODU_EKSIK", "EKSIK_FATURA_BILGISI"]);
+      expect(r.parametreler).toEqual({ satir: 1 });
+    });
+  });
+
   it("kart KDV kırılımı oranları sayısal sıralar (%8, %10, %20 — alfabetik değil)", async () => {
     const a = await sevkiyat("SVK-1", new Date("2020-01-15T00:00:00Z"));
     for (const vatRate of ["10", "8"]) {
@@ -327,7 +404,7 @@ describe("fatura hazırlık veri seti (K-4-1)", () => {
     expect(kart.kdvKirilimi.map((r) => r.oran)).toEqual(["8.00", "10.00", "20.00"]);
   });
 
-  it("şablon tanımsızken dosya verilmez ve kütüğe yazılmaz; tanımlıyken şablonla iner, uyarı sonuçla döner", async () => {
+  it("şablon tanımsızken dosya kendi başlıklarıyla iner; tanımlıyken şablonla; uyarılar sonuçla döner, ikisi de kütüğe yazılır (K-4-1, K-4-7)", async () => {
     await sevkiyat("SVK-1", new Date("2020-01-15T00:00:00Z"));
     await sevkiyat("SVK-4", bugun());
     const fd = new FormData();
@@ -335,18 +412,27 @@ describe("fatura hazırlık veri seti (K-4-1)", () => {
     fd.set("bicim", "csv");
     fd.set("tumZamanlar", "on");
 
-    const red = await disaAktar(null, fd);
-    expect(red.bildirimler.map((b) => b.kural_kodu)).toEqual(["FATURA_SABLONU_TANIMSIZ"]);
-    expect(red.dosya).toBeUndefined();
-    expect(await prisma.exportLog.count()).toBe(0);
+    const genel = await disaAktar(null, fd);
+    expect(genel).toMatchObject({ durum: "BASARILI_UYARILI", kademe: "BILGI", parametreler: { satir: 2 } });
+    expect(genel.bildirimler.map((b) => b.kural_kodu)).toEqual(["FATURA_GERIYE_DONUK", "MUHASEBE_KODU_EKSIK", "EKSIK_FATURA_BILGISI"]);
+    const genelCsv = Buffer.from(genel.dosya!.icerik, "base64").toString("utf8");
+    expect(genelCsv.split("\r\n")[0].slice(1).split(";")).toEqual(Object.values(FATURA_KOLONLARI).map((k) => k.baslik));
+    expect(await prisma.exportLog.count()).toBe(1);
+
+    // Kod doluysa sütunda çıkar, uyarı düşer.
+    await prisma.doctor.update({ where: { id: s.doktor.id }, data: { accountingCode: "120.01.001" } });
+    const kodlu = await disaAktar(null, fd);
+    expect(kodlu.bildirimler.map((b) => b.kural_kodu)).not.toContain("MUHASEBE_KODU_EKSIK");
+    expect(Buffer.from(kodlu.dosya!.icerik, "base64").toString("utf8")).toContain(";120.01.001;");
+    await prisma.doctor.update({ where: { id: s.doktor.id }, data: { accountingCode: null } });
 
     h.sablon = SABLON;
     const r = await disaAktar(null, fd);
     expect(r).toMatchObject({ durum: "BASARILI_UYARILI", kademe: "BILGI", parametreler: { satir: 2 } });
-    // Muhatabın fatura bilgisi eksik (A-13 §(5)) — ikisi de BILGI, dosya iner.
+    // Muhatabın fatura bilgisi eksik (A-13 §(5)) — ikisi de BILGI, dosya iner. Şablonda muhasebe kodu yok: uyarısı da yok.
     expect(r.bildirimler.map((b) => b.kural_kodu)).toEqual(["FATURA_GERIYE_DONUK", "EKSIK_FATURA_BILGISI"]);
     const csv = Buffer.from(r.dosya!.icerik, "base64").toString("utf8");
     expect(csv.split("\r\n")[0]).toBe("\uFEFFAlıcı VKN;Mal Hizmet;Miktar;KDV Oranı;Mal Hizmet Tutarı");
-    expect(await prisma.exportLog.count()).toBe(1);
+    expect(await prisma.exportLog.count()).toBe(3);
   });
 });

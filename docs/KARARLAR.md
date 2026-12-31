@@ -752,6 +752,8 @@ fiyatlanamaz.** Teknik gerekçe: servis katmanında hâlâ test yokken çekirdek
 > | **Cevabın değiştirdiği katman** | Yalnız config (`export.sablonTanimi`) ve modülün ilk adaptörü. Şema etkilenmez. |
 > | **Kilitlenme anı** | Hangisi önce gelirse: **devreye alma** (`export.sablonTanimi` değeri — `FAZ1_UYGULAMA_KAPSAMI.md` §B.7) ya da **e-belge modülü yazımının başlangıcı** (C-1 §3.3.c, 10.10.2026 revizyon 2). |
 
+*→ 28.12.2026: bu beyan geçersizdir, bkz. §5.26.*
+
 **Müşteri durumu (17.08.2026):** Muhasebe programı **kullanılmıyor**; takip Excel'de elle
 tutuluyor. e-Fatura firma içinde bir çalışan tarafından **GİB portalından elle** kesiliyor.
 Dış mali müşavir var, kendisine dosya gidiyor.
@@ -962,6 +964,7 @@ gönderimi **özel entegratör sözleşmesi** gerektirir.
 > → **Sütun eşlemesi konfigüre edilir, kodda sabitlenmez:** `export.sablonTanimi`
 > (§4'te zaten tanımlı config noktası). Sabit kodlanmış "standart e-fatura Excel'i"
 > **yazılmaz**; sağlayıcı sütun adını değiştirdiği gün **sessizce bozulur** (§0.1).
+> *→ 28.12.2026: tanım boşsa genel dosya düzeni kullanılır, bkz. §5.26.*
 >
 > **(c) Entegratör adı kodda ve şemada geçmez** — K-4 §4 kuralı aynen geçerlidir.
 > Şablon tanımı **veridir**, kod değildir.
@@ -1527,6 +1530,7 @@ ekibin** yaptığı iş değildir.
 > stok düzeltme · tahsilat · fiyatlandırma ve barem · satıcı primi · belge numaralandırma ·
 > dışa aktarım (**altı veri seti, fatura hazırlık dâhil**) · roller ve oturum · hata ve uyarı
 > yüzeyi.
+> *→ 29.12.2026: doktor carisi bakiyesi ve tahsilat çekirdekten çıktı, kapatılabilir modül oldu (`modules.receivables`) — bkz. §5.26.*
 > **Opsiyonel modül:** kongre ve teşvik (K-6) · bildirim kademe 1+ (D-1) · kargo API (D-3) ·
 > dış sistem entegrasyonu / e-Fatura (K-4 §4) · izlenebilirlik (K-10) · KVKK veri imha
 > paketi (C-3 Faz 2) · **bayi paneli (D-2 §6)**.
@@ -1828,7 +1832,7 @@ Kovalar: 🔴 canlı öncesi · 🟡 ilk 3 ay · ⚪ sonra · ✅ bilinçli kaps
 | # | Madde | Öneri | Karar |
 |---|---|---|---|
 | A-1 | Mal iadesi / kısmi iade | 🔴 | ✅ **KARAR:** İade **ayrı belge**, orijinal sipariş değiştirilmez. İade satırı sipariş satırına referansla **miktar** taşır. İade edilebilir miktar = sevk edilen − önceki iadeler. Oranı kadar cari alacak yazar; prim ve kongre hakkedişini ters kaydeder. **Zorunlu sebep** taşır. **C-6 eki: iade satırı orijinal satırın dondurulmuş `kdv_orani`sini taşır.** **B-7 eki (29.08.2026): "zayiat kaydı" ifadesi buradan çıkarıldı — iadenin karşı tarafı vardır (cari alacak doğar), zayiatın yoktur. Zayiat B-7'nin konusudur.** **✅ Ek (20.10.2026 · ürün sahibi kararı) — primin ters kaydı, ciro ve yetki.** (1) Primin ters kaydında oran, iade edilen sipariş satırının **en son sevkiyatındaki** donmuş orandır; iade anında iade satırına **donar** (`BAYI` ve bedelsizde boş). (2) İade **ciroyu da düşürür**: satıcı ve doktor cirosu ile hakediş, **iade belgesinin tarihinde** iade matrahı kadar azalır; sevkiyatın dönemi değişmez (X-1 §(6)). (3) İadeyi **`YONETICI` ve `OPERASYON`** girer. |
-| A-2 | Numune / bedelsiz / promosyon | 🔴 | ✅ **KARAR:** `OrderItem` düzeyinde **bayrak + zorunlu sebep**; ayrı sipariş tipi açılmaz. Stoktan düşer, cariye borç yazmaz, prim/hakkediş üretmez, tutar 0. **Onay kuralı sebebe bağlıdır** → A-8. **C-6 eki: matrah 0, KDV 0 (KDVGUT I/B-10).** **✅ Ek (20.10.2026 · ürün sahibi kararı) — sebep kataloğu ve onay kuralı.** (1) Sebep **kodda kapalı listedir**: `NUMUNE` · `PROMOSYON` · `MAL_FAZLASI` · `DIGER`; `DIGER`'de açıklama zorunludur. (2) **Numune onaysız** geçer; diğer sebepler yönetici onayı ister (A-8, kural kodu `BEDELSIZ_ONAYI`): sipariş gerekçeyle kaydolur, blok siparişe bağlanır, **onaylanmadan sevk edilemez**; `RED`'de sevkiyat durur. Yönetici girerse onay aynı işlemde verilir. |
+| A-2 | Numune / bedelsiz / promosyon | 🔴 | ✅ **KARAR:** `OrderItem` düzeyinde **bayrak + zorunlu sebep**; ayrı sipariş tipi açılmaz. Stoktan düşer, cariye borç yazmaz, prim/hakkediş üretmez, tutar 0. **Onay kuralı sebebe bağlıdır** → A-8. **C-6 eki: matrah 0, KDV 0 (KDVGUT I/B-10).** **✅ Ek (20.10.2026 · ürün sahibi kararı) — sebep kataloğu ve onay kuralı.** (1) Sebep **kodda kapalı listedir**: `NUMUNE` · `PROMOSYON` · `MAL_FAZLASI` · `DIGER`; `DIGER`'de açıklama zorunludur. (2) **Numune onaysız** geçer; diğer sebepler yönetici onayı ister (A-8, kural kodu `BEDELSIZ_ONAYI`): sipariş gerekçeyle kaydolur, blok siparişe bağlanır, **onaylanmadan sevk edilemez**; `RED`'de sevkiyat durur. Yönetici girerse onay aynı işlemde verilir. **✅ Ek (26.12.2026 · ürün sahibi kararı) — numune sınırı.** (2)'deki "numune onaysız geçer" hükmü sınırlandı: numune, **siparişte ürün başına 2 adede** (aynı ürünün satırları toplanır) ve **doktor başına İstanbul takvim ayında, bütün ürünlerin toplamı 5 adede** kadar onaysızdır; aşan sipariş `BEDELSIZ_ONAYI` ister. Aylık sayıma `ONAYLI` ve iptal edilmemiş siparişlerin numune satırları ile kaydedilen siparişin kendisi girer; **teklif sayılmaz** (A-5), **kalanı kapatılan miktar düşülür**, onay bekleyen ya da reddedilmiş sipariş iptal edilene kadar sayılır. Ay, siparişin kayıt anına göre belirlenir. **Bayi carilerine de uygulanır.** Değerler `policy.numune`'dadır ve **bütün kurulumlara** uygulanır. |
 | A-3 | Kısmi sevkiyat | 🔴 | ✅ **KARAR:** Bir sipariş satırına **birden fazla sevkiyat** bağlanabilir. **Doktor borcu ve satıcı primi sevkiyat anında doğar.** **C-6 eki: her sevkiyat kendi matrah ve KDV'sini yuvarlar.** |
 | A-4 | Konsinye stok | 🔴/🟡 | ✅ **KARAR:** Konsinye, stok hareketine eklenen **konum boyutudur**. `StokKonum` tablosu; `StockMovement.konum_id` **zorunlu**. Yerleştirme `KonsinyeCikis` belgesiyle, **mali sonucu yoktur**. **✅ Ek (04.10.2026 · iç karar 10.10.2026) — `StokKonum.tip` kataloğu:** `DEPO` · `KONSINYE` *(kodda kapalı, §0.1.1; ~~kilitlenme anı `CM`~~ → iç karar, §0.6 (2))*. Satış `DEPO`'dan yapılır; `KonsinyeCikis` malı `DEPO`'dan `KONSINYE` konumuna taşır. Bayi deposu (§1.3 bayi kanalı notu) ayrı tip değildir: mal hâlâ bizimse `KONSINYE` satırıdır, bayi satın aldıysa stok bizim değildir ve izlenmez. **✅ Ek (20.10.2026 · ürün sahibi kararı) — konum, satış ve negatif stok.** (1) **Her doktorun tek konsinye konumu** vardır; ilk `KonsinyeCikis`'ta açılır (`StokKonum.doktor`, `KONSINYE` ↔ doktor dolu). (2) Kullanılan konsinye mal **`StokTransfer` ile depoya alınır**, satış ardından normal sipariş ve sevkiyatla girilir — "satış depodan yapılır" korunur; transferin hedefi depodur. (3) `KonsinyeCikis` ya da `StokTransfer` kaynak konumu eksiye düşürecekse **yalnız `YONETICI` gerekçeyle** kaydeder (blok belgeye aynı işlemde `ONAY` ile yazılır); diğer rol kaydedemez — onaya gönderilecek ayrı belge yoktur. |
 | A-5 | Teklif *(ihale ⚪)* | 🔴 | ✅ **KARAR:** **Teklif ayrı belge değil, siparişin ilk aşamasıdır.** `Siparis.asama` + `teklif_gecerlilik_tarihi`. `TEKLIF` aşaması hiçbir hesaba girmez; dışlama **tek "sayılan belgeler" filtresinde** tanımlanır. **A-14 eki: `SIP` numarası `TEKLIF` aşamasında doğar ve `ONAYLI`'da değişmez.** |
@@ -1836,7 +1840,7 @@ Kovalar: 🔴 canlı öncesi · 🟡 ilk 3 ay · ⚪ sonra · ✅ bilinçli kaps
 | A-7 | **Vade farkı / gecikme faizi** | ⚪/🔴 | ✅ **KARAR:** Vade farkı **otomatik hesaplanmaz**. Borç doğuran her cari harekette `vade_tarihi`; vade **sevkiyat tarihinden** işler. **Kalıcı kalem kapatma tablosu açılmaz.** `VADE_FARKI` **yalnız elle girilir**. Config: `finance.odemeVadesiGunVarsayilan`, `finance.vadeFarkiOrani` (`null`). **A-14 eki: `VDF` serisinden numara alır.** |
 | A-8 | Sipariş onay akışı | 🔴 | ✅ **KARAR:** Onay, belgeye yapışan **tek genel blok kaydıdır** (`OnayBlogu`). Belge kaydı engellenmez; açık blok yalnız **sonuç doğuran adımı** durdurur. Kararı **yetki seviyesi** verir; bugün tek seviye: **yönetici**. **Gerekçe her durumda zorunlu.** **✅ Ek (04.10.2026 · iç karar 10.10.2026) — karar kataloğu:** `ONAY` · `RED` *(~~kilitlenme anı `CM`~~ → iç karar, §0.6 (2))*. *"Her durumda"* iki tarafı kapsar: bloğu açan kullanıcı gerekçe yazar (X-4 §(4) `YUMUSAK` — yetkisizse *"onaya gönderildi"*), karar veren de yazar. Yetki seviyesi kolonu **konmaz** — bugün tek seviye vardır, tüketicisi yoktur (§0.1). **✅ Ek (16.10.2026 · ürün sahibi kararı) — `RED`'in sonucu: her kural için son blok geçerlidir.** `RED` sonuç doğuran adımı durdurur; belge iptal edilmek zorunda değildir — açan, **yeni gerekçeyle** yeni blok açabilir ve belge yeniden karara gider. Son blok `ONAY` alırsa adım açılır. Eski bloklar silinmez, izdir (§0.2). Kurallar ayrı değerlendirilir: bir kuralın `ONAY`'ı başka kuralın açık bloğunu geçirmez. **✅ Ek (20.10.2026 · ürün sahibi kararı) — negatif stokta sonuç doğuran adım sevkiyattır.** Stok siparişte değil sevkiyatta düştüğü için (A-3) `NEGATIF_STOK` **yalnız sevkiyatta** denetlenir; sipariş girişinde stok kontrolü yapılmaz. Blok **siparişe** bağlanır. Gerekçesiz sevk → onay diyaloğu. **Yönetici** gerekçeyle sevk eder; blok aynı işlemde `ONAY` alır, iz kalır. **Diğer rol** gerekçe yazarsa **sevkiyat yapılmaz**, sipariş onay bekleyenlere düşer. Kararı verilmemiş blok varken sipariş kimse tarafından sevk edilemez. Son blok `ONAY` ise siparişin sevkiyatları yeniden sorulmadan yapılır. `RED`'den sonra stok hâlâ yetmiyorsa yeni gerekçe yeni blok açar; stok yetiyorsa sevkiyat sorulmadan yapılır (ihlal yok). |
 | **A-9** | Cari hesap sahibi tipi (doktor / kurum) | ⚪ | ✅ **KARAR — 09.09.2026 (park kaldırıldı, §1.3 ile birlikte).** **Cari hesap sahibi tek tiptir: `Doktor`.** Ayrı `Kurum`/`Klinik` tablosu açılmaz, **`Doktor.kurum_id` konmaz** (§0.1, on ikinci uygulama). Tüzel/gerçek ayrımı `cari_tip`'te zaten var (A-13); fatura muhatabı `fatura_unvani` + `vkn_tckn`'den okunur. **Aynı VKN tekrarına kısıt konmaz** — bakiye, risk ve prim doktor bazında doğar (K-2, A-12, X-1). Klinik bazında konsolide bakiye talebi bir rapor değil **veri modeli değişikliğidir** ve **ayrı fiyatlı yükseltmedir** (§0.6): `Kurum` tablosu + `kurum_id` + `hesaplaDoktorBakiye()`'ye **kapsam parametresi** — yeni fonksiyon değil, ama **veri taşıma migration'ı**. Bkz. §1.3 §E. *(15.09.2026 — X-8: tablo tek kalır; **bayi de bu tablodadır**, ayrım `hesap_sinifi`.)* |
-| A-10 | İskonto / özel fiyat yetkisi | 🔴 | ✅ **KARAR:** **İskonto üst sınırı yoktur**; mekanizma kurulur, değer boş: `pricing.iskontoTavani` = `null`. Satırda `liste_fiyat` ve **`birim_fiyat`** ayrı saklanır; **iskonto oranı türetilir, saklanmaz** *(X-5 §(9)/(10) revizyonu — 13.09.2026)*. **İskonto satır bazındadır.** **C-6 eki: "net tutar" = iskonto sonrası **matrah**.** |
+| A-10 | İskonto / özel fiyat yetkisi | 🔴 | ✅ **KARAR:** **İskonto üst sınırı yoktur**; mekanizma kurulur, değer boş: `pricing.iskontoTavani` = `null`. Satırda `liste_fiyat` ve **`birim_fiyat`** ayrı saklanır; **iskonto oranı türetilir, saklanmaz** *(X-5 §(9)/(10) revizyonu — 13.09.2026)*. **İskonto satır bazındadır.** **C-6 eki: "net tutar" = iskonto sonrası **matrah**.** *→ 28.12.2026: en düşük satış fiyatı, `iskontoTavani`'nın yerine — §5.26.* |
 | A-11 | **Ödeme yöntemi / tahsilat kanalı** | 🔴 | ✅ **KARAR:** `OdemeYontemi` **tanım tablosudur**. `tip` kodda kapalı katalog: `NAKIT` · `BANKA` · `POS`. Tahsilatta `odeme_yontemi_id` zorunlu; `komisyon_oran` ve `valor_gun` **kayda kopyalanır ve donar**. **Komisyon cariye dokunmaz.** **(8) Kasa/banka bakiyesi tutulmaz.** **C-2 eki (29.08.2026): `hesap_etiketi` kolonu **konmaz**; müşavir kırılımı ödeme yöntemi adından okur.** |
 | A-12 | **Kredi / risk limiti** | 🔴 | ✅ **KARAR:** `Doktor.kredi_limiti` (nullable); `null` = limitsiz. Risk = cari bakiye + `ONAYLI` sevk edilmemiş sipariş tutarı; tek `hesaplaDoktorRisk()`. **Bu fazda bilgi kademesidir.** Limit değişikliği **loglanır**. **C-6 eki: risk tabanı brüttür.** |
 | **A-13** | **Doktor kartı vergi kimliği ve fatura adresi** | 🔴 *(şema)* | ✅ **KARAR — 19.08.2026.** Bkz. §3.1.a. Tek `vkn_tckn` alanı · `cari_tip` (varsayılan `TUZEL_KISI`) · `fatura_` önekli alan seti · hepsi nullable · doğrulama **hane sayısından** · eksik kimlik **bilgi kademesi** · **belgeye kimlik dondurulmaz** · değişiklik loglanır · `Sevkiyat.teslimat_adresi`. **C-2 eki: `muhasebe_kodu` salt kayıt alanıdır (§0.3 dördüncü hâl), eşleme girdisi değildir.** |
@@ -3327,6 +3331,13 @@ D-2 ile biri eklendi:**
 Hiçbiri inline tekrarlanmaz.
 *(Modül tarafında ayrıca `hesaplaButceBakiye()` (K-6) vardır; çekirdek listesine girmez.)*
 
+> **✅ Ek (26.12.2026 · ürün sahibi kararı) — §(9) listesine 13. madde: `hesaplaKullanilabilirStok()`.**
+> Kullanılabilir stok = varsayılan depo stoğu (`hesaplaStok()`) − `ONAYLI` ve `BEKLIYOR`/`HAZIRLANIYOR`
+> siparişlerin kalanı (sipariş − sevk − kapatılan). Onay bekleyen sipariş (açık ya da `RED` kararlı bloklu)
+> iptal edilene kadar sayılır; teklif sayılmaz (A-5); konsinye stoğu katılmaz. Saklanmaz (B-4), yalnız
+> bilgidir: stok ayırmaz, siparişi engellemez. Eksi sonuç eksik adet olarak gösterilir. Liste böylece
+> **12'den 13'e** çıkar; modüllerin listeye ekleyememesi kuralı değişmez.
+
 **Config noktaları (belirlenir, açılmaz):**
 **`finance.odemeVadesiGunVarsayilan` (`30` — bugünkü kod değeri; 30.09.2026 kullanıcı teyidi, devreye almada yazılı teyit)** · `finance.vadeFarkiOrani` (`null`) ·
 `finance.vadeFarkiGunSayimBazi` · `finance.kredilimitiBloklar` (`false`) ·
@@ -4489,6 +4500,7 @@ Bugünkü şemada da karşılığı yok: cari, `Order` ve `DoctorPayment` üzeri
 
 > **KARAR (X-11):** **`CariHareket` yeni çekirdek tablodur.** *(Değerlendirilen (b) — tablo yok,
 > bakiye belgelerin toplamı, `ACL`/`VDF` için ayrı belge tabloları — reddedildi.)*
+> *→ 29.12.2026: tablo çekirdekte kalır ve yazılmayı sürdürür; okunduğu ekran ve işlemler `modules.receivables` modülüne bağlandı — bkz. §5.26.*
 >
 > **Gerekçe (Veysel, 16.09.2026):** Bu kitap `CariHareket`'in varlığını temel bir doğru olarak
 > kabul ediyor. `CariHareket.vade_tarihi` kolonu ile `ACILIS` ve `VADE_FARKI` hareket tipleri
@@ -5418,6 +5430,46 @@ güncelleme notlarıyla X-8-2, X-8-4, X-8-5, K-6-2, K-6-3, K-6-4, K-6-6, K-6-8, 
 >   güvencesi değişmez: hukuk danışmanının yazılı görüşü dosyada değilse `modules.congress = false`.
 > · **(r) Bu revizyonda kapsam dışı:** bayi giriş portalı (X-8 §(8) değişmez), satıcının kongre talebi açması, pazarlama
 >   bütçesi (§5.24 (h)), onay bloğu, doktor kartında kongre alanı, kongre hakkı/puanı hesaplayan kampanya kuralı.
+
+### 5.26 Canlı öncesi teknik işler — ürün sahibi kararı ekleri *(28.12.2026)*
+
+*Kaynak: ürün sahibi kararı, 28.12.2026. Plan: `docs/superpowers/plans/2026-12-28-canli-oncesi-teknik-isler.md` (karar
+üretmez, §7.1-A). Eski hükümlerin gövdesi değişmez; ekler tarihlidir. Kabul kriterleri `KABUL_KRITERLERI.md`'dedir.*
+
+> **✅ Ek (28.12.2026 · ürün sahibi kararı) — K-4 §(6)-b genel dosya düzeni kodda durur.**
+> · "Kodda standart şablon yazılmaz" hükmü değişir: `export.sablonTanimi` boşsa fatura hazırlık veri seti kendi
+>   başlıklarıyla verilir. Tanım varsa tanım geçerlidir.
+> · Dosyaya muhasebe cari kodu eklenir. Bu alan C-2'deki "salt kayıt" niteliğini sistem içinde korur; yalnız dışarıdaki
+>   programın eşlemesi için verilir. Boşsa bilgi uyarısı çıkar, dosya durmaz.
+> · Dönemin iadeleri aynı dosyada "İade" işlem tipiyle ve artı tutarla yer alır. İade no ve sipariş no yazılır;
+>   sevkiyat no yazılmaz.
+> · Program adı koda ve şemaya girmez.
+
+> **✅ Ek (28.12.2026 · ürün sahibi kararı) — K-4 müşteri beyanı güncellendi.** 17.08.2026 tarihli "muhasebe programı
+> kullanılmıyor" beyanı geçersizdir: ilk müşteri muhasebe programı kullanır ve faturayı oradan keser. Sistem mali belge
+> üretmez; bu hüküm değişmez.
+
+> **✅ Ek (28.12.2026 · ürün sahibi kararı) — A-10 en düşük satış fiyatı.**
+> · Fiyat listesi satırına isteğe bağlı en düşük satış fiyatı girilir (KDV hariç, 4 ondalık). Liste fiyatını aşamaz.
+> · Birim fiyat bu değerin altındaysa sipariş yönetici onayına düşer. Eşitlik geçer; boş değer denetlenmez; bedelsiz
+>   satır etkilenmez.
+> · Değer yalnız `YONETICI`'ye görünür. Diğer rollere sınırın tutarı bildirilmez.
+> · Yüzdelik iskonto sınırının (`pricing.iskontoTavani`) yerine geçer. Eski `ISKONTO_TAVANI` onay kayıtları geçerli ve
+>   okunabilir kalır.
+
+> **✅ Ek (31.12.2026 · ürün sahibi kararı) — A-10 en düşük satış fiyatı ürün başına tektir.**
+> · Değer fiyat listesi satırında değil **üründe** durur (28.12 ekinin ilk maddesinin yerine geçer); bütün fiyat
+>   listeleri, adet basamakları ve cariler için geçerlidir. Ürün formundan ve ürün içe aktarımından girilir.
+> · Hiçbir listenin fiyatı bu değerin altında olamaz. Altındaki satış yine yönetici onayına düşer.
+
+> **✅ Ek (29.12.2026 · ürün sahibi kararı) — cari takibi kapatılabilir modüldür.**
+> · Cari bakiye ve tahsilat §1.3 (12)'deki çekirdek listesinden çıkar; `modules.receivables` anahtarına bağlanır ve
+>   kapalı teslim edilir (demo dahil).
+> · Kapalıyken tahsilat, bakiye, risk, kredi limiti, vade farkı, ters kayıt, vade değişikliği, açılış bakiyesi ve ilgili
+>   dışa aktarımlar hiçbir rolde görünmez ve çalışmaz. Vade günü görünür kalır; kayıtlı kredi limiti silinmez.
+> · Sevkiyat ve iade cari hareket yazmaya devam eder.
+> · Sonradan açılırsa eski bakiye kullanılmaz: açılış günü için her cariye, o güne kadarki sistem bakiyesini gerçek
+>   bakiyeye getiren açılış kaydı girilir. Bu yapılmadan modül açılmaz (adımlar: `RUNBOOK.md` §3).
 
 ---
 

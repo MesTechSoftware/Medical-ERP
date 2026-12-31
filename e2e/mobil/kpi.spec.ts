@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { kpiIskeletiEslesir, kpiKartlariTasmaz } from "../helpers";
+import { CARI_ACIK, kpiIskeletiEslesir, kpiKartlariTasmaz } from "../helpers";
 
 test.use({ storageState: "playwright/.auth/admin.json" });
 
@@ -12,14 +12,17 @@ test("dashboard KPI: birincil tam satır, diğerleri 2'li; değerler kartında",
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const satir = (await page.locator("[data-kpi-satiri]").boundingBox())!;
   const kutu = async (ad: string) => (await page.getByRole("group", { name: ad, exact: true }).boundingBox())!;
-  const [ciro, tahsilat, bekleyen, kargo] = await Promise.all(["Ciro", "Tahsilat", "Bekleyen sipariş", "Kargolanacak"].map(kutu));
+  const [ciro, ...diger] = await Promise.all(["Ciro", ...(CARI_ACIK ? ["Tahsilat"] : []), "Bekleyen sipariş", "Kargolanacak"].map(kutu));
   expect(Math.abs(ciro.width - satir.width), "birincil tam genişlik").toBeLessThanOrEqual(2);
-  expect(Math.abs(tahsilat.y - bekleyen.y), "2'li sıra").toBeLessThanOrEqual(1);
-  expect(kargo.y, "üçüncü kart alt sırada").toBeGreaterThan(tahsilat.y);
-  expect(Math.abs(kargo.x - tahsilat.x), "alt sıranın başında").toBeLessThanOrEqual(1);
-  for (const k of [tahsilat, bekleyen, kargo]) expect(k.x + k.width, "satır içinde").toBeLessThanOrEqual(satir.x + satir.width + 1);
+  expect(Math.abs(diger[0].y - diger[1].y), "2'li sıra").toBeLessThanOrEqual(1);
+  // Üçüncü kart yalnız cari takibi açıkken vardır.
+  if (diger[2]) {
+    expect(diger[2].y, "üçüncü kart alt sırada").toBeGreaterThan(diger[0].y);
+    expect(Math.abs(diger[2].x - diger[0].x), "alt sıranın başında").toBeLessThanOrEqual(1);
+  }
+  for (const k of diger) expect(k.x + k.width, "satır içinde").toBeLessThanOrEqual(satir.x + satir.width + 1);
   await expect(page.getByRole("group", { name: "Ciro", exact: true })).toContainText("KDV hariç");
-  await expect(page.getByRole("group", { name: "Tahsilat", exact: true })).toContainText("KDV dahil");
+  if (CARI_ACIK) await expect(page.getByRole("group", { name: "Tahsilat", exact: true })).toContainText("KDV dahil");
   await kpiKartlariTasmaz(page);
 });
 

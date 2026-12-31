@@ -2,11 +2,12 @@ import Link from "next/link";
 import { KONTROL_TEK_SATIR, buton } from "@/components/stil";
 import { Ikon } from "@/components/Ikon";
 import { SuzgecFormu } from "@/components/liste/SuzgecFormu";
+import { modulAcikMi } from "@/lib/modul";
 
 /** Seçicinin altındaki açıklama — iskelet (`DonemSeciciIskeleti`) aynı metni kullanır. */
 export function donemAciklamasi(anahtar: string): string {
   const donem = anahtar === "tum" ? "Tüm zamanlar gösteriliyor." : `${anahtar} ayı gösteriliyor.`;
-  return `${donem} Ciro sevkiyat, tahsilat tahsilat tarihine göre.`;
+  return `${donem} Ciro sevkiyat${modulAcikMi("receivables") ? ", tahsilat tahsilat" : ""} tarihine göre.`;
 }
 
 /**
@@ -15,7 +16,7 @@ export function donemAciklamasi(anahtar: string): string {
  * çalışır ve ay alanını hep uygulanan dönemle gösterir. `korunan` ekranın öbür süzgeçleridir (Raporlar, Ü-27):
  * gizli alanla ve "Tüm zamanlar" bağlantısıyla taşınır, dönem değişince düşmez.
  */
-export default function DonemSecici({ anahtar, yol, korunan = {} }: { anahtar: string; yol: string; korunan?: Record<string, string> }) {
+export default function DonemSecici({ anahtar, yol, korunan = {}, aciklama }: { anahtar: string; yol: string; korunan?: Record<string, string>; aciklama?: string }) {
   const tum = anahtar === "tum";
   const tumAdresi = `${yol}?${new URLSearchParams({ donem: "tum", ...korunan }).toString()}`;
   return (
@@ -50,7 +51,7 @@ export default function DonemSecici({ anahtar, yol, korunan = {} }: { anahtar: s
         <Ikon ad="tumZamanlar" />
         Tüm zamanlar
       </Link>
-      <p className="w-full text-xs text-slate-500">{donemAciklamasi(anahtar)}</p>
+      <p className="w-full text-xs text-slate-500">{aciklama ?? donemAciklamasi(anahtar)}</p>
     </SuzgecFormu>
   );
 }

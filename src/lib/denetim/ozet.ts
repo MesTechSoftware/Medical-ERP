@@ -57,6 +57,7 @@ const ALAN_ETIKETLERI: Record<string, string> = {
   dueDate: "Vade tarihi",
   email: "E-posta",
   fark: "Fark",
+  floorPrice: "En düşük satış fiyatı",
   fullName: "Ad soyad",
   iade: "İade belgesi",
   importBatchId: "İçe aktarım partisi",

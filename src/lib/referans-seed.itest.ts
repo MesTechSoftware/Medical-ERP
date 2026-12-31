@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
 import { policy } from "@/lib/policy";
+import { takipLinki } from "@/lib/kargo";
 import { referansVeriYukle } from "../../prisma/referans";
 
 // C9 — `db:seed` referans verisi CANLIDA DA ÇALIŞIR: silmez, tekrar çalıştırılınca
@@ -40,6 +41,16 @@ describe("referans seed (C9)", () => {
     ).resolves.not.toBeNull();
     // B-7 §(2): DIGER sebebi konmaz.
     expect(await prisma.stockAdjustmentReason.findUnique({ where: { code: "DIGER" } })).toBeNull();
+  });
+
+  it("Yurtiçi Kargo'nun takip bağlantısı hazırdır; adresi doğrulanmayan firmada bağlantı yoktur (D-3-1)", async () => {
+    await referansVeriYukle(prisma);
+    const firmalar = await prisma.carrier.findMany({ orderBy: { sortOrder: "asc" } });
+    expect(firmalar.map((f) => [f.name, takipLinki(f.trackingUrlTemplate, "123456789012")])).toEqual([
+      ["Aras Kargo", null],
+      ["Yurtiçi Kargo", "https://www.yurticikargo.com/tr/online-servisler/gonderi-sorgula?code=123456789012"],
+      ["MNG Kargo", null],
+    ]);
   });
 
   it("idempotenttir — ikinci çalıştırma yinelenen satır üretmez", async () => {

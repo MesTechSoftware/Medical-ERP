@@ -5,6 +5,7 @@ import { startTransition, useActionState } from "react";
 import { Field, SelectField, SubmitButton } from "@/components/form";
 import { SonucGosterimi, type SonucDurumu } from "@/components/Sonuc";
 import type { IslemSonucu } from "@/lib/sonuc";
+import { modulAcikMi } from "@/lib/modul";
 import { BRUT, tabanli } from "@/lib/taban";
 import { buton } from "@/components/stil";
 import { Ikon } from "@/components/Ikon";
@@ -71,7 +72,10 @@ export default function CariFormu({
           )}
           <SelectField label="Fiyat listesi (boş: varsayılan)" name="priceListId" defaultValue={d("priceListId")} options={[{ value: "", label: "Varsayılan" }, ...listeler]} sonuc={sonuc} />
           <Field label="Ödeme vadesi (gün)" name="paymentTermDays" type="number" min="0" defaultValue={d("paymentTermDays")} sonuc={sonuc} />
-          <Field label={`${tabanli("Kredi limiti", BRUT)} — boş: limitsiz, 0: peşin`} name="creditLimit" defaultValue={d("creditLimit")} sonuc={sonuc} />
+          {/* Cari takibi kapalıyken limit yoktur; sunucu kayıtlı değeri korur (KARARLAR §5.26). */}
+          {modulAcikMi("receivables") && (
+            <Field label={`${tabanli("Kredi limiti", BRUT)} — boş: limitsiz, 0: peşin`} name="creditLimit" defaultValue={d("creditLimit")} sonuc={sonuc} />
+          )}
         </div>
       </section>
 

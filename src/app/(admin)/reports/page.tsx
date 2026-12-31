@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import { buton } from "@/components/stil";
+import { Ikon } from "@/components/Ikon";
 import { requireAdmin } from "@/lib/session";
 import { BRUT, MATRAH } from "@/lib/taban";
 import { donemBitisAyi, donemCoz, karsilastirmaAraliklari, karsilastirmaNotu, sonAylar } from "@/lib/donem";
 import { kpiGetir } from "@/lib/kpi/getir";
+import { modulAcikMi } from "@/lib/modul";
 import { simdi } from "@/lib/zaman";
 import DonemSecici from "@/components/DonemSecici";
 import { ilk, type Parametreler } from "@/lib/liste/parametreler";
@@ -101,7 +105,8 @@ export default async function ReportsPage({
     doktorSiralamasi(donem.aralik, suzgec, { skip, take }, sirket, okuma),
     // Sınıf sekmesinde aynı okuma sınıf koşuluyla süzülür (§5.25 (i)).
     kpiGetir(() => ciroOzeti(g, { tur: "sirket", sinif }, okuma), baglam),
-    kpiGetir(() => tahsilatToplamlari(k.onceki ? [k.simdi, k.onceki] : [k.simdi], sinif), baglam),
+    // Cari takibi kapalıyken tahsilat okunmaz, kartı yoktur (KARARLAR §5.26).
+    modulAcikMi("receivables") ? kpiGetir(() => tahsilatToplamlari(k.onceki ? [k.simdi, k.onceki] : [k.simdi], sinif), baglam) : null,
   ]);
   const seriler = bayiSekmesi ? new Map() : await saticiCiroSerileri(aylar, sellers.map((s) => s.sellerId), okuma);
   const karsilastir = <T,>(onceki: T | null | undefined) => (k.onceki ? { onceki: onceki ?? null, not } : undefined);
@@ -117,6 +122,12 @@ export default async function ReportsPage({
       <PageHeader
         title="Raporlar"
         description="Ciro ve performans"
+        action={
+          <Link href="/reports/numune" className={buton("ikincil")}>
+            <Ikon ad="detay" />
+            Numune raporu
+          </Link>
+        }
       />
 
       <div className="mb-4">
@@ -162,16 +173,18 @@ export default async function ReportsPage({
             hataReferansi={ozet.tamam ? undefined : ozet.referans}
           />
         )}
-        <KpiCard
-          etiket="Dönem Tahsilatı"
-          varyant="ikincil"
-          iyiYon="yukari-iyi"
-          bosDavranisi="sifir"
-          tutar={tahsilat.tamam ? tahsilat.deger[0] : null}
-          taban={BRUT}
-          karsilastirma={tahsilat.tamam ? karsilastir(tahsilat.deger[1]) : undefined}
-          hataReferansi={tahsilat.tamam ? undefined : tahsilat.referans}
-        />
+        {tahsilat && (
+          <KpiCard
+            etiket="Dönem Tahsilatı"
+            varyant="ikincil"
+            iyiYon="yukari-iyi"
+            bosDavranisi="sifir"
+            tutar={tahsilat.tamam ? tahsilat.deger[0] : null}
+            taban={BRUT}
+            karsilastirma={tahsilat.tamam ? karsilastir(tahsilat.deger[1]) : undefined}
+            hataReferansi={tahsilat.tamam ? undefined : tahsilat.referans}
+          />
+        )}
         <KpiCard
           etiket="Dönem İadesi"
           varyant="baglamsal"

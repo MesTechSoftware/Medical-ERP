@@ -1,4 +1,7 @@
 import { test, expect } from "@playwright/test";
+import { CARI_ACIK, CARI_KAPALI_NOTU } from "../helpers";
+
+test.skip(!CARI_ACIK, CARI_KAPALI_NOTU);
 
 /**
  * X-3-1 — beklenmeyen hata sabit ekranla karşılanır. Tahsilat formunun cari seçimi veritabanının

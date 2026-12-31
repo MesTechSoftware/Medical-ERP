@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { CARI_ACIK } from "../helpers";
 
 /**
  * Dashboard (brief "Tasarım 2. Tur Eki", ADR-010) — yönetici, 1280 px: istisna bandı, zaman
@@ -13,7 +14,7 @@ const SERIT = [
   "/products",
   "/doctors",
   "/dealers",
-  "/collections",
+  ...(CARI_ACIK ? ["/collections"] : []),
   "/price-lists",
   "/users",
   "/reports",
@@ -80,6 +81,8 @@ test("akış tazelemesi (K-D3): sekme görünürken 60 sn'de bir yeniden çizili
   await page.clock.install();
   await page.goto("/dashboard");
   await expect(page.getByRole("region", { name: "Son hareketler" })).toBeVisible();
+  // Akış sunucudan hazır gelir; sayaç ancak sayfanın kodu yüklenince kurulur, saat ondan sonra ilerletilir.
+  await page.waitForLoadState("networkidle");
   const yenileme = (r: import("@playwright/test").Request) => new URL(r.url()).pathname === "/dashboard" && r.headers()["rsc"] === "1";
 
   const istek = page.waitForRequest(yenileme);

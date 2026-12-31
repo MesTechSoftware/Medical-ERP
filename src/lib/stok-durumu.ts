@@ -10,3 +10,8 @@ export function stokDurumu(miktar: number): { ton: "hata" | "uyari"; etiket: str
   if (miktar <= CRITICAL_STOCK) return { ton: "uyari", etiket: "Kritik" };
   return null;
 }
+
+/** Sipariş formunun stok satırı (B-4-13): eksi kullanılabilir miktar eksik adet olarak açık yazılır. */
+export function stokMetni(stok: number, kullanilabilir: number): string {
+  return `Stok: ${stok} · ${kullanilabilir < 0 ? `Açık siparişlere göre ${-kullanilabilir} adet eksik` : `Kullanılabilir: ${kullanilabilir}`}`;
+}

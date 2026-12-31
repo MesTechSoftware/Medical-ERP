@@ -10,6 +10,7 @@ vi.mock("@/lib/session", () => ({ requireAdmin: async () => ({ user: { id: h.adm
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("next/navigation", () => ({ redirect: (yol: string) => void (h.yonlendirme = yol) }));
 const { createPriceList, setPriceListItem, deletePriceListItem } = await import("./actions");
+const { updateProduct } = await import("../products/actions");
 
 let s: Awaited<ReturnType<typeof seed>>;
 async function seed() {
@@ -71,6 +72,33 @@ describe("fiyat listesi ekranı (X-10-2)", () => {
     expect(await fiyat(10)).toBe("95.50");
     const izler = await prisma.auditLog.findMany({ where: { entityId: liste.id }, orderBy: { createdAt: "asc" }, select: { action: true } });
     expect(izler.map((i) => i.action)).toEqual(["PRICE_LIST_CREATE", "PRICE_LIST_ITEM_SET", "PRICE_LIST_ITEM_SET", "PRICE_LIST_ITEM_SET", "PRICE_LIST_ITEM_DELETE"]);
+  });
+
+  it("liste fiyatı hiçbir listede ve adet basamağında ürünün en düşük satış fiyatının altına yazılamaz (A-10-6)", async () => {
+    await prisma.product.update({ where: { id: s.urun.id }, data: { floorPrice: "80.5" } });
+    const yaz = (listPrice: string, minQuantity = "1") => setPriceListItem(s.liste.id, null, form({ productId: s.urun.id, minQuantity, listPrice }));
+
+    expect((await yaz("80,5")).durum).toBe("BASARILI");
+    expect(kodlar(await yaz("80"))).toEqual([["LISTE_FIYATI_TABAN_ALTI", "listPrice"]]);
+    expect(kodlar(await yaz("80", "10"))).toEqual([["LISTE_FIYATI_TABAN_ALTI", "listPrice"]]);
+    expect(await prisma.priceListItem.count({ where: { productId: s.urun.id } })).toBe(1);
+  });
+
+  it("ürün formu: en düşük fiyat yazılır ve boşaltılınca kalkar; liste fiyatlarını aşamaz, ürün de değişmez (A-10-6)", async () => {
+    await prisma.priceListItem.create({ data: { priceListId: s.liste.id, productId: s.urun.id, listPrice: "90", minQuantity: 5 } });
+    const guncelle = (listPrice: string, floorPrice: string) =>
+      updateProduct(s.urun.id, null, form({ name: "Yeni ad", code: "MED-001", taxRateId: s.kdv20.id, listPrice, floorPrice }));
+    const urun = () => prisma.product.findUniqueOrThrow({ where: { id: s.urun.id } });
+
+    expect(kodlar(await guncelle("79", "80"))).toEqual([["LISTE_FIYATI_TABAN_ALTI", "listPrice"]]);
+    expect(kodlar(await guncelle("100", "90.01"))).toEqual([["TABAN_LISTE_FIYATINI_ASIYOR", "floorPrice"]]);
+    expect(kodlar(await guncelle("100", "0"))).toEqual([["GECERSIZ_TUTAR", "floorPrice"]]);
+    expect((await urun()).name).toBe("Stent");
+
+    await guncelle("100", "90");
+    expect((await urun()).floorPrice?.toFixed(2)).toBe("90.00");
+    await guncelle("100", "");
+    expect((await urun()).floorPrice).toBeNull();
   });
 
   it("geçersiz fiyat ve miktar alan altında reddedilir; satır yazılmaz", async () => {

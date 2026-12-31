@@ -14,13 +14,14 @@ export function DurumRozetleri({
 }: {
   status: EntityStatus;
   eksikFatura: boolean;
-  risk: Pick<DoktorRisk, "limitAsildi">;
+  /** Cari takibi kapalıyken `null`; limit rozeti çizilmez (KARARLAR §5.26). */
+  risk: Pick<DoktorRisk, "limitAsildi"> | null;
 }) {
   return (
     <span className="inline-flex flex-wrap gap-1">
       <StatusBadge status={status} />
       {eksikFatura && <StatusChip ton="uyari">Eksik fatura</StatusChip>}
-      {risk.limitAsildi && (
+      {risk?.limitAsildi && (
         <span title="Risk kredi limitini aşıyor; tutarlar yan panelde" className="inline-flex">
           <StatusChip ton="hata">Limit aşıldı</StatusChip>
         </span>

@@ -6,13 +6,15 @@ import { cozumleBirimFiyat } from "@/lib/fiyat";
 import { prisma } from "@/lib/db";
 import { riskBilgileri } from "@/lib/doctor-cari";
 import { formatla } from "@/lib/money";
-import { hesaplaStok, varsayilanDepoId } from "@/lib/stok";
+import { hesaplaKullanilabilirStok } from "@/lib/kullanilabilir-stok";
 import { IsHatasi } from "@/lib/hata";
 import { BEDELSIZ_ONAY_GEREKIR, blokKontrolleriniCalistir, type BlokIhlali } from "@/lib/onay-blogu";
+import { numuneSiniriIhlalleri } from "@/lib/numune-siniri";
 import { policy } from "@/lib/policy";
 import { personelSiparisSaticisi, siparisSahibiniKilitle } from "@/lib/sahiplik";
+import { taninmayanRol } from "@/lib/roles";
 import { engel, sert, yumusak, type Bildirim, type IslemSonucu } from "@/lib/sonuc";
-import { birimFiyatPozitifMi, iskontoTavaniAsimi } from "@/lib/satir-tutarlari";
+import { birimFiyatPozitifMi, tabanAltiMi } from "@/lib/satir-tutarlari";
 import { priceSchema, quantitySchema } from "@/lib/validation";
 import { bugun } from "@/lib/zaman";
 
@@ -63,28 +65,34 @@ export async function siparisAc(
     satirlar: SiparisSatirlari;
     gerekce: string | null;
     yapan: { id: string; rol: "YONETICI" | "OPERASYON" | "SATICI" };
-    /** İskonto tavanı (yüzde). Verilmezse `policy.pricing.iskontoTavani` (varsayılan `null` = devrede değil); testte eşik verilir. */
-    iskontoTavani?: number | null;
   }
 ): Promise<{ id: string; documentNo: string; onayaGonderildi: boolean; bildirimler: Bildirim[] }> {
   // Kilit sırası: doktor satırı → belge sayacı (ADR-008 §(1)); stok yazılmadığı için ürün kilidi yok.
   // Satıcı: sahip kilit altında yeniden okunur; arada devir olduysa reddedilir (X-17 §(8)).
   let saticiId: string | null;
-  if (g.yapan.rol === "SATICI") {
-    const sahip = await siparisSahibiniKilitle(tx, g.doktorId, g.yapan.id);
-    if (sahip.durum === "HATA") throw new IsHatasi([sert(sahip.kuralKodu)]);
-    saticiId = g.yapan.id;
-  } else {
-    const s = await personelSiparisSaticisi(tx, g.doktorId);
-    if (s.durum === "HATA") throw new IsHatasi([sert(s.kuralKodu, {}, "doctorId")]);
-    saticiId = s.saticiId;
+  switch (g.yapan.rol) {
+    case "SATICI": {
+      const sahip = await siparisSahibiniKilitle(tx, g.doktorId, g.yapan.id);
+      if (sahip.durum === "HATA") throw new IsHatasi([sert(sahip.kuralKodu)]);
+      saticiId = g.yapan.id;
+      break;
+    }
+    case "YONETICI":
+    case "OPERASYON": {
+      const s = await personelSiparisSaticisi(tx, g.doktorId);
+      if (s.durum === "HATA") throw new IsHatasi([sert(s.kuralKodu, {}, "doctorId")]);
+      saticiId = s.saticiId;
+      break;
+    }
+    default:
+      return taninmayanRol(g.yapan.rol);
   }
   const doktor = await tx.doctor.findUniqueOrThrow({ where: { id: g.doktorId }, select: { fullName: true, paymentTermDays: true } });
 
   const gun = bugun();
-  const tavan = g.iskontoTavani === undefined ? policy.pricing.iskontoTavani : g.iskontoTavani;
   const items = [];
   const ihlaller: BlokIhlali[] = [];
+  const numuneler: { urunId: string; urunAdi: string; adet: number }[] = [];
   // Kalem hataları toplanır, hepsi birlikte döner (X-4 §(7)).
   const hatalar: Bildirim[] = [];
   for (const line of g.satirlar) {
@@ -125,14 +133,18 @@ export async function siparisAc(
       freeReason: line.bedelsiz?.sebep ?? null,
       freeNote: line.bedelsiz?.aciklama || null,
     });
-    // A-10-4: tavan doluysa ve satırın iskontosu onu aşıyorsa onay bloğu; bedelsiz satıra dokunmaz.
-    const asim = line.bedelsiz ? null : iskontoTavaniAsimi(fiyat.listeFiyat, birimFiyat, tavan);
-    if (asim) ihlaller.push({ kuralKodu: "ISKONTO_TAVANI", parametreler: { urun: product.name, oran: asim, tavan: tavan! } });
+    // A-10-4: en düşük satış fiyatının altı onay bloğu; bedelsiz satıra dokunmaz. Tutar bildirime konmaz (A-10-7).
+    if (!line.bedelsiz && tabanAltiMi(birimFiyat, fiyat.tabanFiyat)) {
+      ihlaller.push({ kuralKodu: "TABAN_FIYAT", parametreler: { urun: product.name } });
+    }
+    if (line.bedelsiz?.sebep === "NUMUNE") numuneler.push({ urunId: product.id, urunAdi: product.name, adet: line.quantity });
     if (line.bedelsiz && BEDELSIZ_ONAY_GEREKIR[line.bedelsiz.sebep]) {
       ihlaller.push({ kuralKodu: "BEDELSIZ_ONAYI", parametreler: { urun: product.name, sebep: line.bedelsiz.sebep } });
     }
   }
   if (hatalar.length > 0) throw new IsHatasi(hatalar);
+  // A-2-3: sınır sayımı doktor kilidi altında, sipariş yazılmadan önce.
+  ihlaller.push(...(await numuneSiniriIhlalleri(tx, g.doktorId, numuneler)));
 
   const documentNo = await uretBelgeNo("SIP", tx);
   const order = await tx.order.create({
@@ -180,7 +192,8 @@ export async function siparisFormuUrunleri() {
     orderBy: { name: "asc" },
     select: { id: true, name: true, code: true, taxRate: { select: { rate: true } } },
   });
-  const depoId = await varsayilanDepoId();
+  // B-4-13: depo stoğu ve açık sipariş kalanı bütün ürünler için tek seferde okunur.
+  const stoklar = await hesaplaKullanilabilirStok(urunler.map((u) => u.id));
   return Promise.all(
     urunler.map(async (u) => {
       const fiyat = await cozumleBirimFiyat(u.id, null, { miktar: 1, gun: bugun() });
@@ -190,7 +203,8 @@ export async function siparisFormuUrunleri() {
         code: u.code,
         listPrice: fiyat.durum === "TAMAM" ? formatla(fiyat.listeFiyat, "ham") : null,
         vatRate: formatla(u.taxRate.rate, "ham"),
-        stock: await hesaplaStok(u.id, depoId),
+        stock: stoklar.get(u.id)!.stok,
+        available: stoklar.get(u.id)!.kullanilabilir,
       };
     })
   );

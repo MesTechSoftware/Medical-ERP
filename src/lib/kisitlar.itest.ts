@@ -51,6 +51,16 @@ describe("fiyat listesi satırı — tarih aralığı çakışmaz (EXCLUDE — B
   });
 });
 
+describe("ürün — en düşük satış fiyatı (CHECK — A-10-6)", () => {
+  it("boş ve sıfırdan büyük yazılır; sıfır reddedilir", async () => {
+    const ref = await referansVeri();
+    const yaz = (floorPrice: string | null, code: string) => prisma.product.create({ data: { name: "Ü", code, taxRateId: ref.kdv20.id, floorPrice } });
+    await yaz(null, "U-TBN-1");
+    await yaz("0.0001", "U-TBN-2");
+    await expect(yaz("0", "U-TBN-3")).rejects.toThrow(/Product_floorPrice_check/);
+  });
+});
+
 describe("sipariş satırı — bedelsiz olmayan satırın birim fiyatı > 0 (CHECK — A-10-5)", () => {
   it("bedelli satır 0 fiyatla yazılamaz; bedelsiz satır 0 olabilir", async () => {
     const ref = await referansVeri();

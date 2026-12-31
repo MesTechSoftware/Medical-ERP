@@ -1,6 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { Client } from "pg";
-import { aramaliSec } from "../helpers";
+import { CARI_ACIK, CARI_KAPALI_NOTU, aramaliSec } from "../helpers";
+
+test.skip(!CARI_ACIK, CARI_KAPALI_NOTU);
 
 /**
  * A-12-6/8 — limit ve vade bilgisi: sipariş formunda cari seçilince anında, sipariş sonrası yönlendirmede

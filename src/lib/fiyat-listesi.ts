@@ -2,6 +2,7 @@ import type Decimal from "decimal.js";
 import type { Prisma } from "@/generated/prisma/client";
 import { AUDIT_ACTIONS, createAuditLog } from "@/lib/audit";
 import { sert, type Bildirim } from "@/lib/sonuc";
+import { tabanAltiMi } from "@/lib/satir-tutarlari";
 import { priceSchema, quantitySchema } from "@/lib/validation";
 
 /**
@@ -12,7 +13,10 @@ import { priceSchema, quantitySchema } from "@/lib/validation";
 export type FiyatSatiriGirdisi = { priceListId: string; productId: string; minQuantity: string; listPrice: string };
 export type DenetlenmisFiyatSatiri = { priceListId: string; productId: string; minQuantity: number; listPrice: Decimal };
 
-/** Satır kuralları; yazmaz. `mevcutId`: aynı anahtarlı süresiz satır (ekran günceller, import reddeder). */
+/**
+ * Satır kuralları; yazmaz. `mevcutId`: aynı anahtarlı süresiz satır (ekran günceller, import reddeder).
+ * Liste fiyatı ürünün en düşük satış fiyatının altında olamaz (A-10-6).
+ */
 export async function fiyatSatiriDenetle(
   db: Prisma.TransactionClient,
   g: FiyatSatiriGirdisi
@@ -25,19 +29,25 @@ export async function fiyatSatiriDenetle(
   if (!minAdet.success) hatalar.push(sert("GECERSIZ_MIKTAR", {}, "minQuantity"));
   const [liste, urun] = await Promise.all([
     g.priceListId ? db.priceList.findUnique({ where: { id: g.priceListId }, select: { id: true } }) : null,
-    g.productId ? db.product.findUnique({ where: { id: g.productId }, select: { id: true } }) : null,
+    g.productId ? db.product.findUnique({ where: { id: g.productId }, select: { id: true, floorPrice: true } }) : null,
   ]);
   if (!liste) hatalar.push(sert("FIYAT_LISTESI_BULUNAMADI", {}, "priceListId"));
   if (g.productId && !urun) hatalar.push(sert("URUN_BULUNAMADI", {}, "productId"));
   if (hatalar.length > 0 || !fiyat.success || !minAdet.success) return { hatalar, satir: null, mevcutId: null };
 
-  const satir = { priceListId: g.priceListId, productId: g.productId, minQuantity: minAdet.data, listPrice: fiyat.data };
+  const anahtar = { priceListId: g.priceListId, productId: g.productId, minQuantity: minAdet.data };
   const mevcut = await db.priceListItem.findFirst({
-    where: { priceListId: satir.priceListId, productId: satir.productId, minQuantity: satir.minQuantity, validFrom: null, validTo: null },
+    where: { ...anahtar, validFrom: null, validTo: null },
     select: { id: true },
   });
-  return { hatalar, satir, mevcutId: mevcut?.id ?? null };
+  const taban = urun?.floorPrice ?? null;
+  if (tabanAltiMi(fiyat.data, taban)) return { hatalar: [tabanAltiHatasi(taban!, "listPrice")], satir: null, mevcutId: null };
+  return { hatalar, satir: { ...anahtar, listPrice: fiyat.data }, mevcutId: mevcut?.id ?? null };
 }
+
+/** Liste fiyatı en düşük satış fiyatının altında (A-10-6). Tutarı taşır: yalnız `YONETICI` ekranlarında kullanılır. */
+export const tabanAltiHatasi = (tabanFiyat: Decimal, alan: string): Bildirim =>
+  sert("LISTE_FIYATI_TABAN_ALTI", { taban: tabanFiyat.toString() }, alan);
 
 /** Yazar (yoksa açar, `mevcutId` verilirse günceller) ve denetim kaydına yazar (RULE-13). */
 export async function fiyatSatiriYaz(
@@ -55,8 +65,15 @@ export async function fiyatSatiriYaz(
       action: AUDIT_ACTIONS.PRICE_LIST_ITEM_SET,
       entityType: "PriceList",
       entityId: s.priceListId,
-      before: once ? { productId: s.productId, minQuantity: s.minQuantity, listPrice: once.listPrice.toFixed(4) } : undefined,
-      after: { itemId: yazilan.id, productId: s.productId, minQuantity: s.minQuantity, listPrice: s.listPrice.toFixed(4) },
+      before: once
+        ? { productId: s.productId, minQuantity: s.minQuantity, listPrice: once.listPrice.toFixed(4) }
+        : undefined,
+      after: {
+        itemId: yazilan.id,
+        productId: s.productId,
+        minQuantity: s.minQuantity,
+        listPrice: s.listPrice.toFixed(4),
+      },
     },
     tx
   );

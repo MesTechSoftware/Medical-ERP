@@ -48,10 +48,14 @@ export async function referansVeriYukle(prisma: PrismaClient): Promise<{ uyarila
     await prisma.paymentMethod.upsert({ where: { name: m.name }, create: m, update: {} });
   }
 
-  // D-3: kargo firması tanım tablosudur.
+  // D-3: kargo firması tanım tablosudur. Adresi doğrulanmayan firmada şablon boştur, bağlantı çıkmaz.
   for (const k of [
     { name: "Aras Kargo", sortOrder: 1 },
-    { name: "Yurtiçi Kargo", sortOrder: 2 },
+    {
+      name: "Yurtiçi Kargo",
+      trackingUrlTemplate: "https://www.yurticikargo.com/tr/online-servisler/gonderi-sorgula?code={takip_no}",
+      sortOrder: 2,
+    },
     { name: "MNG Kargo", sortOrder: 3 },
   ]) {
     await prisma.carrier.upsert({ where: { name: k.name }, create: k, update: {} });

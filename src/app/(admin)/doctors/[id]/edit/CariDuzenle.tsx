@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { CARI_SAYFALARI, cariYolu, type CariYolu } from "@/lib/doktor-listesi/suzgec";
+import { modulAcikMi } from "@/lib/modul";
 import { formatPhone } from "@/lib/phone";
 import { formatla } from "@/lib/money";
 import { PageHeader, Card } from "@/components/ui";
@@ -41,7 +42,7 @@ export async function CariDuzenle({ yol, id }: { yol: CariYolu; id: string }) {
             phone: formatPhone(c.phoneNormalized),
             priceListId: m(c.priceListId),
             paymentTermDays: c.paymentTermDays?.toString(),
-            creditLimit: c.creditLimit ? formatla(c.creditLimit, "ham") : undefined,
+            creditLimit: c.creditLimit && modulAcikMi("receivables") ? formatla(c.creditLimit, "ham") : undefined,
             partyType: c.partyType,
             taxId: m(c.taxId),
             invoiceTitle: m(c.invoiceTitle),

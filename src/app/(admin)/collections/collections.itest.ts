@@ -6,6 +6,9 @@ import { hesaplaDoktorBakiye } from "@/lib/doctor-cari";
 import { takvimYili } from "@/lib/zaman";
 import { referansVeri, yeniDoktorVerisi } from "../../../../test/integration/referans";
 
+// Cari takibi modülü açıkken (KARARLAR §5.26); kapalı hâl: cari-takip-kapali.itest.ts.
+vi.mock("@/lib/modul", () => ({ modulAcikMi: () => true }));
+
 // Tahsilatın DAYANIKLI davranışı (RULE-12'den Faz 1'de kalan: tahsilat kaydı + cari hareket).
 // Kongre defteri (GÇ-4), mahsup (GÇ-3) ve prim dönemi (GÇ-16) tabloları CM'de şemadan
 // çıktı — "onlara yazmaz" testleri yerini şemaya ve C8 anti-şema testine bıraktı.

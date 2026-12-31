@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
-import { USERS, kpiIskeletiEslesir, kpiKartlariTasmaz, sorgu, yumusakGezinmeIsareti } from "../helpers";
+import { CARI_ACIK, USERS, kpiIskeletiEslesir, kpiKartlariTasmaz, sorgu, yumusakGezinmeIsareti } from "../helpers";
 
 /** Ü-32 — Doktorlarım: kapsam (X-13-4), KPI (kart = satır), süzgeç, sütun seçici, yan panel, yeniden yüklemesiz gezinme. */
 
@@ -77,7 +77,8 @@ test("yan panel istemci tarafında açılır ve kapanır: sayfa yeniden yüklenm
   const ilk = satirlar(page).first().locator("a[data-kayit]");
   await ilk.click();
   const panel = page.getByRole("dialog");
-  await expect(panel.getByRole("region", { name: "Cari özeti" })).toContainText("Bakiye");
+  if (CARI_ACIK) await expect(panel.getByRole("region", { name: "Cari özeti" })).toContainText("Bakiye");
+  else await expect(panel.getByRole("region", { name: "Cari özeti" })).toHaveCount(0);
   await expect(panel.getByRole("region", { name: "Kimlik ve iletişim" })).not.toContainText("Sorumlu satıcı");
   await expect(panel.getByRole("region", { name: "Devir geçmişi" })).toHaveCount(0);
   expect(await yumusak()).toBe(true);
@@ -105,7 +106,7 @@ test("paneldeki son sipariş Siparişlerim panelini açar; Siparişlerim panelin
   await expect(siparisPaneli.getByRole("heading", { name: o.documentNo })).toBeVisible();
   await siparisPaneli.getByRole("region", { name: "Özet" }).getByRole("link").first().click();
   await expect(page).toHaveURL(new RegExp(`/my-doctors\\?detay=${o.doctorId}$`));
-  await expect(page.getByRole("dialog").getByRole("region", { name: "Cari özeti" })).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("region", { name: "Kimlik ve iletişim" })).toBeVisible();
 });
 
 test.describe("sütun seçici", () => {
@@ -113,15 +114,16 @@ test.describe("sütun seçici", () => {
     await context.clearCookies({ name: "doktorlarim-sutunlar" });
   });
 
-  test("Sorumlu satıcı sütunu yok; Bakiye gizlenir, yenilemede gizli kalır, varsayılana döner", async ({ page }) => {
-    const baslik = () => page.getByRole("columnheader", { name: /^Bakiye/ });
+  const SUTUN = CARI_ACIK ? "Bakiye" : "Telefon";
+  test(`Sorumlu satıcı sütunu yok; ${SUTUN} gizlenir, yenilemede gizli kalır, varsayılana döner`, async ({ page }) => {
+    const baslik = () => page.getByRole("columnheader", { name: new RegExp(`^${SUTUN}`) });
     await page.goto("/my-doctors");
     await expect(page.getByRole("columnheader", { name: "Sorumlu Satıcı" })).toHaveCount(0);
     await expect(baslik()).toBeVisible();
     await page.getByText("Sütunlar", { exact: true }).click();
     const menu = page.getByRole("form", { name: "Görünür sütunlar" });
     await expect(menu.getByLabel("Sorumlu Satıcı")).toHaveCount(0);
-    await menu.getByLabel("Bakiye").uncheck();
+    await menu.getByLabel(SUTUN).uncheck();
     await menu.getByRole("button", { name: "Kaydet" }).click();
     await expect(baslik()).toHaveCount(0);
     await page.reload();

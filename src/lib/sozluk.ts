@@ -104,8 +104,7 @@ export const KURAL_METNI: Record<KuralKodu, (p: Parametreler) => string> = {
     `${String(p.limit).replace(/[.,]0+$/, "") === "0" ? "Peşin çalışılan cari. " : ""}Limit aşıldı: risk ${formatla(p.risk)} / limit ${formatla(p.limit)}`,
   VADESI_GECMIS_BORC: (p) =>
     `Vadesi geçmiş borç var (en eski vade: ${String(p.enEskiVade).split("-").reverse().join(".")})`,
-  FATURA_SABLONU_TANIMSIZ: () =>
-    "Fatura hazırlık şablonu tanımlı değil; dosya, entegratörün sütun eşlemesi kurulumda girildikten sonra üretilir.",
+  MUHASEBE_KODU_EKSIK: (p) => `${p.sayi} carinin muhasebe kodu boş; muhasebe programında eşleşmeyebilir. Kod cari kartından girilir.`,
   // K-4 §(6)-d: sistem tarih hesaplar, vergisel sonucu hesaplamaz.
   FATURA_GERIYE_DONUK: (p) =>
     `${p.adet} satırın sevk tarihi ${p.gun} günden eski; e-Fatura geriye dönük en fazla ${p.gun} gün düzenlenebilir.`,
@@ -131,7 +130,16 @@ export const KURAL_METNI: Record<KuralKodu, (p: Parametreler) => string> = {
   STOK_KONUMU_BULUNAMADI: () => "Bu kodla aktif stok konumu yok.",
   ACILIS_STOGU_TEKRAR: (p) => `Aynı ürün ve konum dosyada birden çok kez geçiyor (satır ${p.satirlar}).`,
   NEGATIF_STOK: (p) => `Stok yetersiz${p.urun ? ` (${p.urun})` : ""}: işlem sonrası stok ${p.sonra} adet olur.`,
-  BEDELSIZ_ONAYI: (p) => `Bedelsiz satır (${p.urun}, ${BEDELSIZ_SEBEP_ADI[p.sebep as FreeReason] ?? p.sebep}) yönetici onayı gerektirir.`,
+  BEDELSIZ_ONAYI: (p) =>
+    p.sinir === "aylik"
+      ? `Numune sınırı aşıldı: bu ay doktor için ${p.adet} adet (sınır ${p.azami}); yönetici onayı gerektirir.`
+      : p.sinir === "siparis"
+        ? `Numune sınırı aşıldı (${p.urun}: siparişte ${p.adet} adet, sınır ${p.azami}); yönetici onayı gerektirir.`
+        : `Bedelsiz satır (${p.urun}, ${BEDELSIZ_SEBEP_ADI[p.sebep as FreeReason] ?? p.sebep}) yönetici onayı gerektirir.`,
+  // Sınırın tutarı yazılmaz: metni satıcı ve operasyon da görür (A-10-7).
+  TABAN_FIYAT: (p) => `Birim fiyat en düşük satış fiyatının altında (${p.urun}); yönetici onayı gerektirir.`,
+  LISTE_FIYATI_TABAN_ALTI: (p) => `Liste fiyatı en düşük satış fiyatının (${formatla(p.taban)}) altında olamaz.`,
+  TABAN_LISTE_FIYATINI_ASIYOR: (p) => `En düşük satış fiyatı, “${p.liste}” listesindeki ${formatla(p.fiyat)} fiyatından yüksek olamaz.`,
   ISKONTO_TAVANI: (p) => `İskonto tavanı aşıldı (${p.urun}: %${p.oran}, tavan %${p.tavan}); yönetici onayı gerektirir.`,
   BIRIM_FIYAT_GECERSIZ: (p) => `Birim fiyat sıfırdan büyük olmalı${p.urun ? ` (${p.urun})` : ""}; ücretsiz kalem için Bedelsiz seçin.`,
   NEGATIF_STOK_YONETICI_GEREKIR: (p) =>
@@ -157,6 +165,7 @@ function yoneticiNotu(p: Parametreler): string {
 export const BLOK_KURAL_ADI: Record<BlokKuralKodu, string> = {
   NEGATIF_STOK: "Negatif stok",
   BEDELSIZ_ONAYI: "Bedelsiz satır",
+  TABAN_FIYAT: "En düşük satış fiyatı",
   ISKONTO_TAVANI: "İskonto tavanı",
 };
 

@@ -86,7 +86,12 @@ export async function deletePriceListItem(itemId: string): Promise<IslemSonucu> 
         action: AUDIT_ACTIONS.PRICE_LIST_ITEM_DELETE,
         entityType: "PriceList",
         entityId: satir.priceListId,
-        before: { itemId, productId: satir.productId, minQuantity: satir.minQuantity, listPrice: satir.listPrice.toFixed(4) },
+        before: {
+          itemId,
+          productId: satir.productId,
+          minQuantity: satir.minQuantity,
+          listPrice: satir.listPrice.toFixed(4),
+        },
       },
       tx
     );

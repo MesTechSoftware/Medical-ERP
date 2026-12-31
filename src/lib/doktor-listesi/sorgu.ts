@@ -4,6 +4,7 @@ import type { AccountClass, LedgerDirection, LedgerEntryType, OrderStage, OrderS
 import { prisma } from "@/lib/db";
 import { EKSIK_FATURA_BILGISI } from "@/lib/cari";
 import { hesaplaDoktorRisk, hesaplaDoktorRiskleri, vadesiGecmisUyarisi, type DoktorRisk } from "@/lib/doctor-cari";
+import { modulAcikMi } from "@/lib/modul";
 import { SAHIPSIZ_DOKTOR } from "@/lib/sahiplik";
 import { sayilanBelgeler } from "@/lib/sayilan-belgeler";
 import { SIPARIS_SATIRI, siparisToplami } from "@/lib/siparis";
@@ -13,7 +14,8 @@ import { SAHIPSIZ, SATICI_KARTLARI, type DoktorSuzgeci } from "@/lib/doktor-list
 
 /**
  * Cari listesinin okumaları (spec Ü-18 §4.2). "Son sipariş" sayılan sipariştir (A-5-7); eksik fatura
- * `EKSIK_FATURA_BILGISI`'dir (A-13-3); risk toplu ve tekli aynı yoldur (A-12-5).
+ * `EKSIK_FATURA_BILGISI`'dir (A-13-3); risk toplu ve tekli aynı yoldur (A-12-5). Cari takibi kapalıyken bakiye, risk
+ * ve cari hareket hiç okunmaz; `risk` `null`'dır (KARARLAR §5.26).
  */
 
 const siparis = sayilanBelgeler.siparis;
@@ -63,7 +65,7 @@ const LISTE_EKI = {
 
 export type DoktorSatiri = Prisma.DoctorGetPayload<{ include: typeof LISTE_EKI }> & {
   sonSiparis: Date | null;
-  risk: DoktorRisk;
+  risk: DoktorRisk | null;
   eksikFatura: boolean;
 };
 
@@ -87,7 +89,7 @@ export async function doktorListesi(
   const idler = doktorlar.map((d) => d.id);
   const [sonlar, riskler, eksikler] = await Promise.all([
     prisma.order.groupBy({ by: ["doctorId"], where: { ...siparis, doctorId: { in: idler } }, _max: { orderDate: true } }),
-    hesaplaDoktorRiskleri(idler),
+    modulAcikMi("receivables") ? hesaplaDoktorRiskleri(idler) : null,
     eksikFaturaOku ? prisma.doctor.findMany({ where: { AND: [{ id: { in: idler } }, EKSIK_FATURA_BILGISI] }, select: { id: true } }) : [],
   ]);
   const son = new Map(sonlar.map((o) => [o.doctorId, o._max.orderDate]));
@@ -96,7 +98,7 @@ export async function doktorListesi(
     satirlar: doktorlar.map((d) => ({
       ...d,
       sonSiparis: son.get(d.id) ?? null,
-      risk: riskler.get(d.id)!,
+      risk: riskler ? riskler.get(d.id)! : null,
       eksikFatura: eksik.has(d.id),
     })),
     toplam,
@@ -126,7 +128,7 @@ export async function doktorSuzgecSecenekleri(sinif: AccountClass): Promise<{ bo
 export type DoktorPaneliVerisi = {
   doktor: Doctor & { ownerSeller: { name: string } | null };
   eksikFatura: boolean;
-  risk: DoktorRisk;
+  risk: DoktorRisk | null;
   vadeUyarisi: Bildirim | null;
   siparisler: { id: string; documentNo: string; orderDate: Date; stage: OrderStage; status: OrderStatus; toplam: Decimal }[];
   hareketler: {
@@ -145,23 +147,25 @@ export async function doktorPaneli(id: string): Promise<DoktorPaneliVerisi | nul
   const doktor = await prisma.doctor.findUnique({ where: { id }, include: { ownerSeller: { select: { name: true } } } });
   if (!doktor) return null;
   // Bakiye bir kez hesaplanır: risk onu taşır, vade uyarısı aynı değeri kullanır.
-  const riskP = hesaplaDoktorRisk(id);
+  const riskP = modulAcikMi("receivables") ? hesaplaDoktorRisk(id) : null;
   const [eksik, risk, vadeUyarisi, siparisler, hareketler, devirler] = await Promise.all([
     prisma.doctor.count({ where: { AND: [{ id }, EKSIK_FATURA_BILGISI] } }),
     riskP,
-    vadesiGecmisUyarisi(id, { bakiye: riskP.then((r) => r.bakiye) }),
+    riskP ? vadesiGecmisUyarisi(id, { bakiye: riskP.then((r) => r.bakiye) }) : null,
     prisma.order.findMany({
       where: { doctorId: id },
       orderBy: { orderDate: "desc" },
       take: 5,
       select: { id: true, documentNo: true, orderDate: true, stage: true, status: true, items: { select: SIPARIS_SATIRI } },
     }),
-    prisma.ledgerEntry.findMany({
-      where: { doctorId: id },
-      orderBy: { createdAt: "desc" },
-      take: 5,
-      select: { id: true, createdAt: true, type: true, direction: true, amount: true, documentNo: true },
-    }),
+    riskP
+      ? prisma.ledgerEntry.findMany({
+          where: { doctorId: id },
+          orderBy: { createdAt: "desc" },
+          take: 5,
+          select: { id: true, createdAt: true, type: true, direction: true, amount: true, documentNo: true },
+        })
+      : [],
     prisma.doctorAssignment.findMany({
       where: { doctorId: id },
       orderBy: { changedAt: "desc" },
@@ -211,7 +215,7 @@ export async function doktorBolgeleri(kapsam: Prisma.DoctorWhereInput): Promise<
 
 export type SaticiDoktorPaneli = {
   doktor: Doctor;
-  risk: DoktorRisk;
+  risk: DoktorRisk | null;
   vadeUyarisi: Bildirim | null;
   siparisler: { id: string; documentNo: string; orderDate: Date; stage: OrderStage; status: OrderStatus; toplam: Decimal }[];
 };
@@ -225,10 +229,10 @@ export async function saticiDoktorPaneli(id: string, kapsam: Prisma.DoctorWhereI
   const doktor = await prisma.doctor.findFirst({ where: { AND: [{ id }, kapsam] } });
   if (!doktor) return null;
   // Bakiye bir kez hesaplanır: risk onu taşır, vade uyarısı aynı değeri kullanır.
-  const riskP = hesaplaDoktorRisk(id);
+  const riskP = modulAcikMi("receivables") ? hesaplaDoktorRisk(id) : null;
   const [risk, vadeUyarisi, siparisler] = await Promise.all([
     riskP,
-    vadesiGecmisUyarisi(id, { bakiye: riskP.then((r) => r.bakiye) }),
+    riskP ? vadesiGecmisUyarisi(id, { bakiye: riskP.then((r) => r.bakiye) }) : null,
     prisma.order.findMany({
       where: { doctorId: id, sellerId: saticiId },
       orderBy: [{ orderDate: "desc" }, { id: "desc" }],

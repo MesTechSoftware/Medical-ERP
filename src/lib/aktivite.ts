@@ -1,6 +1,7 @@
 import type { Role } from "@/generated/prisma/enums";
 import { AKIS_GORUNURLUGU, aktiviteCumlesi } from "@/lib/aktivite-sablonlari";
 import { prisma } from "@/lib/db";
+import { modulAcikMi } from "@/lib/modul";
 import { veriOku } from "@/lib/aktivite-sablonlari";
 
 type Etiket = { id: string; etiket: string };
@@ -65,6 +66,15 @@ async function devirNesneleri(
   );
 }
 
+/** Cari takibi kapalıyken akışa girmeyen olaylar (KARARLAR §5.26); denetim kaydında görünmeyi sürdürürler. */
+const CARI_TAKIP_OLAYLARI: ReadonlySet<string> = new Set([
+  "COLLECTION_CREATE",
+  "COLLECTION_CANCEL",
+  "DUE_DATE_CHANGE",
+  "LATE_FEE_CREATE",
+  "LEDGER_REVERSAL",
+]);
+
 export type AktiviteSatiri = { id: string; an: Date; metin: string };
 
 /**
@@ -72,10 +82,10 @@ export type AktiviteSatiri = { id: string; an: Date; metin: string };
  * tablosu boşsa denetim kaydı hiç okunmaz.
  */
 export async function aktiviteAkisi(rol: Role, adet: number): Promise<AktiviteSatiri[]> {
-  const olaylar = AKIS_GORUNURLUGU[rol];
+  const olaylar = AKIS_GORUNURLUGU[rol].filter((o) => modulAcikMi("receivables") || !CARI_TAKIP_OLAYLARI.has(o));
   if (olaylar.length === 0) return [];
   const kayitlar = await prisma.auditLog.findMany({
-    where: { action: { in: [...olaylar] } },
+    where: { action: { in: olaylar } },
     orderBy: { createdAt: "desc" },
     take: adet,
     select: { id: true, action: true, entityType: true, entityId: true, afterData: true, createdAt: true, actor: { select: { name: true } } },

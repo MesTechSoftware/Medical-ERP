@@ -2,6 +2,8 @@ import Decimal from "decimal.js";
 import { Prisma } from "@/generated/prisma/client";
 import type { AccountClass, Role } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/db";
+import { modulAcikMi } from "@/lib/modul";
+import { taninmayanRol } from "@/lib/roles";
 import { hesaplaSatirTutarlari, type SatirGirdisi } from "@/lib/satir-tutarlari";
 import { sayilanBelgeler } from "@/lib/sayilan-belgeler";
 import type { Ay, Kova } from "@/lib/donem";
@@ -183,7 +185,7 @@ export type SellerReport = {
   name: string;
   ciro: Decimal; // matrah
   hakedis: Decimal; // matrah × donmuş oran (X-14 §(4))
-  tahsilat: Decimal; // brüt
+  tahsilat: Decimal | null; // brüt; cari takibi kapalıyken okunmaz (KARARLAR §5.26)
   ortalamaIskonto: Decimal | null; // %
   doktorSayisi: number;
 };
@@ -198,8 +200,19 @@ export async function getSellerReports(
   donem: Donem,
   okuma?: PaylasilanOkuma
 ): Promise<SellerReport[]> {
-  if (kullanici.role === "OPERASYON") throw new Error("Prim raporu OPERASYON'a kapalıdır (X-1 §(8)).");
-  const satici = kullanici.role === "SATICI";
+  let satici: boolean;
+  switch (kullanici.role) {
+    case "SATICI":
+      satici = true;
+      break;
+    case "YONETICI":
+      satici = false;
+      break;
+    case "OPERASYON":
+      throw new Error("Prim raporu OPERASYON'a kapalıdır (X-1 §(8)).");
+    default:
+      return taninmayanRol(kullanici.role);
+  }
   const kapsam: KpiKapsami = satici ? { tur: "satici", saticiId: kullanici.id } : { tur: "sirket" };
 
   const sellers = await prisma.user.findMany({
@@ -212,7 +225,7 @@ export async function getSellerReports(
   const [o, tahsilatlar, doktorlar] = await Promise.all([
     // Ciro ve hakediş siparişin satıcısına yazılır; devir taşımaz (X-13 §(4)). İade de öyle.
     okumaFor(donem, kapsam, okuma),
-    donemTahsilatlari(donem, idler),
+    modulAcikMi("receivables") ? donemTahsilatlari(donem, idler) : null,
     prisma.doctor.groupBy({ by: ["ownerSellerId"], where: { ownerSellerId: { in: idler } }, _count: true }),
   ]);
   const { sevk, iade } = aralikta(o, donem, kapsam);
@@ -226,7 +239,7 @@ export async function getSellerReports(
       name: s.name,
       ciro: toplam.matrah,
       hakedis: toplam.hakedis,
-      tahsilat: new Decimal(tahsilatlar.get(s.id) ?? 0),
+      tahsilat: tahsilatlar && new Decimal(tahsilatlar.get(s.id) ?? 0),
       ortalamaIskonto: toplam.iskontoOran,
       doktorSayisi: doktorlar.find((d) => d.ownerSellerId === s.id)?._count ?? 0,
     };

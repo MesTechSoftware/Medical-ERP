@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { sorgu, yumusakGezinmeIsareti } from "../helpers";
+import { CARI_ACIK, CARI_KAPALI_NOTU, sorgu, yumusakGezinmeIsareti } from "../helpers";
 
 /** Ü-18 — cari listesi: yeni sütunlar, rozetler, eksik fatura vurgusu, boş durum (A-12-5 · A-13-3). */
 
@@ -13,11 +13,11 @@ test("yeni sütunlar: son sipariş tarihi ve bakiye (KDV dahil başlık)", async
   );
   await page.goto("/doctors?per=100");
   await expect(page.getByRole("columnheader", { name: "Son Sipariş" })).toBeVisible();
-  await expect(page.getByRole("columnheader", { name: "Bakiye (KDV dahil)" })).toBeVisible();
+  if (CARI_ACIK) await expect(page.getByRole("columnheader", { name: "Bakiye (KDV dahil)" })).toBeVisible();
   const r = satir(page, d.fullName);
   await expect(r.getByText(/^\d{2}\.\d{2}\.\d{4}$/)).toBeVisible();
   await expect(r.getByText(/^(bugün|\d+ gün önce)$/)).toBeVisible();
-  await expect(r.getByText(/^(Doktor borçlu|Doktor alacaklı \(avans\)|Bakiye kapalı)$/)).toBeVisible();
+  if (CARI_ACIK) await expect(r.getByText(/^(Doktor borçlu|Doktor alacaklı \(avans\)|Bakiye kapalı)$/)).toBeVisible();
 });
 
 test("eksik faturalı satır yalnız rozetli; satır arka planı yok (A-13-3)", async ({ page }) => {
@@ -31,6 +31,7 @@ test("eksik faturalı satır yalnız rozetli; satır arka planı yok (A-13-3)", 
 });
 
 test("limiti aşan cari 'Limit aşıldı' rozeti taşır (A-12-5)", async ({ page }) => {
+  test.skip(!CARI_ACIK, CARI_KAPALI_NOTU);
   const [d] = await sorgu<{ id: string; fullName: string; creditLimit: string | null }>(
     `SELECT d.id, d."fullName", d."creditLimit" FROM "Doctor" d
       JOIN "LedgerEntry" l ON l."doctorId" = d.id
@@ -140,7 +141,7 @@ test("isim yan paneli açar; Esc kapatır, odak isme döner", async ({ page }) =
   await expect(panel).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`detay=${d.id}`));
   await expect(page).toHaveURL(/bolge=Marmara/);
-  for (const bolum of ["Cari özeti", "Son siparişler", "Son cari hareketler", "Devir geçmişi"]) {
+  for (const bolum of ["Son siparişler", "Devir geçmişi", ...(CARI_ACIK ? ["Cari özeti", "Son cari hareketler"] : [])]) {
     await expect(panel.getByRole("region", { name: bolum })).toBeVisible();
   }
   await expect(panel.getByRole("link", { name: "Tam detaya git" })).toHaveAttribute("href", `/doctors/${d.id}`);
@@ -183,7 +184,7 @@ test.describe("sütun seçici", () => {
     await page.goto("/doctors?bolge=Marmara");
     const menu = await sutunMenusu(page);
     await menu.getByLabel("Telefon").uncheck();
-    await menu.getByLabel("Bakiye").uncheck();
+    if (CARI_ACIK) await menu.getByLabel("Bakiye").uncheck();
     await menu.getByRole("button", { name: "Kaydet" }).click();
     await expect(page).toHaveURL(/bolge=Marmara/);
     await expect(page.getByRole("columnheader", { name: "Telefon" })).toHaveCount(0);
@@ -209,7 +210,7 @@ test.describe("sütun seçici", () => {
   test("bozuk çerez varsayılan görünümü verir", async ({ page, context, baseURL }) => {
     await context.addCookies([{ name: "doktor-sutunlar", value: "%%%,adSoyad", url: `${baseURL}/doctors` }]);
     await page.goto("/doctors");
-    for (const baslik of ["Klinik / Bölge", "Telefon", "Sorumlu Satıcı", "Sipariş", "Son Sipariş", "Bakiye (KDV dahil)", "Durum"]) {
+    for (const baslik of ["Klinik / Bölge", "Telefon", "Sorumlu Satıcı", "Sipariş", "Son Sipariş", ...(CARI_ACIK ? ["Bakiye (KDV dahil)"] : []), "Durum"]) {
       await expect(page.getByRole("columnheader", { name: baslik, exact: true })).toBeVisible();
     }
   });

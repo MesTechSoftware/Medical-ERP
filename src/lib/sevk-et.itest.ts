@@ -5,6 +5,9 @@ import { degistirDoktorSahibi } from "@/lib/sahiplik";
 import { siparisiSevkEt, topluKargo, type SevkSonucu, type TopluSatirSonucu } from "@/lib/sevk-et";
 import { referansVeri, yeniDoktorVerisi } from "../../test/integration/referans";
 
+// Cari takibi modülü açıkken (KARARLAR §5.26); kapalı hâl: cari-takip-kapali.itest.ts.
+vi.mock("@/lib/modul", () => ({ modulAcikMi: () => true }));
+
 // A-3-3 — sevk çekirdeği: kart formu ve toplu kargo aynı yoldan; toplu kargoda her sipariş ayrı işlem.
 
 let s: Awaited<ReturnType<typeof seed>>;

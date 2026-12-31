@@ -1,13 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { cariEkranlariniTazele } from "@/lib/cari-tazele";
 import { cariYolu } from "@/lib/doktor-listesi/suzgec";
 import { cariAc, cariDuzelt } from "@/lib/cari";
 import { tersKayitYaz, vadeFarkiYaz } from "@/lib/cari-hareket";
 import { AUDIT_ACTIONS, createAuditLog } from "@/lib/audit";
+import { modulAcikMi } from "@/lib/modul";
 import { amountSchema } from "@/lib/validation";
 import { benzersizIhlali, IsHatasi } from "@/lib/hata";
 import { requireAdmin } from "@/lib/session";
@@ -126,6 +127,7 @@ function gunOku(metin: string): Date | null {
  * Hareket `VDF` numarasıyla `cari-hareket.ts`'ten yazılır; gerekçe denetim kaydındadır.
  */
 export async function addVadeFarki(doctorId: string, _prev: unknown, formData: FormData): Promise<IslemSonucu> {
+  if (!modulAcikMi("receivables")) notFound();
   const session = await requireAdmin();
   const tutar = amountSchema.safeParse(String(formData.get("amount") ?? ""));
   const vade = gunOku(String(formData.get("dueDate") ?? "").trim());
@@ -164,6 +166,7 @@ export async function addVadeFarki(doctorId: string, _prev: unknown, formData: F
  * düzeltme yolu. Diğer tipler kendi belgesiyle düzeltilir. Bir satır bir kez çevrilir (DB `UNIQUE`).
  */
 export async function reverseLedgerEntry(entryId: string, _prev: unknown, formData: FormData): Promise<IslemSonucu> {
+  if (!modulAcikMi("receivables")) notFound();
   const session = await requireAdmin();
   const gerekce = String(formData.get("reason") ?? "").trim();
   const gerekceSonucu = gerekceEngeli(gerekce, "reason");

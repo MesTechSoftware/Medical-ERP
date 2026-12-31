@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "@/lib/db";
 import { hesaplaDoktorRisk } from "@/lib/doctor-cari";
@@ -16,6 +16,9 @@ import {
   doktorWhere,
 } from "@/lib/doktor-listesi/sorgu";
 import { referansVeri, yeniDoktorVerisi } from "../../../test/integration/referans";
+
+// Cari takibi modülü açıkken (KARARLAR §5.26); kapalı hâl: cari-takip-kapali.itest.ts.
+vi.mock("@/lib/modul", () => ({ modulAcikMi: () => true }));
 
 // Cari listesi sorguları — KABUL_KRITERLERI A-5-7, A-13-3, X-8-4; Doktorlarım kapsamı X-13-4 (Ü-32).
 
@@ -180,8 +183,8 @@ describe("satır özetleri", () => {
     await siparis(d.id, "2026-10-20T09:00:00Z");
     const [satir] = (await doktorListesi(BOS_SUZGEC, SAYFA, {}, AN)).satirlar;
     const tekli = await hesaplaDoktorRisk(d.id);
-    expect(satir.risk.risk.toFixed(2)).toBe(tekli.risk.toFixed(2));
-    expect(satir.risk.limitAsildi).toBe(true);
+    expect(satir.risk!.risk.toFixed(2)).toBe(tekli.risk.toFixed(2));
+    expect(satir.risk!.limitAsildi).toBe(true);
   });
 
   it("toplam süzgeçli sayıdır; sayfa sırası ada göre", async () => {
@@ -275,7 +278,7 @@ describe("doktorPaneli", () => {
     expect(p.siparisler[0].toplam.toFixed(2)).toBe("120.00");
     expect(p.hareketler.map((h) => h.documentNo)).toEqual(["L6", "L5", "L4", "L3", "L2"]);
     expect(p.devirler.map((x) => [x.from, x.to])).toEqual([["S3", "S4"], ["S2", "S3"], ["S1", "S2"]]);
-    expect(p.risk.bakiye.toFixed(2)).toBe("21.00");
+    expect(p.risk!.bakiye.toFixed(2)).toBe("21.00");
   });
 });
 
@@ -321,7 +324,7 @@ describe("Doktorlarım kapsamı (Ü-32, X-13-4)", () => {
 
     const panel = (await saticiDoktorPaneli(aktif.id, k, ayse.id))!;
     expect(panel.siparisler.map((o) => o.id)).toEqual([kendi.id]);
-    expect(panel.risk.bakiye.isZero()).toBe(true);
+    expect(panel.risk!.bakiye.isZero()).toBe(true);
     expect(await saticiDoktorPaneli(baska.id, k, ayse.id)).toBeNull();
   });
 });

@@ -146,7 +146,7 @@ export function DoktorTablosu({
                 )}
                 {acik("siparis") && <td className="sayi oncelik-dusuk">{d._count.orders}</td>}
                 {acik("sonSiparis") && <SonSiparisHucresi son={d.sonSiparis} an={an} />}
-                {acik("bakiye") && (
+                {acik("bakiye") && d.risk && (
                   <td className="sayi whitespace-nowrap">
                     <BakiyeHucresi bakiye={d.risk.bakiye} yon={bakiyeYonu(d.risk.bakiye)} sinif={d.accountClass} />
                   </td>

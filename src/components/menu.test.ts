@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 const modul = vi.hoisted(() => ({ acik: true }));
 vi.mock("@/lib/modul", () => ({ modulAcikMi: () => modul.acik }));
-const { ANA_MENU, MENU_GRUPLARI, YALNIZ_YONETICI, gorunurGruplar } = await import("@/components/menu");
+const { ANA_MENU, MENU_GRUPLARI, YALNIZ_YONETICI, gorunurGruplar, gorunurOzetler } = await import("@/components/menu");
 
 describe("menü grupları (Ü-42 M6)", () => {
   it("ANA_MENU grupların düz birleşimidir; her sayfa bir kez", () => {
@@ -36,6 +36,18 @@ describe("menü grupları (Ü-42 M6)", () => {
       expect(gorunurGruplar("YONETICI").flatMap((x) => x.ogeler.map((n) => n.href))).not.toContain("/congress");
     } finally {
       modul.acik = true;
+    }
+  });
+  it("cari takibi kapalıyken Tahsilatlar menüde ve sayfa şeridinde yoktur, açıkken vardır (X-11-3)", () => {
+    const menude = (rol: "YONETICI" | "OPERASYON") => gorunurGruplar(rol).some((g) => g.ogeler.some((n) => n.href === "/collections"));
+    for (const rol of ["YONETICI", "OPERASYON"] as const) {
+      expect([menude(rol), gorunurOzetler(rol).includes("/collections")]).toEqual([true, true]);
+      modul.acik = false;
+      try {
+        expect([menude(rol), gorunurOzetler(rol).includes("/collections")]).toEqual([false, false]);
+      } finally {
+        modul.acik = true;
+      }
     }
   });
   it("Katalog & Cari: Doktorlar ve Bayiler iki giriş; ikisini de YONETICI ve OPERASYON görür (X-8-10)", () => {

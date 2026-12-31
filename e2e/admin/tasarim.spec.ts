@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { iskeletGercekleEslesir, iskeletiAc } from "../helpers";
+import { CARI_ACIK, iskeletGercekleEslesir, iskeletiAc } from "../helpers";
 
 /**
  * ADR-009 — masaüstü (fare) compact ritim: tablo satırı, başlık ve araç çubuğu 32 px;
@@ -9,9 +9,12 @@ import { iskeletGercekleEslesir, iskeletiAc } from "../helpers";
 const yakin = (deger: number, hedef: number) => expect(Math.abs(deger - hedef)).toBeLessThanOrEqual(1.5);
 
 test("masaüstünde tablo satırı, başlık, hap ve sayfalama 32 px", async ({ page }) => {
+  // Dar ekranda uzun ad alt satıra iner; tek satırlık ritim geniş ekranda ölçülür.
+  await page.setViewportSize({ width: 1536, height: 800 });
   await page.goto("/orders?per=1");
   const tablo = page.getByRole("table");
-  await expect(tablo.getByRole("columnheader").first()).toBeVisible();
+  // Bağlantı yalnız gerçek satırda vardır: yükleme iskeleti ölçülmez.
+  await expect(tablo.getByRole("row").nth(1).getByRole("link").first()).toBeVisible();
   yakin((await tablo.getByRole("columnheader").first().boundingBox())!.height, 32);
   yakin((await tablo.getByRole("row").nth(1).getByRole("cell").first().boundingBox())!.height, 32);
   yakin((await page.getByRole("link", { name: /^Tümü/ }).boundingBox())!.height, 32);
@@ -26,7 +29,7 @@ test("masaüstünde kutucuk alanı büyümez", async ({ page }) => {
   expect((await alan.boundingBox())!.height).toBeLessThan(32);
 });
 
-for (const yol of ["/dashboard", "/orders", "/doctors", "/stock", "/audit-logs", "/collections", "/imports"]) {
+for (const yol of ["/dashboard", "/orders", "/doctors", "/stock", "/audit-logs", ...(CARI_ACIK ? ["/collections"] : []), "/imports"]) {
   test(`masaüstünde ${yol} yatay kaymaz`, async ({ page }) => {
     await page.goto(yol);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -122,7 +125,7 @@ test.describe("yükleme iskeleti ve hareket", () => {
 });
 
 /** Sayısal sütun başlığı değeriyle aynı yöne hizalı kalır (başlık solda, değer sağda kayması). */
-for (const yol of ["/products", "/stock", "/price-lists", "/users", "/doctors", "/orders", "/shipping", "/collections", "/approvals"]) {
+for (const yol of ["/products", "/stock", "/price-lists", "/users", "/doctors", "/orders", "/shipping", ...(CARI_ACIK ? ["/collections"] : []), "/approvals"]) {
   test(`${yol} tablo başlıkları sütun değerleriyle hizalı`, async ({ page }) => {
     await page.goto(yol);
     await expect(page.locator("table").first()).toBeVisible();

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { sorgu } from "../helpers";
+import { CARI_ACIK, sorgu } from "../helpers";
 import { dokunmaHedefi, telefonda, yatayTasmaYok } from "./ortak";
 
 test.use({ storageState: "playwright/.auth/admin.json" });
@@ -14,7 +14,7 @@ const SAYFALAR = [
   "/orders",
   "/shipping",
   "/approvals",
-  "/collections",
+  ...(CARI_ACIK ? ["/collections"] : []),
   "/reports",
   "/audit-logs",
   "/exports",

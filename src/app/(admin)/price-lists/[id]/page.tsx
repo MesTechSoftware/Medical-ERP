@@ -33,7 +33,7 @@ export default async function PriceListDetailPage({ params }: { params: Promise<
       include: {
         items: {
           orderBy: [{ product: { name: "asc" } }, { minQuantity: "asc" }, { validFrom: "asc" }],
-          include: { product: { select: { name: true, code: true } } },
+          include: { product: { select: { name: true, code: true, floorPrice: true } } },
         },
       },
     }),
@@ -75,12 +75,13 @@ export default async function PriceListDetailPage({ params }: { params: Promise<
                     <th>Ürün</th>
                     <th className="sayi">Min. adet</th>
                     <th className="sayi">{tabanli("Liste fiyatı", MATRAH)}</th>
+                    <th className="sayi">{tabanli("En düşük satış fiyatı", MATRAH)}</th>
                     <th className="oncelik-dusuk">Geçerlilik</th>
                     <th></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {liste.items.length === 0 && <EmptyRow colSpan={5} text="Bu listede satır yok." />}
+                  {liste.items.length === 0 && <EmptyRow colSpan={6} text="Bu listede satır yok." />}
                   {liste.items.map((i) => (
                     <tr key={i.id} data-satir-id={i.id}>
                       <td className="text-slate-900">
@@ -91,6 +92,7 @@ export default async function PriceListDetailPage({ params }: { params: Promise<
                       <td className="sayi">
                         <Tutar deger={i.listPrice} taban={MATRAH} baslikta />
                       </td>
+                      <td className="sayi">{i.product.floorPrice ? <Tutar deger={i.product.floorPrice} taban={MATRAH} baslikta /> : "—"}</td>
                       <td className="text-xs text-slate-500 oncelik-dusuk">
                         {i.validFrom || i.validTo
                           ? `${i.validFrom ? formatDate(i.validFrom) : "…"} – ${i.validTo ? formatDate(i.validTo) : "…"}`

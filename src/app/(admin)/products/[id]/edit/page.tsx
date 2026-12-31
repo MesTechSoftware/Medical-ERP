@@ -49,6 +49,7 @@ export default async function EditProductPage({
             name: product.name,
             code: product.code,
             listPrice: fiyat.durum === "TAMAM" ? formatla(fiyat.listeFiyat, "ham") : undefined,
+            floorPrice: product.floorPrice?.toString(),
             taxRateId: product.taxRateId,
             status: product.status,
           }}

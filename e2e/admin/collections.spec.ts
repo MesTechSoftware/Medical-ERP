@@ -1,5 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { Client } from "pg";
+import { CARI_ACIK, CARI_KAPALI_NOTU } from "../helpers";
+
+test.skip(!CARI_ACIK, CARI_KAPALI_NOTU);
 
 /**
  * Tahsilat ekranı.
